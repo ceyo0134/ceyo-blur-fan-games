@@ -1,0 +1,111 @@
+using UnityEngine;
+
+namespace CeyoRush
+{
+    // Pist temasi: gokyuzu, sis, isik, islak yol, neon ve cevre turu.
+    public class Theme
+    {
+        public Color skyTop, skyHorizon, skyBottom, cloud, cloudLit;
+        public Vector3 sunDir;               // gokyuzu shader'i icin
+        public Color ambSky, ambEq, ambGround;
+        public Color fog; public float fogDensity;
+        public Color sunColor; public float sunIntensity; public Vector3 sunEuler;
+        public bool night;                   // lambalar, pencereler, neon parlak
+        public float wet;                    // 0..1 yol parlakligi (islak asfalt yansimasi)
+        public bool rain;
+        public float windowGlow = 1f;        // bina pencereleri isigi
+        public Color[] neon;                 // neon tabela renkleri
+        public float neonDensity;            // 0..1
+        public float buildingDensity = 1f;   // 0..1
+        public float buildingHeight = 1f;
+        public bool docks, industry, coast, highway, cranes = true;
+        public Color lampColor = new Color(1f, 0.78f, 0.5f);
+        public Color groundTint = Color.white;
+        public float bloom = 1f;
+        public Color grade = Color.white;    // renk tonu (post)
+    }
+
+    public class TrackDef
+    {
+        public string name, sub;
+        public Vector3[] corners;   // (x, z, yaricap)
+        public Vector2 start;
+        public Theme theme;
+
+        public TrackDef(string n, string s, Vector2 st, Theme t, params Vector3[] c) { name = n; sub = s; start = st; theme = t; corners = c; }
+
+        static readonly Color[] NeonCity = { new Color(1f, 0.15f, 0.6f), new Color(0.1f, 0.8f, 1f), new Color(0.6f, 0.2f, 1f), new Color(1f, 0.55f, 0.1f) };
+        static readonly Color[] NeonCool = { new Color(0.1f, 0.6f, 1f), new Color(0.2f, 1f, 0.8f), new Color(0.9f, 0.2f, 0.5f) };
+        static readonly Color[] NeonWarm = { new Color(1f, 0.45f, 0.15f), new Color(1f, 0.2f, 0.3f), new Color(1f, 0.85f, 0.3f) };
+
+        public static readonly TrackDef[] All =
+        {
+            new TrackDef("MERKEZ GECE", "Gökdelenler arasında neon ışıklı ıslak caddeler", new Vector2(110, -420), new Theme
+            {
+                skyTop = new Color(0.01f, 0.015f, 0.04f), skyHorizon = new Color(0.12f, 0.08f, 0.2f), skyBottom = new Color(0.02f, 0.02f, 0.03f),
+                cloud = new Color(0.03f, 0.03f, 0.06f), cloudLit = new Color(0.25f, 0.12f, 0.3f), sunDir = new Vector3(-0.3f, 0.12f, 0.9f),
+                ambSky = new Color(0.12f, 0.12f, 0.22f), ambEq = new Color(0.1f, 0.08f, 0.14f), ambGround = new Color(0.04f, 0.04f, 0.05f),
+                fog = new Color(0.06f, 0.05f, 0.1f), fogDensity = 0.0032f,
+                sunColor = new Color(0.45f, 0.5f, 0.85f), sunIntensity = 0.35f, sunEuler = new Vector3(40, 150, 0),
+                night = true, wet = 0.9f, windowGlow = 2.4f, neon = NeonCity, neonDensity = 1f, buildingHeight = 1.4f, bloom = 1.3f,
+                grade = new Color(1f, 0.95f, 1.08f),
+            },
+                new Vector3(-40, -420, 60), new Vector3(330, -420, 50), new Vector3(360, -150, 45), new Vector3(150, -90, 48),
+                new Vector3(195, 150, 55), new Vector3(390, 195, 48), new Vector3(360, 470, 70), new Vector3(-90, 420, 50),
+                new Vector3(-120, 195, 45), new Vector3(-315, 150, 60), new Vector3(-345, -225, 55)),
+
+            new TrackDef("LİMAN", "Gün batımında konteyner limanı ve vinçler", new Vector2(0, -300), new Theme
+            {
+                skyTop = new Color(0.12f, 0.12f, 0.3f), skyHorizon = new Color(1f, 0.5f, 0.25f), skyBottom = new Color(0.15f, 0.1f, 0.1f),
+                cloud = new Color(0.3f, 0.18f, 0.25f), cloudLit = new Color(1f, 0.6f, 0.4f), sunDir = new Vector3(0.8f, 0.08f, 0.5f),
+                ambSky = new Color(0.45f, 0.38f, 0.5f), ambEq = new Color(0.5f, 0.35f, 0.28f), ambGround = new Color(0.12f, 0.1f, 0.1f),
+                fog = new Color(0.55f, 0.36f, 0.3f), fogDensity = 0.0022f,
+                sunColor = new Color(1f, 0.62f, 0.35f), sunIntensity = 1.15f, sunEuler = new Vector3(9, 238, 0),
+                night = false, wet = 0.25f, windowGlow = 0.6f, neon = NeonWarm, neonDensity = 0.25f, buildingDensity = 0.55f, buildingHeight = 0.7f,
+                docks = true, bloom = 1.15f, grade = new Color(1.06f, 0.98f, 0.92f),
+            },
+                new Vector3(-500, -300, 60), new Vector3(450, -300, 40), new Vector3(500, -150, 35), new Vector3(100, -120, 40),
+                new Vector3(80, 60, 45), new Vector3(480, 90, 50), new Vector3(470, 380, 80), new Vector3(-200, 420, 70), new Vector3(-520, 200, 90)),
+
+            new TrackDef("SANAYİ", "Yağmurlu akşamda fabrikalar ve dar virajlar", new Vector2(-30, -365), new Theme
+            {
+                skyTop = new Color(0.08f, 0.1f, 0.12f), skyHorizon = new Color(0.25f, 0.28f, 0.3f), skyBottom = new Color(0.06f, 0.07f, 0.08f),
+                cloud = new Color(0.12f, 0.13f, 0.15f), cloudLit = new Color(0.3f, 0.32f, 0.35f), sunDir = new Vector3(-0.5f, 0.2f, 0.6f),
+                ambSky = new Color(0.22f, 0.25f, 0.28f), ambEq = new Color(0.18f, 0.19f, 0.2f), ambGround = new Color(0.06f, 0.06f, 0.07f),
+                fog = new Color(0.2f, 0.22f, 0.24f), fogDensity = 0.0045f,
+                sunColor = new Color(0.6f, 0.68f, 0.78f), sunIntensity = 0.45f, sunEuler = new Vector3(35, 120, 0),
+                night = true, wet = 1f, rain = true, windowGlow = 1.2f, neon = NeonCool, neonDensity = 0.35f, buildingDensity = 0.75f, buildingHeight = 0.8f,
+                industry = true, lampColor = new Color(1f, 0.6f, 0.25f), bloom = 1.1f, grade = new Color(0.95f, 1f, 1.04f),
+            },
+                new Vector3(-300, -350, 40), new Vector3(250, -380, 45), new Vector3(300, -100, 30), new Vector3(120, -60, 30),
+                new Vector3(100, 150, 40), new Vector3(320, 180, 35), new Vector3(300, 420, 50), new Vector3(-50, 380, 40),
+                new Vector3(-90, 150, 35), new Vector3(-260, 120, 40), new Vector3(-380, -80, 50)),
+
+            new TrackDef("SAHİL YOLU", "Altın saatte deniz kenarında hızlı virajlar", new Vector2(-200, -310), new Theme
+            {
+                skyTop = new Color(0.2f, 0.35f, 0.65f), skyHorizon = new Color(1f, 0.78f, 0.5f), skyBottom = new Color(0.2f, 0.25f, 0.3f),
+                cloud = new Color(0.55f, 0.5f, 0.55f), cloudLit = new Color(1f, 0.85f, 0.65f), sunDir = new Vector3(-0.7f, 0.15f, -0.6f),
+                ambSky = new Color(0.55f, 0.6f, 0.72f), ambEq = new Color(0.6f, 0.52f, 0.42f), ambGround = new Color(0.18f, 0.16f, 0.13f),
+                fog = new Color(0.75f, 0.68f, 0.58f), fogDensity = 0.0016f,
+                sunColor = new Color(1f, 0.82f, 0.55f), sunIntensity = 1.3f, sunEuler = new Vector3(16, 45, 0),
+                night = false, wet = 0.1f, windowGlow = 0.3f, neon = NeonWarm, neonDensity = 0.1f, buildingDensity = 0.35f, buildingHeight = 0.6f,
+                coast = true, cranes = false, bloom = 1.0f, grade = new Color(1.05f, 1f, 0.94f),
+            },
+                new Vector3(-600, -200, 150), new Vector3(200, -420, 160), new Vector3(650, -150, 140), new Vector3(500, 250, 120),
+                new Vector3(100, 200, 90), new Vector3(-150, 480, 140), new Vector3(-560, 300, 130)),
+
+            new TrackDef("OTOBAN GECE", "Işıklı otoyolda 300 km/s üstü düzlükler", new Vector2(0, -250), new Theme
+            {
+                skyTop = new Color(0.01f, 0.02f, 0.05f), skyHorizon = new Color(0.05f, 0.12f, 0.22f), skyBottom = new Color(0.02f, 0.02f, 0.03f),
+                cloud = new Color(0.02f, 0.04f, 0.07f), cloudLit = new Color(0.1f, 0.2f, 0.35f), sunDir = new Vector3(0.2f, 0.25f, 0.9f),
+                ambSky = new Color(0.1f, 0.14f, 0.24f), ambEq = new Color(0.08f, 0.1f, 0.14f), ambGround = new Color(0.03f, 0.03f, 0.04f),
+                fog = new Color(0.03f, 0.06f, 0.1f), fogDensity = 0.0026f,
+                sunColor = new Color(0.4f, 0.55f, 0.9f), sunIntensity = 0.3f, sunEuler = new Vector3(50, 200, 0),
+                night = true, wet = 0.55f, windowGlow = 2f, neon = NeonCool, neonDensity = 0.5f, buildingDensity = 0.5f, buildingHeight = 1.2f,
+                highway = true, lampColor = new Color(1f, 0.7f, 0.35f), bloom = 1.25f, grade = new Color(0.96f, 1f, 1.08f),
+            },
+                new Vector3(-700, -250, 200), new Vector3(700, -250, 200), new Vector3(760, 150, 150), new Vector3(300, 330, 80),
+                new Vector3(150, 180, 60), new Vector3(-100, 330, 80), new Vector3(-720, 200, 180)),
+        };
+    }
+}

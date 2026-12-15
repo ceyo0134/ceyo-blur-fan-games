@@ -24,7 +24,12 @@ namespace CeyoRush
         public readonly List<Car> standings = new List<Car>();
         public Car player;
 
-        public const int TotalLaps = 3;
+        public static int TotalLaps = 3;
+        public RaceConfig cfg = new RaceConfig();
+        public Car bossCar;
+        public Career.Result careerResult;
+        int loadedTrack = -1; bool loadedReverse;
+        ParticleSystem rain;
         public const int CarCount = 20;
         public float raceTime;
         public float countdown;
@@ -83,15 +88,11 @@ namespace CeyoRush
             world = new GameObject("Dunya").transform;
             carRoot = new GameObject("Araclar").transform;
             SetupLighting();
-            track = new Track();
             Car.InitPhysics();
-            track.BuildMeshes(world);
-            track.BuildColliders(world);
-            city = new CityBuilder(track, world);
-            city.Build();
+            Career.Load();
             FX.Init(transform);
             Sfx.Init(transform);
-            combat = new Combat(track, world);
+            LoadTrack(Mathf.Clamp(PlayerPrefs.GetInt("track", 0), 0, TrackDef.All.Length - 1), false);
 
             var camGo = new GameObject("Kamera");
             cam = camGo.AddComponent<ChaseCamera>();
@@ -99,7 +100,108 @@ namespace CeyoRush
             post = camGo.AddComponent<PostFX>();
             camGo.transform.position = track.P[0] + Vector3.up * 8f;
             hud = gameObject.AddComponent<HUD>();
+            MakeRain(camGo.transform);
+            ApplyTheme(track.def.theme);
             ApplyQuality();
+        }
+
+        // Pisti (ve cevresini) yeniden kurar. Ayni pist zaten yukluyse bir sey yapmaz.
+        public void LoadTrack(int id, bool reverse)
+        {
+            if (id == loadedTrack && reverse == loadedReverse && track != null) return;
+            foreach (var c in cars) if (c != null) Destroy(c.gameObject);
+            cars.Clear(); standings.Clear(); player = null; bossCar = null;
+            for (int i = world.childCount - 1; i >= 0; i--)
+            {
+                var ch = world.GetChild(i).gameObject;
+                ch.SetActive(false);
+                Destroy(ch);
+            }
+            FX.ClearAll();
+            track = new Track(TrackDef.All[id], reverse);
+            track.BuildMeshes(world);
+            track.BuildColliders(world);
+            city = new CityBuilder(track, world);
+            city.Build();
+            combat = new Combat(track, world);
+            loadedTrack = id; loadedReverse = reverse;
+            PlayerPrefs.SetInt("track", id);
+            if (probe != null)
+            {
+                Vector3 c = Vector3.zero;
+                for (int i = 0; i < track.N; i += 10) c += track.P[i];
+                c /= Mathf.Max(1, (track.N + 9) / 10);
+                probe.transform.position = c + Vector3.up * 30f;
+            }
+            if (hud != null) { hud.OnTrackChanged(); ApplyTheme(track.def.theme); }
+        }
+
+        void ApplyTheme(Theme t)
+        {
+            var sky = RenderSettings.skybox;
+            if (sky != null && Res.SkySh != null && Res.SkySh.name == "Ceyo/Sky")
+            {
+                sky.SetColor("_Top", t.skyTop);
+                sky.SetColor("_Horizon", t.skyHorizon);
+                sky.SetColor("_Bottom", t.skyBottom);
+                sky.SetColor("_Cloud", t.cloud);
+                sky.SetColor("_CloudLit", t.cloudLit);
+                sky.SetVector("_SunDir", new Vector4(t.sunDir.x, t.sunDir.y, t.sunDir.z, 0).normalized);
+            }
+            RenderSettings.ambientSkyColor = t.ambSky;
+            RenderSettings.ambientEquatorColor = t.ambEq;
+            RenderSettings.ambientGroundColor = t.ambGround;
+            RenderSettings.fogColor = t.fog;
+            RenderSettings.fogDensity = t.fogDensity;
+            RenderSettings.reflectionIntensity = t.night ? 1f : 0.85f;
+            sun.color = t.sunColor;
+            sun.intensity = t.sunIntensity;
+            sun.transform.rotation = Quaternion.Euler(t.sunEuler);
+            sun.shadowStrength = t.night ? 0.45f : 0.75f;
+            if (post != null) { post.bloomInt = 0.9f * t.bloom; post.tint = t.grade; }
+            if (rain != null)
+            {
+                var em = rain.emission;
+                em.enabled = t.rain;
+                if (!t.rain) rain.Clear();
+                else rain.Play();
+            }
+            if (probe != null && Time.frameCount > 1) probe.RenderProbe();
+        }
+
+        void MakeRain(Transform camT)
+        {
+            var go = new GameObject("Yagmur");
+            go.transform.SetParent(camT, false);
+            go.transform.localPosition = new Vector3(0, 10f, 14f);
+            rain = go.AddComponent<ParticleSystem>();
+            rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = rain.main;
+            main.loop = true;
+            main.startLifetime = 0.9f;
+            main.startSpeed = 0f;
+            main.startSize = 0.05f;
+            main.maxParticles = 1500;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new Color(0.7f, 0.8f, 0.95f, 0.35f);
+            var em = rain.emission;
+            em.rateOverTime = 900f;
+            var sh = rain.shape;
+            sh.shapeType = ParticleSystemShapeType.Box;
+            sh.scale = new Vector3(44f, 1f, 44f);
+            var vel = rain.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(-1.5f);
+            vel.y = new ParticleSystem.MinMaxCurve(-24f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f);
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.05f;
+            r.lengthScale = 2f;
+            r.sharedMaterial = Res.Add(new Color(0.75f, 0.85f, 1f, 0.5f), Res.Glow);
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
         }
 
         void Start()
@@ -172,9 +274,19 @@ namespace CeyoRush
         }
 
         // ------------------------------------------------------------ yaris kurulumu
+        public void StartRace(RaceConfig c0)
+        {
+            cfg = c0 ?? new RaceConfig();
+            careerResult = null;
+            TotalLaps = Mathf.Clamp(cfg.laps, 1, 9);
+            LoadTrack(cfg.track, cfg.reverse);
+            StartRace();
+        }
+
         public void StartRace()
         {
             foreach (var c in cars) Destroy(c.gameObject);
+            bossCar = null;
             cars.Clear(); standings.Clear();
             combat.ResetAll();
             FX.ClearAll();
@@ -186,7 +298,8 @@ namespace CeyoRush
             PlayerPrefs.SetInt("model", selectedModel);
             PlayerPrefs.SetInt("color", selectedColor);
 
-            int playerGrid = 13;
+            int playerGrid = cfg.boss != null ? 9 : 13;
+            int bossGrid = cfg.boss != null ? 0 : -1;
             var pers = new[] { Personality.Agresif, Personality.Dengeli, Personality.Savunmaci };
             int ai = 0;
             for (int i = 0; i < CarCount; i++)
@@ -205,12 +318,19 @@ namespace CeyoRush
                     car.Setup(i, "SEN", CarModel.All[Mathf.Clamp(selectedModel, 0, CarModel.All.Length - 1)], PlayerColors[Mathf.Clamp(selectedColor, 0, PlayerColors.Length - 1)], true, Personality.Dengeli);
                     player = car;
                 }
+                else if (i == bossGrid)
+                {
+                    var b = cfg.boss;
+                    car.Setup(i, b.name, CarModel.All[Mathf.Clamp(b.car, 0, CarModel.All.Length - 1)], b.color, false, b.pers);
+                    car.ai = new AIDriver(car, b.pers, b.skill);
+                    bossCar = car;
+                }
                 else
                 {
                     var model = CarModel.All[Random.Range(0, CarModel.All.Length)];
                     var p2 = pers[Random.Range(0, 3)];
                     car.Setup(i, AINames[ai % AINames.Length], model, AIColors[ai % AIColors.Length], false, p2);
-                    float skill = Mathf.Lerp(0.99f, 0.88f, i / (float)CarCount) + Random.Range(-0.03f, 0.02f);
+                    float skill = (Mathf.Lerp(0.99f, 0.88f, i / (float)CarCount) + Random.Range(-0.03f, 0.02f)) * cfg.aiSkill;
                     car.ai = new AIDriver(car, p2, skill);
                     ai++;
                 }
@@ -447,6 +567,11 @@ namespace CeyoRush
         {
             UpdateStandings();
             score.Finish(player.place);
+            if (cfg.Career)
+            {
+                bool beatBoss = bossCar != null && (!bossCar.finished || bossCar.finishTime > player.finishTime || player.place < bossCar.place);
+                careerResult = Career.Finish(cfg, player.place, score.fans, beatBoss);
+            }
             state = State.Finished;
             resultsTimer = 3.5f;
             player.ai = new AIDriver(player, Personality.Dengeli, 0.8f);

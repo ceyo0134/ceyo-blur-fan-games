@@ -35,6 +35,12 @@ APK'yi GitHub Actions derler.
 - **Ses**: hıza ve vitese göre değişen motor sesi, drift, rüzgâr, patlama, çarpışma, elektrik, füze, lazer.
 - **Sonuç ekranı**: 20 aracın sıralaması ve süreleri, puan, taraftar ve ayrıntılı performans istatistikleri.
 
+## Kariyer ve pistler
+
+- **Kariyer:** 6 lig (Çaylak → Efsane), her ligde 4 etap ve 1 lider yarışı. Her etapta 3 ışık: ilk 3, taraftar hedefi, birincilik. Yeterli ışıkla lider yarışı açılır; lideri geçip ilk 3'e girersen sonraki lig ve liderin aracı açılır. Diğer araçlar toplam taraftarla açılır. İlerleme telefonda kaydedilir.
+- **Hızlı yarış:** pist, yön (normal/ters) ve tur sayısı seçilir; tüm araçlar açıktır.
+- **5 pist:** Merkez Gece (neon, ıslak yol), Liman (gün batımı, konteynerler, vinçler), Sanayi (yağmurlu gece, tanklar, bacalar), Sahil Yolu (altın saat, deniz, palmiyeler), Otoban Gece (ışıklı tabela köprüleri). Her biri ters yönde de sürülebilir.
+
 ## Kontroller
 
 | | Klavye | Oyun kolu |

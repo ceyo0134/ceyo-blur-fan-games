@@ -8,12 +8,32 @@ namespace CeyoRush
     {
         readonly Track track;
         readonly Transform root;
+        readonly Theme th;
         System.Random rnd = new System.Random(1234);
+        float minX, maxX, minZ, maxZ;
+        readonly List<Vector4> placed = new List<Vector4>();
         public Material[] startLights = new Material[5];
         public List<Material> blinkers = new List<Material>();
         public List<Vector3> lampPositions = new List<Vector3>();
 
-        public CityBuilder(Track t, Transform parent) { track = t; root = parent; }
+        public CityBuilder(Track t, Transform parent)
+        {
+            track = t; root = parent;
+            th = t.def != null && t.def.theme != null ? t.def.theme : new Theme { neon = new Color[0] };
+            minX = minZ = float.MaxValue; maxX = maxZ = float.MinValue;
+            for (int i = 0; i < t.N; i++)
+            {
+                minX = Mathf.Min(minX, t.P[i].x); maxX = Mathf.Max(maxX, t.P[i].x);
+                minZ = Mathf.Min(minZ, t.P[i].z); maxZ = Mathf.Max(maxZ, t.P[i].z);
+            }
+        }
+
+        bool Free(Vector3 p, float half)
+        {
+            foreach (var q in placed)
+                if (Mathf.Abs(q.x - p.x) < (q.w + half) * 0.9f && Mathf.Abs(q.z - p.z) < (q.w + half) * 0.9f) return false;
+            return true;
+        }
 
         float R01() { return (float)rnd.NextDouble(); }
         float Range(float a, float b) { return a + (b - a) * R01(); }
@@ -33,12 +53,16 @@ namespace CeyoRush
         public void Build()
         {
             Ground();
+            if (th.coast) Sea();
+            if (th.docks) Containers();
+            if (th.industry) Industry();
             Buildings();
             Lamps();
             Bridges();
             Chevrons();
             Trees();
-            Cranes();
+            if (th.cranes) Cranes();
+            if (th.highway) Gantries();
             StartArea();
             Billboards();
         }
@@ -46,10 +70,118 @@ namespace CeyoRush
         void Ground()
         {
             var mb = new MeshBuilder();
-            float s = 1600;
-            mb.Quad(new Vector3(-s, -0.03f, -s), new Vector3(-s, -0.03f, s), new Vector3(s, -0.03f, s), new Vector3(s, -0.03f, -s),
-                new Vector2(0, 0), new Vector2(0, 2 * s / 12f), new Vector2(2 * s / 12f, 2 * s / 12f), new Vector2(2 * s / 12f, 0));
-            mb.Build("Zemin", Res.Lit(Color.white, 0.25f, 0f, Res.Ground), root, false, true);
+            float m = th.coast ? 140f : 700f;
+            float x0 = minX - m, x1 = maxX + m, z0 = minZ - m, z1 = maxZ + m;
+            if (th.coast) z0 = minZ - 70f; // guney kiyisi denize bakar
+            mb.Quad(new Vector3(x0, -0.03f, z0), new Vector3(x0, -0.03f, z1), new Vector3(x1, -0.03f, z1), new Vector3(x1, -0.03f, z0),
+                new Vector2(x0 / 12f, z0 / 12f), new Vector2(x0 / 12f, z1 / 12f), new Vector2(x1 / 12f, z1 / 12f), new Vector2(x1 / 12f, z0 / 12f));
+            Color g = th.groundTint * Color.Lerp(Color.white, new Color(0.7f, 0.72f, 0.78f), th.wet);
+            mb.Build("Zemin", Res.Lit(g, 0.25f + th.wet * 0.45f, 0f, Res.Ground), root, false, true);
+        }
+
+        void Sea()
+        {
+            var mb = new MeshBuilder();
+            float s = 4000;
+            mb.Quad(new Vector3(-s, -1.2f, -s), new Vector3(-s, -1.2f, s), new Vector3(s, -1.2f, s), new Vector3(s, -1.2f, -s));
+            mb.Build("Deniz", Res.Lit(new Color(0.06f, 0.16f, 0.22f), 0.97f, 0.1f), root, false, true);
+            // kiyi seridi (kum)
+            var sand = new MeshBuilder();
+            float w = 26f, z = minZ - 70f;
+            sand.Quad(new Vector3(minX - 140, -0.6f, z - w), new Vector3(minX - 140, -0.02f, z), new Vector3(maxX + 140, -0.02f, z), new Vector3(maxX + 140, -0.6f, z - w));
+            sand.Build("Kiyi", Res.Lit(new Color(0.75f, 0.66f, 0.5f), 0.15f), root, false, true);
+        }
+
+        // Liman: renkli konteyner yiginlari (kose renkli tek mesh)
+        void Containers()
+        {
+            var mb = new MeshBuilder();
+            Color[] cc = { new Color(0.75f, 0.18f, 0.1f, 0.3f), new Color(0.1f, 0.35f, 0.7f, 0.3f), new Color(0.15f, 0.55f, 0.3f, 0.3f),
+                           new Color(0.85f, 0.6f, 0.1f, 0.3f), new Color(0.55f, 0.55f, 0.58f, 0.3f), new Color(0.6f, 0.25f, 0.45f, 0.3f) };
+            for (int k = 0; k < 140; k++)
+            {
+                int i = rnd.Next(track.N);
+                int sd = R01() < 0.5f ? -1 : 1;
+                Vector3 p = track.P[i] + track.R[i] * sd * Range(Track.WallDist + 12f, Track.WallDist + 70f);
+                if (DistToTrack(p) < Track.WallDist + 10f || !Free(p, 9f)) continue;
+                placed.Add(new Vector4(p.x, 0, p.z, 9f));
+                Quaternion rot = Quaternion.LookRotation(track.F[i]);
+                int rows = 1 + rnd.Next(3), cols = 1 + rnd.Next(3);
+                for (int a = 0; a < cols; a++)
+                    for (int b = 0; b < 2; b++)
+                    {
+                        int h = 1 + rnd.Next(rows + 1);
+                        for (int y = 0; y < h; y++)
+                        {
+                            mb.color = cc[rnd.Next(cc.Length)] * Range(0.8f, 1.1f);
+                            Vector3 o = rot * new Vector3((a - (cols - 1) * 0.5f) * 2.7f, 1.3f + y * 2.62f, (b - 0.5f) * 12.4f);
+                            mb.Box(Matrix4x4.TRS(p + o, rot, Vector3.one), new Vector3(2.5f, 2.6f, 12.2f), 0f, true, false);
+                        }
+                    }
+            }
+            mb.Build("Konteynerler", new Material(Res.SurfaceVCSh), root, true, true);
+        }
+
+        // Sanayi: depolama tanklari, bacalar
+        void Industry()
+        {
+            var tanks = new MeshBuilder();
+            var stacks = new MeshBuilder();
+            var tips = new MeshBuilder();
+            for (int k = 0; k < 70; k++)
+            {
+                int i = rnd.Next(track.N);
+                int sd = R01() < 0.5f ? -1 : 1;
+                Vector3 p = track.P[i] + track.R[i] * sd * Range(Track.WallDist + 18f, Track.WallDist + 90f);
+                float r = Range(6f, 12f);
+                if (DistToTrack(p) < Track.WallDist + r + 6f || !Free(p, r)) continue;
+                placed.Add(new Vector4(p.x, 0, p.z, r));
+                if (R01() < 0.65f)
+                {
+                    float h = Range(10f, 22f);
+                    tanks.Cylinder(Matrix4x4.TRS(p + Vector3.up * h * 0.5f, Quaternion.identity, Vector3.one), r, r, h, 20, true);
+                    tanks.Sphere(Matrix4x4.TRS(p + Vector3.up * h, Quaternion.identity, new Vector3(1, 0.25f, 1)), r, 16, 6);
+                }
+                else
+                {
+                    float h = Range(45f, 85f);
+                    stacks.Cylinder(Matrix4x4.TRS(p + Vector3.up * h * 0.5f, Quaternion.identity, Vector3.one), 3.4f, 2.2f, h, 14, false);
+                    for (float y = h * 0.6f; y < h; y += 6f)
+                        tips.Cylinder(Matrix4x4.TRS(p + Vector3.up * y, Quaternion.identity, Vector3.one), 2.6f, 2.6f, 1.2f, 14, false);
+                    blinkTops.Add(p + Vector3.up * (h + 0.8f));
+                }
+            }
+            tanks.Build("Tanklar", Res.Lit(new Color(0.62f, 0.64f, 0.66f), 0.55f, 0.6f), root, true, true);
+            stacks.Build("Bacalar", Res.Lit(new Color(0.42f, 0.36f, 0.33f), 0.2f, 0f, Res.Concrete), root, true, true);
+            tips.Build("BacaSeritleri", Res.Lit(new Color(0.8f, 0.15f, 0.1f), 0.3f), root, false, true);
+        }
+
+        // Otoyol: yol ustu isikli tabela kopruleri
+        void Gantries()
+        {
+            var frame = new MeshBuilder();
+            var signs = new MeshBuilder();
+            int step = Mathf.RoundToInt(380f / Track.Spacing);
+            for (int i = step / 2; i < track.N - 40; i += step)
+            {
+                int j = i;
+                for (int k = 0; k < 60 && Mathf.Abs(track.Curv[j]) > 0.003f; k++) j = track.Wrap(j + 2);
+                Vector3 c = track.P[j], r = track.R[j], f = track.F[j];
+                Quaternion rot = Quaternion.LookRotation(f);
+                float hw = Track.WallDist + 0.8f, h = 8.5f;
+                frame.Box(Matrix4x4.TRS(c + r * hw + Vector3.up * h * 0.5f, rot, Vector3.one), new Vector3(0.6f, h, 0.6f), 0f, true, false);
+                frame.Box(Matrix4x4.TRS(c - r * hw + Vector3.up * h * 0.5f, rot, Vector3.one), new Vector3(0.6f, h, 0.6f), 0f, true, false);
+                frame.Box(Matrix4x4.TRS(c + Vector3.up * h, rot, Vector3.one), new Vector3(hw * 2 + 0.6f, 0.9f, 0.9f), 0f, true, true);
+                for (int sgn = -1; sgn <= 1; sgn += 2)
+                {
+                    Vector3 sc = c + r * sgn * 7f + Vector3.up * (h - 2.1f) - f * 0.5f;
+                    float w = 9f, hh = 3f;
+                    Vector3 bl = sc - r * w * 0.5f - Vector3.up * hh * 0.5f;
+                    signs.Quad(bl, bl + Vector3.up * hh, bl + Vector3.up * hh + r * w, bl + r * w);
+                }
+            }
+            frame.Build("TabelaKopruleri", Res.Lit(new Color(0.3f, 0.32f, 0.34f), 0.5f, 0.6f), root, true, true);
+            signs.Build("Tabelalar", Res.Emissive(new Color(0.05f, 0.3f, 0.15f), new Color(0.2f, 1.1f, 0.5f)), root, false, false);
         }
 
         void Buildings()
@@ -57,13 +189,16 @@ namespace CeyoRush
             var facades = new MeshBuilder[4];
             for (int i = 0; i < 4; i++) facades[i] = new MeshBuilder();
             var roofs = new MeshBuilder();
-            var placed = new List<Vector4>();
-            for (float x = -760; x <= 760; x += 34)
-                for (float z = -720; z <= 760; z += 34)
+            var neonB = new MeshBuilder[th.neon != null ? th.neon.Length : 0];
+            for (int i = 0; i < neonB.Length; i++) neonB[i] = new MeshBuilder();
+            for (float x = minX - 260; x <= maxX + 260; x += 34)
+                for (float z = minZ - 260; z <= maxZ + 260; z += 34)
                 {
+                    if (R01() > th.buildingDensity) continue;
                     Vector3 p = new Vector3(x + Range(-8, 8), 0, z + Range(-8, 8));
                     float d = DistToTrack(p);
                     if (d < 46 || d > 260) continue;
+                    if (th.coast && p.z < minZ - 60f) continue;
                     if (d > 120 && R01() < 0.35f) continue;
                     float w = Range(16, 28), dep = Range(16, 28);
                     int ni = track.NearestGlobal(p);
@@ -71,13 +206,10 @@ namespace CeyoRush
                     // ayak izi pistle carpismasin
                     float half = Mathf.Max(w, dep) * 0.72f;
                     if (d - half < 34) continue;
-                    bool overlap = false;
-                    foreach (var q in placed)
-                        if (Mathf.Abs(q.x - p.x) < (q.w + half) * 0.9f && Mathf.Abs(q.z - p.z) < (q.w + half) * 0.9f) { overlap = true; break; }
-                    if (overlap) continue;
+                    if (!Free(p, half)) continue;
                     placed.Add(new Vector4(p.x, 0, p.z, half));
                     float far = Mathf.InverseLerp(40, 260, d);
-                    float h = Range(12, 26) + far * Range(10, 70) + (R01() < 0.08f ? 60 : 0);
+                    float h = (Range(12, 26) + far * Range(10, 70) + (R01() < 0.08f ? 60 : 0)) * th.buildingHeight;
                     int v = R01() < 0.3f + far * 0.4f ? 2 : (R01() < 0.5f ? 0 : (R01() < 0.5f ? 1 : 3));
                     Quaternion rot = Quaternion.Euler(0, yaw, 0);
                     facades[v].Box(Matrix4x4.TRS(p + Vector3.up * h * 0.5f, rot, Vector3.one), new Vector3(w, h, dep), 16f, false, false);
@@ -92,16 +224,54 @@ namespace CeyoRush
                         facades[v].Box(Matrix4x4.TRS(p + Vector3.up * (h + h2 * 0.5f), rot, Vector3.one), new Vector3(w * 0.6f, h2, dep * 0.6f), 16f, false, false);
                         roofs.Box(Matrix4x4.TRS(p + Vector3.up * (h + h2 + 0.3f), rot, Vector3.one), new Vector3(w * 0.6f + 0.4f, 0.6f, dep * 0.6f + 0.4f), 0f, true, false);
                     }
+                    // neon tabela: pist tarafindaki yuzde dikey/yatay parlak panel
+                    if (neonB.Length > 0 && d < 150 && R01() < th.neonDensity * 0.7f)
+                    {
+                        Vector3 toT = track.P[ni] - p; toT.y = 0; toT.Normalize();
+                        // pist tarafindaki yuze en yakin eksen
+                        Vector3 fx = rot * Vector3.right, fz = rot * Vector3.forward;
+                        Vector3 nrm; float ext; Vector3 tang; float tw;
+                        if (Mathf.Abs(Vector3.Dot(toT, fx)) > Mathf.Abs(Vector3.Dot(toT, fz))) { nrm = fx * Mathf.Sign(Vector3.Dot(toT, fx)); ext = w * 0.5f; tang = fz; tw = dep; }
+                        else { nrm = fz * Mathf.Sign(Vector3.Dot(toT, fz)); ext = dep * 0.5f; tang = fx; tw = w; }
+                        var nb = neonB[rnd.Next(neonB.Length)];
+                        Vector3 fc = p + nrm * (ext + 0.15f);
+                        if (R01() < 0.5f)
+                        {   // dikey tabela
+                            float sh = Mathf.Min(h * 0.6f, Range(8, 18)), sw = Range(1.6f, 2.6f);
+                            Vector3 c0 = fc + tang * Range(-tw * 0.3f, tw * 0.3f) + Vector3.up * Range(4f, Mathf.Max(4.5f, h - sh - 2f));
+                            nb.Quad(c0 - tang * sw * 0.5f, c0 - tang * sw * 0.5f + Vector3.up * sh, c0 + tang * sw * 0.5f + Vector3.up * sh, c0 + tang * sw * 0.5f);
+                            nb.Quad(c0 + tang * sw * 0.5f, c0 + tang * sw * 0.5f + Vector3.up * sh, c0 - tang * sw * 0.5f + Vector3.up * sh, c0 - tang * sw * 0.5f);
+                        }
+                        else
+                        {   // yatay serit (dukkan ustu)
+                            float sw = tw * Range(0.5f, 0.85f);
+                            Vector3 c0 = fc + Vector3.up * Range(3.5f, 5f);
+                            nb.Quad(c0 - tang * sw * 0.5f, c0 - tang * sw * 0.5f + Vector3.up * 0.8f, c0 + tang * sw * 0.5f + Vector3.up * 0.8f, c0 + tang * sw * 0.5f);
+                            nb.Quad(c0 + tang * sw * 0.5f, c0 + tang * sw * 0.5f + Vector3.up * 0.8f, c0 - tang * sw * 0.5f + Vector3.up * 0.8f, c0 - tang * sw * 0.5f);
+                            // cati kenari neon
+                            if (R01() < 0.4f)
+                            {
+                                Vector3 c1 = fc + Vector3.up * (h - 0.6f);
+                                nb.Quad(c1 - tang * tw * 0.5f, c1 - tang * tw * 0.5f + Vector3.up * 0.35f, c1 + tang * tw * 0.5f + Vector3.up * 0.35f, c1 + tang * tw * 0.5f);
+                            }
+                        }
+                    }
                     // kirmizi uyari isigi (yuksek binalar)
                     if (h > 55)
                         blinkTops.Add(p + Vector3.up * (h + 1.5f));
                 }
             for (int i = 0; i < 4; i++)
             {
-                var m = Res.Lit(Color.white, 0.6f, 0.1f, Res.Facades[i]);
+                var m = Res.Lit(th.night ? new Color(0.55f, 0.55f, 0.62f) : Color.white, 0.6f, 0.1f, Res.Facades[i]);
                 m.SetTexture("_EmissionMap", Res.FacadeEmis[i]);
-                m.SetColor("_EmissionColor", new Color(1.6f, 1.5f, 1.4f));
+                m.SetColor("_EmissionColor", new Color(1.6f, 1.5f, 1.4f) * th.windowGlow);
                 facades[i].Build("Binalar" + i, m, root, true, true);
+            }
+            for (int i = 0; i < neonB.Length; i++)
+            {
+                if (neonB[i].Count == 0) continue;
+                Color nc = th.neon[i];
+                neonB[i].Build("Neon" + i, Res.Emissive(nc * 0.3f, nc * (th.night ? 5f : 2.2f)), root, false, false);
             }
             roofs.Build("Catilar", Res.Lit(new Color(0.22f, 0.22f, 0.24f), 0.2f), root, true, true);
             var blink = new MeshBuilder();
@@ -135,7 +305,7 @@ namespace CeyoRush
                 }
             }
             poles.Build("LambaDirekleri", Res.Lit(new Color(0.18f, 0.19f, 0.2f), 0.5f, 0.6f), root, true, true);
-            heads.Build("LambaBaslari", Res.Emissive(new Color(1, 0.9f, 0.7f), new Color(5f, 4.2f, 3f)), root, false, false);
+            heads.Build("LambaBaslari", Res.Emissive(th.lampColor, th.lampColor * 5f), root, false, false);
             // yol uzerinde isik havuzlari (ucuz sahte aydinlatma)
             var pools = new MeshBuilder();
             foreach (var lp in lampPositions)
@@ -144,7 +314,8 @@ namespace CeyoRush
                 float r = 9f;
                 pools.Quad(c + new Vector3(-r, 0, -r), c + new Vector3(-r, 0, r), c + new Vector3(r, 0, r), c + new Vector3(r, 0, -r));
             }
-            pools.Build("IsikHavuzlari", Res.Add(new Color(1f, 0.75f, 0.45f, 0.16f), Res.Glow), root, false, false);
+            Color pc = th.lampColor; pc.a = th.night ? 0.3f : 0.12f;
+            pools.Build("IsikHavuzlari", Res.Add(pc, Res.Glow), root, false, false);
         }
 
         void Bridges()
@@ -236,12 +407,23 @@ namespace CeyoRush
         {
             var trunks = new MeshBuilder();
             var leaves = new MeshBuilder();
-            for (int k = 0; k < 220; k++)
+            int treeCount = th.coast ? 260 : (th.industry ? 90 : 220);
+            for (int k = 0; k < treeCount; k++)
             {
                 int i = rnd.Next(track.N);
                 int s = R01() < 0.5f ? -1 : 1;
                 Vector3 p = track.P[i] + track.R[i] * s * Range(Track.WallDist + 4f, Track.WallDist + 14f);
                 if (DistToTrack(p) < Track.WallDist + 3f) continue;
+                if (!Free(p, 2f)) continue;
+                if (th.coast)
+                {   // palmiye
+                    float ph = Range(9, 14);
+                    trunks.Cylinder(Matrix4x4.TRS(p + Vector3.up * ph * 0.5f, Quaternion.Euler(Range(-6, 6), 0, Range(-6, 6)), Vector3.one), 0.32f, 0.2f, ph, 7, false);
+                    for (int f = 0; f < 7; f++)
+                        leaves.Box(Matrix4x4.TRS(p + Vector3.up * ph + Quaternion.Euler(0, f * 51f + R01() * 20, 0) * new Vector3(0, -0.6f, 2.4f),
+                            Quaternion.Euler(0, f * 51f, 0) * Quaternion.Euler(22, 0, 0), Vector3.one), new Vector3(1.1f, 0.08f, 5f), 0f, true, true);
+                    continue;
+                }
                 float h = Range(5, 9);
                 trunks.Cylinder(Matrix4x4.TRS(p + Vector3.up * h * 0.3f, Quaternion.identity, Vector3.one), 0.25f, 0.18f, h * 0.6f, 6, false);
                 leaves.Sphere(Matrix4x4.TRS(p + Vector3.up * h * 0.72f, Quaternion.Euler(0, R01() * 360, 0), new Vector3(1, 1.25f, 1)), Range(2.2f, 3.4f), 9, 6);
@@ -254,7 +436,19 @@ namespace CeyoRush
         {
             var mb = new MeshBuilder();
             var tips = new MeshBuilder();
-            Vector3[] spots = { new Vector3(470, 0, 60), new Vector3(-230, 0, -340), new Vector3(60, 0, 560), new Vector3(-420, 0, 330) };
+            var spots = new List<Vector3>();
+            int want = th.docks ? 9 : 4;
+            for (int tries = 0; tries < 300 && spots.Count < want; tries++)
+            {
+                int i = rnd.Next(track.N);
+                int sd = R01() < 0.5f ? -1 : 1;
+                Vector3 c = track.P[i] + track.R[i] * sd * Range(60f, 150f);
+                if (DistToTrack(c) < 50f || !Free(c, 4f)) continue;
+                bool near = false;
+                foreach (var q in spots) if ((q - c).sqrMagnitude < 120f * 120f) near = true;
+                if (near) continue;
+                spots.Add(c);
+            }
             foreach (var p in spots)
             {
                 float h = 70;

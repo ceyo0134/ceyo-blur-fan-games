@@ -167,6 +167,8 @@ namespace CeyoRush
         public bool bloom = true;
         public bool enabledFX = true;
         public float chroma;
+        public float bloomInt = 0.9f;
+        public Color tint = new Color(1f, 1f, 1.02f);
 
         void Awake()
         {
@@ -195,7 +197,7 @@ namespace CeyoRush
                 RenderTexture.ReleaseTemporary(b);
                 bloomRT = a;
                 mat.SetTexture("_BloomTex", a);
-                mat.SetFloat("_BloomInt", 0.9f);
+                mat.SetFloat("_BloomInt", bloomInt);
             }
             else
             {
@@ -206,7 +208,7 @@ namespace CeyoRush
             mat.SetVector("_Center", new Vector4(0.5f, 0.56f, 0, 0));
             mat.SetFloat("_Vignette", 0.55f);
             mat.SetFloat("_Chroma", chroma);
-            mat.SetVector("_Tint", new Vector4(1f, 1f, 1.02f, 1f));
+            mat.SetVector("_Tint", new Vector4(tint.r, tint.g, tint.b, 1f));
             mat.SetFloat("_Flash", flash);
             mat.SetColor("_FlashColor", flashColor);
             Graphics.Blit(src, dst, mat, 2);

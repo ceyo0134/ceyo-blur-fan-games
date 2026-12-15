@@ -158,6 +158,9 @@ namespace CeyoRush
 
             if (player) rack = PowerRack.Attach(this);
 
+            var gm = Game.I;
+            if (gm != null && gm.track != null && gm.track.def != null && gm.track.def.theme.night) AddNightGlow(player);
+
             if (player)
             {
                 var lg = new GameObject("Far");
@@ -171,6 +174,41 @@ namespace CeyoRush
                 headLight.intensity = 2.2f;
                 headLight.color = new Color(1f, 0.95f, 0.85f);
                 headLight.shadows = LightShadows.None;
+            }
+        }
+
+        // Gece: far ve stop isiklari icin parlayan yuzeyler + onde yol aydinlatmasi (isik kaynagi olmadan ucuz).
+        static Mesh glowQuad, glowFlat;
+        void AddNightGlow(bool player)
+        {
+            if (glowQuad == null)
+            {
+                var mb = new MeshBuilder();
+                mb.Quad(new Vector3(-0.5f, -0.5f, 0), new Vector3(-0.5f, 0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(0.5f, -0.5f, 0),
+                    new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0));
+                glowQuad = mb.ToMesh("Parilti", false); mb.Clear();
+                mb.Quad(new Vector3(-0.5f, 0, 0), new Vector3(-0.5f, 0, 1), new Vector3(0.5f, 0, 1), new Vector3(0.5f, 0, 0),
+                    new Vector2(0, 0.5f), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0.5f));
+                glowFlat = mb.ToMesh("FarHavuzu", false);
+            }
+            var head = Res.Cached("glowHead", () => Res.Add(new Color(1f, 0.95f, 0.82f, 0.85f), Res.Glow));
+            var tail = Res.Cached("glowTail", () => Res.Add(new Color(1f, 0.08f, 0.1f, 0.8f), Res.Glow));
+            var beam = Res.Cached("glowBeam", () => Res.Add(new Color(1f, 0.92f, 0.75f, 0.22f), Res.Glow));
+            float L = parts.length, Wd = parts.width;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var h = MeshBuilder.Make("FarParilti", glowQuad, head, parts.body, false, false);
+                h.transform.localPosition = new Vector3(s * Wd * 0.33f, 0.68f, L * 0.5f + 0.08f);
+                h.transform.localScale = Vector3.one * 1.5f;
+                var t = MeshBuilder.Make("StopParilti", glowQuad, tail, parts.body, false, false);
+                t.transform.localPosition = new Vector3(s * Wd * 0.34f, 0.8f, -L * 0.5f - 0.08f);
+                t.transform.localScale = new Vector3(1.3f, 0.8f, 1f);
+            }
+            if (!player)
+            {
+                var b = MeshBuilder.Make("FarHavuzu", glowFlat, beam, parts.body, false, false);
+                b.transform.localPosition = new Vector3(0, 0.06f, L * 0.5f);
+                b.transform.localScale = new Vector3(5.5f, 1f, 16f);
             }
         }
 

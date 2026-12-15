@@ -20,28 +20,19 @@ namespace CeyoRush
         public int N;
         public float Length;
 
-        // Sehir pisti koseleri (x, z, yaricap)
-        static readonly Vector3[] Corners =
-        {
-            new Vector3(-40, -420, 60),
-            new Vector3(330, -420, 50),
-            new Vector3(360, -150, 45),
-            new Vector3(150, -90, 48),
-            new Vector3(195, 150, 55),
-            new Vector3(390, 195, 48),
-            new Vector3(360, 470, 70),
-            new Vector3(-90, 420, 50),
-            new Vector3(-120, 195, 45),
-            new Vector3(-315, 150, 60),
-            new Vector3(-345, -225, 55),
-        };
+        public readonly TrackDef def;
+        public readonly bool reversed;
+        readonly Vector3[] Corners;
 
-        public Track()
+        public Track(TrackDef d, bool reverse)
         {
+            def = d; reversed = reverse;
+            Corners = d.corners;
             var poly = BuildPolyline();
+            if (reverse) poly.Reverse();
             Resample(poly);
             // baslangic cizgisi: ilk duzlugun ortasina yakin
-            Vector3 startPos = new Vector3(110, 0, -420);
+            Vector3 startPos = new Vector3(d.start.x, 0, d.start.y);
             int s = NearestGlobal(startPos);
             Rotate(s);
             ComputeFrames();
@@ -285,8 +276,9 @@ namespace CeyoRush
                     }
                 }
             }
-            road.Build("Yol", Res.Lit(Color.white, 0.55f, 0f, Res.Road), parent, false, true);
-            curb.Build("Bordur", Res.Lit(Color.white, 0.5f, 0f, Res.Curb), parent, false, true);
+            float wet = def != null && def.theme != null ? def.theme.wet : 0f;
+            road.Build("Yol", Res.Lit(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.38f, 0f, Res.Road), parent, false, true);
+            curb.Build("Bordur", Res.Lit(Color.white, 0.5f + wet * 0.35f, 0f, Res.Curb), parent, false, true);
             side.Build("Kaldirim", Res.Lit(new Color(0.9f, 0.9f, 0.9f), 0.3f, 0f, Res.Sidewalk), parent, false, true);
             grass.Build("Cim", Res.Lit(Color.white, 0.1f, 0f, Res.Grass), parent, false, true);
             wall.Build("Bariyer", Res.Lit(Color.white, 0.3f, 0f, Res.Barrier), parent, true, true);
