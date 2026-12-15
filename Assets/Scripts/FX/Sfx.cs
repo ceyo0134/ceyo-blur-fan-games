@@ -125,7 +125,7 @@ namespace CeyoRush
             }
         }
 
-        static void GearRpm(Car c, out float rpm, out float gear)
+        public static void GearRpm(Car c, out float rpm, out float gear)
         {
             float v = Mathf.Abs(c.ForwardSpeed);
             float max = c.model.maxSpeed * 1.05f;

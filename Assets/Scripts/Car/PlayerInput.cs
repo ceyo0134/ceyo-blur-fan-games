@@ -26,7 +26,7 @@ namespace CeyoRush
             rDrift = new Rect(W - b * 2 - m * 2, H - b * 1.65f - m * 2, b, b * 0.75f);
             rFire = new Rect(W - b - m, H - b * 2.25f - m * 2, b, b * 0.9f);
             rBack = new Rect(W - b * 2 - m * 2, H - b * 2.5f - m * 3, b * 0.9f, b * 0.7f);
-            rCycle = new Rect(W * 0.5f + 170 * s, H - 150 * s, 110 * s, 110 * s);
+            rCycle = new Rect(W * 0.5f - 340 * s, H - 150 * s, 110 * s, 110 * s);
             rPause = new Rect(W * 0.5f - 45 * s, 205 * s, 90 * s, 60 * s);
         }
 

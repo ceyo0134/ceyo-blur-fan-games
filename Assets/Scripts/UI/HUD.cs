@@ -12,7 +12,7 @@ namespace CeyoRush
 
         // uyarilar (her kare Game tarafindan ayarlanir)
         public bool alertMissile, alertMine, alertShock, alertDamage, alertWrongWay;
-        public bool showMirror = true;
+        public bool showMirror = false;
         public float damageFlash;
 
         class Msg { public string text; public Color col; public float t; public float dur; public int fans; }
@@ -239,36 +239,312 @@ namespace CeyoRush
 
             DrawMarkers(p);
             DrawPosition(p);
+            DrawLapPanel(p);
             DrawMirror(p);
-            DrawMinimap(p);
+            DrawTrackMap(p);
+            DrawSpeedo(p);
             DrawScore();
             DrawItems(p);
             DrawWarnings();
             DrawBigText();
         }
 
+        // ------------------------------------------------------------ tasarim yardimcilari (oyuncunun HUD tasarimi)
+        static readonly Color Edge = new Color(0.15f, 0.65f, 1f, 1f);
+        static readonly Color EdgeGlow = new Color(0.15f, 0.6f, 1f, 0.28f);
+        static readonly Color Dark = new Color(0.01f, 0.05f, 0.09f, 0.92f);
+        static readonly Color DarkClear = new Color(0.01f, 0.05f, 0.09f, 0f);
+
+        void QuadC(float x0, float y0, Color c0, float x1, float y1, Color c1, float x2, float y2, Color c2, float x3, float y3, Color c3)
+        {
+            GL.Color(c0); V(x0, y0); GL.Color(c1); V(x1, y1); GL.Color(c2); V(x2, y2);
+            GL.Color(c0); V(x0, y0); GL.Color(c2); V(x2, y2); GL.Color(c3); V(x3, y3);
+        }
+
+        // egik koyu panel: bir taraftan opak, diger tarafa saydamlasan
+        void FadePanel(float x, float y, float w, float h, float skew, bool fadeRight)
+        {
+            Color l = fadeRight ? Dark : DarkClear, r = fadeRight ? DarkClear : Dark;
+            QuadC(x + skew, y, l, x + w + skew, y, r, x + w, y + h, r, x, y + h, l);
+            // ust ince parlama
+            Color hl = new Color(0.5f, 0.85f, 1f, 0.35f), hc = new Color(0.5f, 0.85f, 1f, 0f);
+            QuadC(x + skew, y, fadeRight ? hl : hc, x + w + skew, y, fadeRight ? hc : hl, x + w + skew - 1.5f * s, y + 2 * s, fadeRight ? hc : hl, x + skew - 1.5f * s, y + 2 * s, fadeRight ? hl : hc);
+        }
+
+        // parlayan mavi egik serit
+        void EdgeStripe(float x, float y, float w, float h, float skew)
+        {
+            Para(x - 4 * s, y - 3 * s, w + 8 * s, h + 6 * s, skew, EdgeGlow);
+            Para(x, y, w, h, skew, Edge);
+        }
+
+        void Italic(bool on) { lbl.fontStyle = on ? FontStyle.BoldAndItalic : FontStyle.Bold; }
+
+        // parlayan yazi
+        void GlowText(float x, float y, float w, float h, string t, float size, Color c, TextAnchor a)
+        {
+            Text(x, y, w, h, t, size, c, a, true);
+        }
+
+        // ------------------------------------------------------------ SOL UST: POSITION
         void DrawPosition(Car p)
         {
-            float x = 28 * s, y = 26 * s, w = 330 * s, h = 150 * s;
+            float x = 24 * s, y = 36 * s, w = 430 * s, h = 148 * s, sk = 22 * s;
             if (rep)
             {
                 GBegin();
-                Para(x, y, w, h, 18 * s, Panel);
-                Para(x, y, w, 5 * s, 1 * s, Accent);
-                Para(x, y + h - 3 * s, w * 0.55f, 3 * s, 0, new Color(Accent.r, Accent.g, Accent.b, 0.5f));
+                FadePanel(x + 40 * s, y, w, h, sk, true);
+                EdgeStripe(x + 6 * s, y + 4 * s, 9 * s, h - 8 * s, sk * 0.95f);
+                EdgeStripe(x + 26 * s, y, 12 * s, h, sk);
+                // dayaniklilik: panelin altinda segmentli cubuk
+                float hp = p.Health01;
+                Color segCol = hp > 0.5f ? new Color(0.25f, 0.85f, 1f) : (hp > 0.25f ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.25f, 0.2f));
+                if (hp <= 0.25f && Mathf.Sin(Time.unscaledTime * 12f) > 0) segCol.a = 0.4f;
+                float bx = x + 62 * s, by = y + h + 10 * s, bw = 250 * s, bh = 14 * s;
+                Para(bx - 6 * s, by - 5 * s, bw + 12 * s, bh + 10 * s, 6 * s, new Color(0.01f, 0.04f, 0.08f, 0.8f));
+                float sw = bw / 6f;
+                for (int i = 0; i < 6; i++)
+                {
+                    float fill = Mathf.Clamp01(hp * 6f - i);
+                    Para(bx + i * sw, by, sw - 4 * s, bh, 4 * s, new Color(1, 1, 1, 0.1f));
+                    if (fill > 0) Para(bx + i * sw, by, (sw - 4 * s) * fill, bh, 4 * s, segCol);
+                }
+                if (p.ShieldActive) Para(bx - 6 * s, by + bh + 7 * s, (bw + 12 * s) * Mathf.Clamp01(p.shieldTimer / 8f), 3 * s, 2 * s, new Color(0.4f, 0.75f, 1f));
                 GEnd();
             }
-            Text(x + 28 * s, y + 8 * s, w, 40 * s, "POSITION", 30, Accent);
+            Italic(true);
+            Text(x + 86 * s, y + 6 * s, 300 * s, 40 * s, "POSITION", 30, Color.white);
             string pl = p.place.ToString();
-            Text(x + 40 * s, y + 38 * s, 200 * s, 110 * s, pl, 96, Color.white);
-            Text(x + 40 * s + (pl.Length * 50f + 8f) * s, y + 78 * s, 120 * s, 60 * s, "/" + Game.CarCount, 44, new Color(0.85f, 0.9f, 1f));
-            // tur sureleri
-            float lapT = g.state == Game.State.Race ? g.raceTime - p.lapStartTime : 0;
-            Text(x + 22 * s, y + h + 4 * s, w, 34 * s, "TUR  " + FormatTime(lapT), 22, new Color(0.85f, 0.9f, 1f, 0.9f));
-            if (p.bestLap < 9999f) Text(x + 22 * s, y + h + 30 * s, w, 34 * s, "EN İYİ  " + FormatTime(p.bestLap), 22, new Color(0.6f, 1f, 0.6f, 0.9f));
-            Text(x + 22 * s, y + h + 56 * s, w, 34 * s, "SÜRE  " + FormatTime(g.raceTime), 22, new Color(0.85f, 0.9f, 1f, 0.7f));
+            float big = 104;
+            GlowText(x + 82 * s, y + 34 * s, 260 * s, 120 * s, pl, big, Color.white, TextAnchor.MiddleLeft);
+            float off = (pl.Length * 0.56f * big + 8) * s;
+            Text(x + 82 * s + off, y + 58 * s, 200 * s, 100 * s, "/" + Game.CarCount, 66, new Color(0.8f, 0.84f, 0.88f));
+            Italic(false);
         }
 
+        // ------------------------------------------------------------ SAG UST: LAP + TIME + BEST
+        void DrawLapPanel(Car p)
+        {
+            float w = 380 * s, h = 126 * s, sk = -20 * s;
+            float x = W - w - 60 * s, y = 36 * s;
+            if (rep)
+            {
+                GBegin();
+                FadePanel(x - 40 * s, y, w, h, -sk, false);
+                EdgeStripe(x + w - 26 * s, y, 12 * s, h, -sk);
+                EdgeStripe(x + w - 4 * s, y + 4 * s, 9 * s, h - 8 * s, -sk * 0.95f);
+                // TIME / BEST satirlari
+                float rw = 380 * s, rh = 50 * s, rx = W - rw - 46 * s;
+                for (int i = 0; i < 2; i++)
+                {
+                    float ry = y + h + 14 * s + i * (rh + 8 * s);
+                    Para(rx, ry, rw, rh, 12 * s, Dark);
+                    Para(rx - 14 * s, ry, 6 * s, rh, 12 * s, Edge);
+                    Para(rx + rw + 4 * s, ry, 5 * s, rh, 12 * s, new Color(Edge.r, Edge.g, Edge.b, 0.5f));
+                    float ix = rx + 40 * s, iy = ry + rh * 0.5f;
+                    if (i == 0)
+                    {
+                        // kronometre ikonu
+                        Ring(ix, iy + 2 * s, 13 * s, 17 * s, Color.white, 24);
+                        Box(ix - 3 * s, iy - 21 * s, 6 * s, 5 * s, Color.white);
+                        float a = (g.raceTime % 60f) / 60f * Mathf.PI * 2f - Mathf.PI * 0.5f;
+                        Line(ix, iy + 2 * s, ix + Mathf.Cos(a) * 10 * s, iy + 2 * s + Mathf.Sin(a) * 10 * s, 3 * s, Color.white);
+                    }
+                    else
+                    {
+                        // kupa ikonu
+                        Quad(ix - 13 * s, iy - 16 * s, ix + 13 * s, iy - 16 * s, ix + 8 * s, iy + 2 * s, ix - 8 * s, iy + 2 * s, Color.white);
+                        Ring(ix - 13 * s, iy - 8 * s, 4 * s, 7 * s, Color.white, 12);
+                        Ring(ix + 13 * s, iy - 8 * s, 4 * s, 7 * s, Color.white, 12);
+                        Box(ix - 2.5f * s, iy + 2 * s, 5 * s, 8 * s, Color.white);
+                        Box(ix - 10 * s, iy + 10 * s, 20 * s, 5 * s, Color.white);
+                    }
+                }
+                GEnd();
+            }
+            Italic(true);
+            int lap = Mathf.Clamp(p.lap, 1, Game.TotalLaps);
+            Text(x, y + 6 * s, w - 50 * s, 40 * s, "LAP", 30, Color.white, TextAnchor.MiddleRight);
+            float big = 104;
+            string tot = "/" + Game.TotalLaps;
+            float totW = tot.Length * 0.6f * 66 * s;
+            Text(x, y + 58 * s, w - 50 * s, 100 * s, tot, 66, new Color(0.8f, 0.84f, 0.88f), TextAnchor.MiddleRight);
+            GlowText(x, y + 34 * s, w - 50 * s - totW, 120 * s, lap.ToString(), big, Color.white, TextAnchor.MiddleRight);
+            {
+                float rw = 380 * s, rh = 50 * s, rx = W - rw - 46 * s;
+                float r0 = y + h + 14 * s, r1 = r0 + rh + 8 * s;
+                float t = g.state == Game.State.Countdown ? 0 : g.raceTime;
+                Text(rx + 68 * s, r0, 140 * s, rh, "TIME", 28, Color.white);
+                Text(rx, r0, rw - 24 * s, rh, Clock(t), 28, Color.white, TextAnchor.MiddleRight);
+                Text(rx + 68 * s, r1, 140 * s, rh, "BEST", 28, Color.white);
+                Text(rx, r1, rw - 24 * s, rh, p.bestLap < 9999f ? Clock(p.bestLap) : "--:--.--", 28, Color.white, TextAnchor.MiddleRight);
+            }
+            Italic(false);
+        }
+
+        static string Clock(float t)
+        {
+            if (t < 0 || t > 5999) return "--:--.--";
+            int m = (int)(t / 60f);
+            float sec = t - m * 60;
+            return m.ToString("00") + ":" + sec.ToString("00.00");
+        }
+
+        // ------------------------------------------------------------ SOL ALT: PIST HARITASI (egik perspektif)
+        Rect mapBounds;
+        bool boundsReady;
+
+        Vector2 TrackMapPos(Vector3 w, float x, float y, float mw, float mh, float sk)
+        {
+            float u = (w.x - mapBounds.xMin) / mapBounds.width;
+            float v = (w.z - mapBounds.yMin) / mapBounds.height;
+            return new Vector2(x + u * mw + v * sk, y + (1f - v) * mh);
+        }
+
+        void DrawTrackMap(Car p)
+        {
+            if (!boundsReady)
+            {
+                float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+                foreach (var m in mapPts) { minX = Mathf.Min(minX, m.x); maxX = Mathf.Max(maxX, m.x); minZ = Mathf.Min(minZ, m.y); maxZ = Mathf.Max(maxZ, m.y); }
+                mapBounds = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
+                boundsReady = true;
+            }
+            float px = 26 * s, py = H - 260 * s - (g.input.touchActive ? 250 * s : 0), pw = 370 * s, ph = 190 * s, sk = 44 * s;
+            float mx = px + 46 * s, my = py + 26 * s, mw = pw - 120 * s, mh = ph - 60 * s;
+            if (!rep) return;
+            GBegin();
+            // panel: egik, yesil-mavi tonlu koyu taban + parlak kenar
+            Quad(px + sk, py, px + pw + sk * 0.4f, py - 10 * s, px + pw - sk * 0.3f, py + ph - 30 * s, px, py + ph, new Color(0.02f, 0.12f, 0.12f, 0.7f));
+            Line(px + sk, py, px + pw + sk * 0.4f, py - 10 * s, 4 * s, EdgeGlow);
+            Line(px, py + ph, px + pw - sk * 0.3f, py + ph - 30 * s, 6 * s, EdgeGlow);
+            Line(px, py + ph, px + pw - sk * 0.3f, py + ph - 30 * s, 2.5f * s, Edge);
+            Line(px, py + ph, px + sk, py, 3 * s, new Color(Edge.r, Edge.g, Edge.b, 0.6f));
+            // pist: koyu dis cizgi + acik ic cizgi
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float lw = pass == 0 ? 14 * s : 7 * s;
+                Color lc = pass == 0 ? new Color(0.02f, 0.08f, 0.08f, 0.9f) : new Color(0.88f, 0.95f, 0.95f, 1f);
+                for (int i = 0; i < mapPts.Length; i++)
+                {
+                    var a = mapPts[i]; var b = mapPts[(i + 1) % mapPts.Length];
+                    Vector2 sa = TrackMapPos(new Vector3(a.x, 0, a.y), mx, my, mw, mh, sk);
+                    Vector2 sb = TrackMapPos(new Vector3(b.x, 0, b.y), mx, my, mw, mh, sk);
+                    Line(sa.x, sa.y, sb.x, sb.y, lw, lc);
+                    if (pass == 0) Circle(sa.x, sa.y, lw * 0.5f, lc, 6);
+                }
+            }
+            // bitis bayragi (damali)
+            {
+                Vector2 f = TrackMapPos(g.track.P[0], mx, my, mw, mh, sk);
+                float cs = 7 * s;
+                for (int yy = 0; yy < 3; yy++)
+                    for (int xx = 0; xx < 3; xx++)
+                        Box(f.x - cs * 1.5f + xx * cs, f.y - cs * 3.2f + yy * cs, cs, cs, ((xx + yy) & 1) == 0 ? Color.white : new Color(0.05f, 0.05f, 0.05f));
+                Box(f.x - cs * 1.5f - 2 * s, f.y - cs * 3.2f, 2 * s, cs * 4.2f, Color.white);
+            }
+            // rakipler
+            foreach (var c in g.cars)
+            {
+                if (c == p) continue;
+                Vector2 sp = TrackMapPos(c.pos, mx, my, mw, mh, sk);
+                Color col = c.wrecked ? new Color(0.5f, 0.5f, 0.5f) : (c.place < p.place ? new Color(1f, 0.35f, 0.2f) : new Color(1f, 0.75f, 0.2f));
+                Circle(sp.x, sp.y, 5.5f * s, new Color(0, 0, 0, 0.7f), 8);
+                Circle(sp.x, sp.y, 4f * s, col, 8);
+            }
+            // oyuncu: hareket yonune bakan mavi ok
+            {
+                Vector2 sp = TrackMapPos(p.pos, mx, my, mw, mh, sk);
+                Vector2 ahead = TrackMapPos(p.pos + p.Forward * 30f, mx, my, mw, mh, sk);
+                Vector2 d = (ahead - sp); d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.up;
+                Vector2 n = new Vector2(-d.y, d.x);
+                float L = 20 * s, Wd = 12 * s;
+                Vector2 tip = sp + d * L * 0.6f, b1 = sp - d * L * 0.5f + n * Wd, b2 = sp - d * L * 0.5f - n * Wd;
+                Tri(tip.x + 2 * s, tip.y + 2 * s, b1.x + 2 * s, b1.y + 2 * s, b2.x + 2 * s, b2.y + 2 * s, new Color(0, 0, 0, 0.6f));
+                Tri(tip.x, tip.y, b1.x, b1.y, b2.x, b2.y, new Color(0.3f, 0.65f, 1f));
+                Vector2 m2 = sp - d * L * 0.15f;
+                Tri(tip.x, tip.y, b1.x * 0.5f + m2.x * 0.5f, b1.y * 0.5f + m2.y * 0.5f, m2.x, m2.y, new Color(0.85f, 0.95f, 1f));
+            }
+            GEnd();
+        }
+
+        // ------------------------------------------------------------ SAG ALT: HIZ GOSTERGESI + VITES
+        void DrawSpeedo(Car p)
+        {
+            float s0 = s;
+            bool touch = g.input.touchActive;
+            if (touch) s = s0 * 0.7f;
+            float RX = touch ? W * 0.5f + 320 * s : W, BY = touch ? H + 10 * s0 : H;
+            try
+            {
+            float cx = RX - 210 * s, cy = BY - 70 * s;   // yay merkezi
+            float R = 210 * s, th = 22 * s;
+            float kmh = p.Kmh;
+            float maxK = 320f;
+            float k = Mathf.Clamp01(kmh / maxK);
+            float rpm, gearF;
+            Sfx.GearRpm(p, out rpm, out gearF);
+            string gear = p.ForwardSpeed < -0.5f ? "R" : (p.Speed < 0.8f && Mathf.Abs(p.throttle) < 0.1f ? "N" : (Mathf.RoundToInt(gearF) + 1).ToString());
+            if (rep)
+            {
+                GBegin();
+                // gosterge tabani (koyu, sola saydamlasan)
+                float bx = RX - 500 * s, by = BY - 180 * s;
+                QuadC(bx, by + 30 * s, DarkClear, RX - 120 * s, by - 10 * s, Dark, RX - 60 * s, BY - 40 * s, Dark, bx - 30 * s, BY - 40 * s, DarkClear);
+                // vites kutusu
+                float gx = RX - 640 * s, gy = BY - 170 * s, gw = 160 * s, gh = 118 * s;
+                Para(gx, gy, gw, gh, 22 * s, Dark);
+                EdgeStripe(gx - 26 * s, gy + 6 * s, 8 * s, gh - 12 * s, 20 * s);
+                EdgeStripe(gx - 12 * s, gy, 10 * s, gh, 22 * s);
+                Line(gx + 22 * s, gy, gx + gw + 22 * s, gy, 2 * s, new Color(0.5f, 0.85f, 1f, 0.5f));
+                // yay: 180 dereceden (sol) ~35 dereceye (sag ust) kadar segmentli
+                float a0 = 180f, a1 = 32f;
+                int seg = 34;
+                float redFrom = 0.84f;
+                for (int i = 0; i < seg; i++)
+                {
+                    float t0 = i / (float)seg, t1 = (i + 0.82f) / seg;
+                    float aa = Mathf.Lerp(a0, a1, t0) * Mathf.Deg2Rad, ab = Mathf.Lerp(a0, a1, t1) * Mathf.Deg2Rad;
+                    float r0 = R - th, r1 = R;
+                    bool lit = t0 < k;
+                    bool red = t0 >= redFrom;
+                    Color c = red ? new Color(1f, 0.12f, 0.12f) : Color.Lerp(new Color(0.15f, 0.55f, 1f), new Color(0.55f, 0.95f, 1f), t0 / redFrom);
+                    if (!lit) c = red ? new Color(0.45f, 0.05f, 0.05f, 0.75f) : new Color(0.1f, 0.25f, 0.4f, 0.55f);
+                    Quad(cx + Mathf.Cos(aa) * r0, cy - Mathf.Sin(aa) * r0, cx + Mathf.Cos(aa) * r1, cy - Mathf.Sin(aa) * r1,
+                         cx + Mathf.Cos(ab) * r1, cy - Mathf.Sin(ab) * r1, cx + Mathf.Cos(ab) * r0, cy - Mathf.Sin(ab) * r0, c);
+                    if (lit)
+                    {
+                        Color gc = new Color(c.r, c.g, c.b, 0.25f);
+                        Quad(cx + Mathf.Cos(aa) * (r0 - 6 * s), cy - Mathf.Sin(aa) * (r0 - 6 * s), cx + Mathf.Cos(aa) * (r1 + 6 * s), cy - Mathf.Sin(aa) * (r1 + 6 * s),
+                             cx + Mathf.Cos(ab) * (r1 + 6 * s), cy - Mathf.Sin(ab) * (r1 + 6 * s), cx + Mathf.Cos(ab) * (r0 - 6 * s), cy - Mathf.Sin(ab) * (r0 - 6 * s), gc);
+                    }
+                }
+                // ince dis cizgi
+                Ring2(cx, cy, R + 4 * s, R + 6 * s, a0, a1, new Color(0.5f, 0.8f, 1f, 0.5f));
+                if (p.nitroTimer > 0) Ring2(cx, cy, R + 10 * s, R + 16 * s, a0, Mathf.Lerp(a0, a1, k), new Color(0.6f, 0.9f, 1f, 0.8f));
+                GEnd();
+            }
+            Italic(true);
+            Text(RX - 640 * s + 10 * s, BY - 172 * s, 160 * s, 90 * s, gear, 70, Color.white, TextAnchor.MiddleCenter);
+            Text(RX - 640 * s + 10 * s, BY - 100 * s, 160 * s, 40 * s, "GEAR", 26, Color.white, TextAnchor.MiddleCenter);
+            Text(RX - 470 * s, BY - 205 * s, 380 * s, 120 * s, Mathf.RoundToInt(kmh).ToString(), 104, Color.white, TextAnchor.MiddleRight);
+            Text(RX - 470 * s, BY - 100 * s, 360 * s, 40 * s, "KM/H", 28, Color.white, TextAnchor.MiddleRight);
+            Italic(false);
+                    }
+            finally { s = s0; }
+        }
+
+        // derece cinsinden (0 = sag, 90 = yukari) yay halkasi
+        void Ring2(float cx, float cy, float r0, float r1, float fromDeg, float toDeg, Color c)
+        {
+            int seg = 40;
+            for (int i = 0; i < seg; i++)
+            {
+                float aa = Mathf.Lerp(fromDeg, toDeg, i / (float)seg) * Mathf.Deg2Rad, ab = Mathf.Lerp(fromDeg, toDeg, (i + 1) / (float)seg) * Mathf.Deg2Rad;
+                Quad(cx + Mathf.Cos(aa) * r0, cy - Mathf.Sin(aa) * r0, cx + Mathf.Cos(aa) * r1, cy - Mathf.Sin(aa) * r1,
+                     cx + Mathf.Cos(ab) * r1, cy - Mathf.Sin(ab) * r1, cx + Mathf.Cos(ab) * r0, cy - Mathf.Sin(ab) * r0, c);
+            }
+        }
         void DrawMirror(Car p)
         {
             if (!showMirror) return;
@@ -312,93 +588,6 @@ namespace CeyoRush
                 if (p.ShieldActive) Frame(bx - 3 * s, by - 3 * s, bw + 6 * s, bh + 6 * s, 3 * s, new Color(0.3f, 0.7f, 1f, 0.9f));
                 GEnd();
             }
-        }
-
-        void DrawMinimap(Car p)
-        {
-            float R = 112 * s;
-            float cx = W - R - 44 * s, cy = R + 40 * s;
-            float range = 300f;
-            if (rep)
-            {
-                GBegin();
-                // panel
-                Para(cx - R - 20 * s, cy - R - 22 * s, R * 2 + 48 * s, R * 2 + 44 * s, 14 * s, Panel);
-                Circle(cx, cy, R, new Color(0.02f, 0.06f, 0.14f, 0.85f), 48);
-                // pist
-                float sn = Mathf.Sin(p.yaw), cs = Mathf.Cos(p.yaw);
-                Vector2 prev = Vector2.zero; bool prevIn = false;
-                for (int i = 0; i <= mapPts.Length; i++)
-                {
-                    Vector2 wp = mapPts[i % mapPts.Length];
-                    float dx = wp.x - p.pos.x, dz = wp.y - p.pos.z;
-                    float rx = dx * cs - dz * sn, ry = dx * sn + dz * cs;
-                    Vector2 sp = new Vector2(cx + rx / range * R, cy - ry / range * R);
-                    bool inside = (rx * rx + ry * ry) < range * range * 0.92f;
-                    if (i > 0 && inside && prevIn) Line(prev.x, prev.y, sp.x, sp.y, 7 * s, new Color(0.85f, 0.92f, 1f, 0.85f));
-                    prev = sp; prevIn = inside;
-                }
-                // baslangic cizgisi
-                {
-                    var t0 = g.track.P[0];
-                    Vector2 sp = MapPos(p, t0, cx, cy, R, range);
-                    if ((sp - new Vector2(cx, cy)).magnitude < R) Box(sp.x - 5 * s, sp.y - 5 * s, 10 * s, 10 * s, Color.white);
-                }
-                // toplama noktalari
-                foreach (var pk in g.combat.pickups)
-                {
-                    if (!pk.active) continue;
-                    Vector2 sp = MapPos(p, pk.pos, cx, cy, R, range);
-                    if ((sp - new Vector2(cx, cy)).magnitude < R - 4 * s) Box(sp.x - 2 * s, sp.y - 2 * s, 4 * s, 4 * s, PowerInfo.Col(pk.type));
-                }
-                // fuzeler ve mayinlar
-                foreach (var m in g.combat.missiles)
-                {
-                    Vector2 sp = MapPos(p, m.pos, cx, cy, R, range);
-                    if ((sp - new Vector2(cx, cy)).magnitude < R) Circle(sp.x, sp.y, 4 * s, new Color(1f, 0.2f, 0.1f), 8);
-                }
-                foreach (var m in g.combat.mines)
-                {
-                    Vector2 sp = MapPos(p, m.pos, cx, cy, R, range);
-                    if ((sp - new Vector2(cx, cy)).magnitude < R) Circle(sp.x, sp.y, 3.5f * s, new Color(1f, 0.6f, 0.1f), 8);
-                }
-                // rakipler
-                foreach (var c in g.cars)
-                {
-                    if (c == p) continue;
-                    Vector2 sp = MapPos(p, c.pos, cx, cy, R, range);
-                    Vector2 d = sp - new Vector2(cx, cy);
-                    if (d.magnitude > R - 6 * s) sp = new Vector2(cx, cy) + d.normalized * (R - 6 * s);
-                    Color col = c.wrecked ? new Color(0.4f, 0.4f, 0.4f) : (c.place < p.place ? new Color(1f, 0.35f, 0.2f) : new Color(1f, 0.7f, 0.2f));
-                    Circle(sp.x, sp.y, 6 * s, new Color(0, 0, 0, 0.6f), 10);
-                    Circle(sp.x, sp.y, 4.5f * s, col, 10);
-                }
-                // oyuncu oku
-                Tri(cx, cy - 13 * s, cx + 9 * s, cy + 9 * s, cx - 9 * s, cy + 9 * s, new Color(0, 0, 0, 0.6f));
-                Tri(cx, cy - 11 * s, cx + 7 * s, cy + 7 * s, cx - 7 * s, cy + 7 * s, Color.white);
-                Ring(cx, cy, R, R + 5 * s, Accent, 64);
-                // hiz yayi
-                float sp01 = Mathf.Clamp01(p.Kmh / 300f);
-                Ring(cx, cy, R + 8 * s, R + 13 * s, new Color(1, 1, 1, 0.12f), 48, 0.55f, 0.95f);
-                Ring(cx, cy, R + 8 * s, R + 13 * s, p.nitroTimer > 0 ? new Color(0.5f, 0.85f, 1f) : Accent2, 48, 0.55f, 0.55f + 0.4f * sp01);
-                // hiz kutusu
-                Para(cx - 10 * s, cy + R + 30 * s, R + 50 * s, 70 * s, 12 * s, Panel);
-                GEnd();
-            }
-            int lap = Mathf.Clamp(p.lap, 1, Game.TotalLaps);
-            Text(cx + R - 110 * s, cy - R - 20 * s, 130 * s, 34 * s, "LAPS", 26, Accent, TextAnchor.MiddleRight);
-            Text(cx + R - 110 * s, cy - R + 8 * s, 130 * s, 40 * s, lap + "/" + Game.TotalLaps, 36, Color.white, TextAnchor.MiddleRight);
-            Text(cx + R - 110 * s, cy + R - 60 * s, 130 * s, 28 * s, "KM/H", 20, Accent, TextAnchor.MiddleRight);
-            Text(cx + R - 110 * s, cy + R - 38 * s, 130 * s, 40 * s, Mathf.RoundToInt(p.Kmh).ToString(), 34, Color.white, TextAnchor.MiddleRight);
-            Text(cx - 10 * s, cy + R + 30 * s, R + 40 * s, 70 * s, Mathf.RoundToInt(p.Kmh).ToString(), 54, Color.white, TextAnchor.MiddleRight);
-        }
-
-        Vector2 MapPos(Car p, Vector3 w, float cx, float cy, float R, float range)
-        {
-            float sn = Mathf.Sin(p.yaw), cs = Mathf.Cos(p.yaw);
-            float dx = w.x - p.pos.x, dz = w.z - p.pos.z;
-            float rx = dx * cs - dz * sn, ry = dx * sn + dz * cs;
-            return new Vector2(cx + rx / range * R, cy - ry / range * R);
         }
 
         void DrawScore()
@@ -559,7 +748,7 @@ namespace CeyoRush
 
         void DrawWarnings()
         {
-            float y = (showMirror ? 230 : 40) * s;
+            float y = (showMirror ? 230 : 60) * s;
             var list = new List<KeyValuePair<string, Color>>();
             if (alertWrongWay) list.Add(new KeyValuePair<string, Color>("TERS YÖN!", new Color(1f, 0.2f, 0.2f)));
             if (alertMissile) list.Add(new KeyValuePair<string, Color>("FÜZE GELİYOR!", new Color(1f, 0.2f, 0.15f)));
