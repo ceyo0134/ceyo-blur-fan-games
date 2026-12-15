@@ -40,6 +40,31 @@ namespace CeyoRush
         static readonly Color Accent = new Color(0.25f, 0.62f, 1f, 1f);
         static readonly Color Accent2 = new Color(1f, 0.32f, 0.62f, 1f);
 
+        // Hata yakalayici: telefonda bir sey bozulursa sebebi ekranda gorunsun.
+        string errText; float errT = 99;
+        void OnEnable() { Application.logMessageReceived += OnLog; }
+        void OnDisable() { Application.logMessageReceived -= OnLog; }
+        void OnLog(string cond, string stack, LogType type)
+        {
+            if (type != LogType.Exception && type != LogType.Error) return;
+            string st = stack ?? "";
+            int nl = 0, cut = st.Length;
+            for (int i = 0; i < st.Length; i++) if (st[i] == '\n' && ++nl == 3) { cut = i; break; }
+            errText = "HATA: " + cond + "\n" + st.Substring(0, cut);
+            if (errText.Length > 400) errText = errText.Substring(0, 400);
+            errT = 0;
+        }
+
+        void DrawError()
+        {
+            if (errText == null || errT > 20f) return;
+            float w = W - 40 * s, h = 120 * s;
+            if (rep) { GBegin(); Box(20 * s, 20 * s, w, h, new Color(0.5f, 0f, 0f, 0.85f)); GEnd(); }
+            var old = lbl.wordWrap; lbl.wordWrap = true;
+            Text(32 * s, 24 * s, w - 24 * s, h - 8 * s, errText, 16, Color.white, TextAnchor.UpperLeft, false);
+            lbl.wordWrap = old;
+        }
+
         void Start()
         {
             g = Game.I;
@@ -122,6 +147,7 @@ namespace CeyoRush
             feed.RemoveAll(m => m.t > m.dur);
             foreach (var m in warns) m.t += dt;
             warns.RemoveAll(m => m.t > m.dur);
+            errT += dt;
             bigT += dt; itemUsedT += dt; itemGainT += dt; comboLostT += dt;
             damageFlash = Mathf.MoveTowards(damageFlash, 0, dt * 2.5f);
             displayedPoints = (int)Mathf.MoveTowards(displayedPoints, g.score.points, Mathf.Max(20, Mathf.Abs(g.score.points - displayedPoints) * 6f) * dt);
@@ -235,6 +261,7 @@ namespace CeyoRush
                     break;
                 case Game.State.Results: DrawResults(); break;
             }
+            DrawError();
         }
 
         // ============================================================ YARIS HUD
@@ -497,7 +524,7 @@ namespace CeyoRush
             float cx = RX - 210 * s, cy = BY - 70 * s;   // yay merkezi
             float R = 210 * s, th = 22 * s;
             float kmh = p.Kmh;
-            float maxK = 320f;
+            float maxK = 260f;
             float k = Mathf.Clamp01(kmh / maxK);
             float rpm, gearF;
             Sfx.GearRpm(p, out rpm, out gearF);
@@ -1003,7 +1030,11 @@ namespace CeyoRush
                 if (Button(new Rect(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s), "TAMAM", true)) menuScreen = Screen2.Main;
             }
             else if (locked) Text(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s, "ARAÇ KİLİTLİ", 26, new Color(1f, 0.45f, 0.4f), TextAnchor.MiddleCenter);
-            else if (Button(new Rect(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s), "YARIŞ!", true)) g.StartRace(pending);
+            else if (Button(new Rect(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s), "YARIŞ!", true))
+            {
+                try { g.StartRace(pending); }
+                catch (System.Exception ex) { Debug.LogException(ex); g.ToMenu(); menuScreen = Screen2.Garage; }
+            }
         }
 
         // ------------------------------------------------------------ KARIYER

@@ -245,29 +245,27 @@ namespace CeyoRush
 
         // dusuk surtunmeli fizik malzemesi (bariyere yapismasin). Unity surumleri arasinda sinif adi
         // degistigi icin (PhysicMaterial -> PhysicsMaterial) yansima ile olusturulur.
-        static object slippery;
+        // Kaygan govde malzemesi: araclar bariyere/birbirine yapisip durmasin.
+        // (Telefonda IL2CPP kod budamasi yansima ile olusturulan malzemeyi kirdigi icin dogrudan tip kullanilir.)
+#if UNITY_6000_0_OR_NEWER
+        static PhysicsMaterial slippery;
         static void SetSlippery(Collider col)
         {
             if (slippery == null)
-            {
-                var asm = typeof(Collider).Assembly;
-                var t = asm.GetType("UnityEngine.PhysicsMaterial") ?? asm.GetType("UnityEngine.PhysicMaterial");
-                if (t == null) return;
-                slippery = System.Activator.CreateInstance(t);
-                SetProp(slippery, "dynamicFriction", 0.12f);
-                SetProp(slippery, "staticFriction", 0.12f);
-                SetProp(slippery, "bounciness", 0.15f);
-                var fc = t.GetProperty("frictionCombine");
-                if (fc != null) fc.SetValue(slippery, System.Enum.ToObject(fc.PropertyType, 2)); // Minimum
-            }
-            var sp = typeof(Collider).GetProperty("sharedMaterial");
-            if (sp != null) sp.SetValue(col, slippery);
+                slippery = new PhysicsMaterial("Kaygan") { dynamicFriction = 0.12f, staticFriction = 0.12f, bounciness = 0.15f,
+                    frictionCombine = PhysicsMaterialCombine.Minimum };
+            col.sharedMaterial = slippery;
         }
-        static void SetProp(object o, string name, float v)
+#else
+        static PhysicMaterial slippery;
+        static void SetSlippery(Collider col)
         {
-            var pr = o.GetType().GetProperty(name);
-            if (pr != null) pr.SetValue(o, v);
+            if (slippery == null)
+                slippery = new PhysicMaterial("Kaygan") { dynamicFriction = 0.12f, staticFriction = 0.12f, bounciness = 0.15f,
+                    frictionCombine = PhysicMaterialCombine.Minimum };
+            col.sharedMaterial = slippery;
         }
+#endif
 
         public static void InitPhysics()
         {

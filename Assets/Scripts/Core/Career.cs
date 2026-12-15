@@ -50,37 +50,37 @@ namespace CeyoRush
         public static readonly Tier[] Tiers =
         {
             new Tier { name = "ÇAYLAK LİGİ", aiSkill = 0.86f, lightsToBoss = 5,
-                boss = new Boss("DORUK", "Çaylakların Kralı", 6, new Color(0.95f, 0.55f, 0.05f), Personality.Dengeli, 0.95f),
+                boss = new Boss("DORUK", "Çaylakların Kralı", 6, new Color(0.95f, 0.55f, 0.05f), Personality.Dengeli, 0.9f),
                 events = new[] {
                     new CareerEvent("İLK START", 0, false, 2, 700), new CareerEvent("LİMAN TURU", 1, false, 2, 800),
                     new CareerEvent("SAHİL ISINMA", 3, false, 2, 800), new CareerEvent("GECE SINAVI", 0, true, 2, 1000),
                     new CareerEvent("LİDER: DORUK", 0, false, 3, 0) } },
             new Tier { name = "SOKAK LİGİ", aiSkill = 0.9f, lightsToBoss = 6,
-                boss = new Boss("ZEYNA", "Neon Kraliçesi", 4, new Color(1f, 0.2f, 0.6f), Personality.Agresif, 0.98f),
+                boss = new Boss("ZEYNA", "Neon Kraliçesi", 4, new Color(1f, 0.2f, 0.6f), Personality.Agresif, 0.92f),
                 events = new[] {
                     new CareerEvent("ISLAK ZEMİN", 2, false, 3, 1300), new CareerEvent("KONTEYNER LABİRENTİ", 1, true, 3, 1400),
                     new CareerEvent("OTOBAN GİRİŞ", 4, false, 2, 1300), new CareerEvent("MERKEZ GERİ", 0, true, 3, 1600),
                     new CareerEvent("LİDER: ZEYNA", 2, false, 3, 0) } },
             new Tier { name = "PROFESYONEL LİG", aiSkill = 0.94f, lightsToBoss = 7,
-                boss = new Boss("TİTAN", "Duvar", 10, new Color(0.15f, 0.15f, 0.18f), Personality.Savunmaci, 1.0f),
+                boss = new Boss("TİTAN", "Duvar", 10, new Color(0.15f, 0.15f, 0.18f), Personality.Savunmaci, 0.94f),
                 events = new[] {
                     new CareerEvent("ALTIN SAAT", 3, true, 3, 2000), new CareerEvent("FABRİKA YANGINI", 2, true, 3, 2200),
                     new CareerEvent("GECE OTOBANI", 4, true, 3, 2200), new CareerEvent("LİMAN AKŞAMI", 1, false, 3, 2400),
                     new CareerEvent("LİDER: TİTAN", 1, true, 3, 0) } },
             new Tier { name = "ELİT LİG", aiSkill = 0.97f, lightsToBoss = 8,
-                boss = new Boss("VOLKAN", "Yakıcı", 3, new Color(0.85f, 0.1f, 0.12f), Personality.Agresif, 1.02f),
+                boss = new Boss("VOLKAN", "Yakıcı", 3, new Color(0.85f, 0.1f, 0.12f), Personality.Agresif, 0.95f),
                 events = new[] {
                     new CareerEvent("NEON MARATON", 0, false, 4, 3200), new CareerEvent("KIYI SAVAŞI", 3, false, 4, 3200),
                     new CareerEvent("YAĞMUR DÜELLOSU", 2, false, 4, 3400), new CareerEvent("HIZ DUVARI", 4, false, 4, 3400),
                     new CareerEvent("LİDER: VOLKAN", 4, false, 4, 0) } },
-            new Tier { name = "ŞAMPİYONLAR LİGİ", aiSkill = 1f, lightsToBoss = 9,
-                boss = new Boss("RAVEN", "Gölge", 2, new Color(0.35f, 0.1f, 0.55f), Personality.Dengeli, 1.05f),
+            new Tier { name = "ŞAMPİYONLAR LİGİ", aiSkill = 0.99f, lightsToBoss = 9,
+                boss = new Boss("RAVEN", "Gölge", 2, new Color(0.35f, 0.1f, 0.55f), Personality.Dengeli, 0.96f),
                 events = new[] {
                     new CareerEvent("KARANLIK LİMAN", 1, true, 4, 4200), new CareerEvent("SANAYİ CEHENNEMİ", 2, true, 4, 4400),
                     new CareerEvent("SAHİL FIRTINASI", 3, true, 4, 4400), new CareerEvent("MERKEZ FİNAL", 0, true, 4, 4800),
                     new CareerEvent("LİDER: RAVEN", 3, true, 4, 0) } },
-            new Tier { name = "EFSANE", aiSkill = 1.03f, lightsToBoss = 10,
-                boss = new Boss("KARA ŞİMŞEK", "Şehrin Efsanesi", 0, new Color(0.05f, 0.05f, 0.06f), Personality.Agresif, 1.08f),
+            new Tier { name = "EFSANE", aiSkill = 1f, lightsToBoss = 10,
+                boss = new Boss("KARA ŞİMŞEK", "Şehrin Efsanesi", 0, new Color(0.05f, 0.05f, 0.06f), Personality.Agresif, 0.97f),
                 events = new[] {
                     new CareerEvent("SON SINAV", 4, true, 5, 6000), new CareerEvent("LİMAN EFSANESİ", 1, false, 5, 6000),
                     new CareerEvent("SAHİL EFSANESİ", 3, false, 5, 6000), new CareerEvent("ŞEHRİN KALBİ", 0, false, 5, 6500),

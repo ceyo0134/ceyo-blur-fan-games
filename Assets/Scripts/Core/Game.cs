@@ -299,6 +299,11 @@ namespace CeyoRush
             PlayerPrefs.SetInt("color", selectedColor);
 
             int playerGrid = cfg.boss != null ? 9 : 13;
+            // rakip araclari oyuncunun aracina yakin siniftan sec (cok hizli NPC olmasin)
+            var pm = CarModel.All[Mathf.Clamp(selectedModel, 0, CarModel.All.Length - 1)];
+            var pool = new List<CarModel>();
+            foreach (var cm in CarModel.All) if (cm.maxSpeed <= pm.maxSpeed + 8f / 3.6f && cm.maxSpeed >= pm.maxSpeed - 22f / 3.6f) pool.Add(cm);
+            if (pool.Count < 4) { pool.Clear(); foreach (var cm in CarModel.All) if (cm.maxSpeed <= pm.maxSpeed + 3f) pool.Add(cm); }
             int bossGrid = cfg.boss != null ? 0 : -1;
             var pers = new[] { Personality.Agresif, Personality.Dengeli, Personality.Savunmaci };
             int ai = 0;
@@ -327,10 +332,10 @@ namespace CeyoRush
                 }
                 else
                 {
-                    var model = CarModel.All[Random.Range(0, CarModel.All.Length)];
+                    var model = pool[Random.Range(0, pool.Count)];
                     var p2 = pers[Random.Range(0, 3)];
                     car.Setup(i, AINames[ai % AINames.Length], model, AIColors[ai % AIColors.Length], false, p2);
-                    float skill = (Mathf.Lerp(0.99f, 0.88f, i / (float)CarCount) + Random.Range(-0.03f, 0.02f)) * cfg.aiSkill;
+                    float skill = Mathf.Min(0.98f, (Mathf.Lerp(0.96f, 0.84f, i / (float)CarCount) + Random.Range(-0.03f, 0.02f)) * cfg.aiSkill);
                     car.ai = new AIDriver(car, p2, skill);
                     ai++;
                 }

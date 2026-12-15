@@ -43,7 +43,7 @@ namespace CeyoRush
             if (player != null && !player.finished)
             {
                 float diff = player.progress - car.progress; // + ise oyuncu onde
-                mul = 1f + Mathf.Clamp(diff / 500f, -0.07f, 0.09f);
+                mul = 1f + Mathf.Clamp(diff / 600f, -0.1f, 0.04f);
             }
             float sk = skill * mul;
 
@@ -133,7 +133,7 @@ namespace CeyoRush
             float maxCurv = tr.MaxCurvAhead(car.idx, 2, brakeLook);
             float latAcc = 16f * sk * (car.model.grip / 7.6f);
             float vTarget = maxCurv > 1e-4f ? Mathf.Sqrt(latAcc / maxCurv) : 999f;
-            vTarget = Mathf.Min(vTarget, car.model.maxSpeed * (car.nitroTimer > 0 ? 1.4f : 1f) * Mathf.Lerp(0.9f, 1f, sk));
+            vTarget = Mathf.Min(vTarget, car.model.maxSpeed * (car.nitroTimer > 0 ? 1.3f : 1f) * Mathf.Lerp(0.88f, 0.97f, Mathf.Clamp01(sk)));
             float vf = car.ForwardSpeed;
             if (vf < vTarget - 1f) car.throttle = 1f;
             else if (vf > vTarget + 4f) car.throttle = -1f;
