@@ -85,6 +85,33 @@ namespace CeyoRush
 
         // ---------- 3D ikon modelleri (toplama noktalari ve mermiler icin) ----------
         static Mesh[] icons;
+        // oyuncunun tasarladigi guc kartlari (Resources/PowerIcons)
+        static readonly Texture2D[] texCache = new Texture2D[8];
+        static readonly string[] texNames = { "missile", "wave", "mine", "shock", "bolt", "nitro", "shield", "repair" };
+        public static Texture2D Tex(PowerType t)
+        {
+            int i = (int)t;
+            if (texCache[i] == null)
+            {
+                texCache[i] = Resources.Load<Texture2D>("PowerIcons/" + texNames[i]);
+                if (texCache[i] != null) texCache[i].wrapMode = TextureWrapMode.Clamp;
+            }
+            return texCache[i];
+        }
+
+        static Mesh cardMesh;
+        // kart icin dortgen (XY duzlemi, arkadan -Z yonunden bakana donuk), en/boy 256x191
+        public static Mesh CardMesh()
+        {
+            if (cardMesh != null) return cardMesh;
+            float w = 0.5f, h = 0.5f * 191f / 256f;
+            var mb = new MeshBuilder();
+            mb.Quad(new Vector3(-w, -h, 0), new Vector3(-w, h, 0), new Vector3(w, h, 0), new Vector3(w, -h, 0),
+                    new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0));
+            cardMesh = mb.ToMesh("GucKarti");
+            return cardMesh;
+        }
+
         public static Mesh Icon(PowerType t)
         {
             if (icons == null) BuildIcons();

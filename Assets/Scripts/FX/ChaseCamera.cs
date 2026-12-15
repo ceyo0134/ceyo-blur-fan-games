@@ -125,7 +125,7 @@ namespace CeyoRush
             float speed01 = Mathf.Clamp01(target.Speed / 70f);
             float dist = Mathf.Lerp(6.6f, 7.6f, speed01) + kick * 1.5f;
             float height = Mathf.Lerp(2.35f, 2.15f, speed01);
-            Vector3 targetPos = target.pos + Vector3.up * (height + target.airY * 0.6f) - look * dist;
+            Vector3 targetPos = target.pos + Vector3.up * height - look * dist;
             transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref vel, 0.06f, Mathf.Infinity, dt);
             // kamerayi bariyer icinde tut
             int ci = tr.Nearest(transform.position, target.idx, 30);

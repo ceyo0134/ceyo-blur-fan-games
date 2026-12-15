@@ -11,6 +11,7 @@ namespace CeyoRush
         class Slot
         {
             public Transform root, icon, frame, halo;
+            public GameObject back;
             public MeshFilter iconFilter;
             public Material iconMat, frameMat, backMat, haloMat;
             public PowerType? shown;
@@ -111,7 +112,7 @@ namespace CeyoRush
 
                 s.backMat = Res.Alpha(new Color(0.02f, 0.05f, 0.12f, 0.6f));
                 s.backMat.renderQueue = 3000;
-                MeshBuilder.Make("Panel", panelMesh, s.backMat, s.root, false, false);
+                s.back = MeshBuilder.Make("Panel", panelMesh, s.backMat, s.root, false, false);
 
                 s.haloMat = Res.Add(new Color(1, 1, 1, 0), Res.Glow);
                 s.haloMat.renderQueue = 3001;
@@ -124,11 +125,13 @@ namespace CeyoRush
                 s.frame = MeshBuilder.Make("Cerceve", frameMesh, s.frameMat, s.root, false, false).transform;
                 s.frame.localPosition = new Vector3(0, 0, -0.01f);
 
-                s.iconMat = Res.Emissive(Color.white, Color.white, 0.8f);
-                var ic = MeshBuilder.Make("Ikon", PowerInfo.Icon(PowerType.Nitro), s.iconMat, s.root, false, false);
+                // guc karti (oyuncunun ikon tasarimi), yuva cercevesinin onunde
+                s.iconMat = Res.Alpha(Color.white, PowerInfo.Tex(PowerType.Nitro));
+                s.iconMat.renderQueue = 3003;
+                var ic = MeshBuilder.Make("Kart", PowerInfo.CardMesh(), s.iconMat, s.root, false, false);
                 s.icon = ic.transform;
                 s.iconFilter = ic.GetComponent<MeshFilter>();
-                s.icon.localPosition = new Vector3(0, 0.02f, -0.12f);
+                s.icon.localPosition = new Vector3(0, 0, -0.06f);
                 s.icon.gameObject.SetActive(false);
                 slots[i] = s;
             }
@@ -160,10 +163,10 @@ namespace CeyoRush
             // ikonun bir kopyasi yuvadan firlar (3D, aracla ayni uzayda)
             var l = new Launch();
             l.col = PowerInfo.Col(t);
-            l.mat = Res.Add(new Color(l.col.r, l.col.g, l.col.b, 1f));
+            l.mat = Res.Add(new Color(1f, 1f, 1f, 1f), PowerInfo.Tex(t));
             l.mat.renderQueue = 3005;
-            l.t = MeshBuilder.Make("Firlayan", PowerInfo.Icon(t), l.mat, transform, false, false).transform;
-            l.from = SlotPos(index) + new Vector3(0, 0.02f, -0.12f);
+            l.t = MeshBuilder.Make("Firlayan", PowerInfo.CardMesh(), l.mat, transform, false, false).transform;
+            l.from = SlotPos(index) + new Vector3(0, 0, -0.06f);
             l.t.localPosition = l.from;
             l.t.localRotation = s.icon.localRotation;
             l.t.localScale = s.icon.localScale;
@@ -191,12 +194,11 @@ namespace CeyoRush
             if (t.HasValue)
             {
                 Color c = PowerInfo.Col(t.Value);
-                s.iconFilter.sharedMesh = PowerInfo.Icon(t.Value);
-                s.iconMat.SetColor("_Color", c * 0.6f);
-                s.iconMat.SetColor("_EmissionColor", c * 2.4f);
+                s.iconMat.SetTexture("_MainTex", PowerInfo.Tex(t.Value));
                 s.icon.gameObject.SetActive(true);
+                s.back.SetActive(false);
             }
-            else s.icon.gameObject.SetActive(false);
+            else { s.icon.gameObject.SetActive(false); s.back.SetActive(true); }
         }
 
         // ------------------------------------------------ guncelleme (arac gorselinden sonra)
@@ -236,17 +238,19 @@ namespace CeyoRush
                 s.root.localScale = Vector3.one * s.scale * popScale;
                 s.root.localPosition = SlotPos(i) + new Vector3(s.slide, sel ? 0.06f + Mathf.Sin(t * 4f) * 0.015f : 0f, sel ? -0.06f : 0f);
 
-                // 3D ikon: kendi ekseninde doner, toplandiginda hizli doner
+                // kart: hafif salinir; toplaninca bir tur doner (3D)
                 if (has)
                 {
-                    float spin = t * (sel ? 90f : 45f) + i * 40f + s.pop * 540f;
-                    s.icon.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.7f + i) * 15f, spin, 0) * IconBase(want.Value);
-                    s.icon.localScale = Vector3.one * (sel ? 0.4f : 0.34f);
+                    float spin = s.pop * 360f;
+                    s.icon.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.7f + i) * 8f, Mathf.Sin(t * 1.3f + i * 2f) * 12f + spin, 0);
+                    s.icon.localScale = Vector3.one * (sel ? 0.9f : 0.78f);
+                    float br = sel ? 1f : 0.72f;
+                    s.iconMat.SetColor("_Color", new Color(br, br, br, 1f));
                 }
 
                 float pulse = sel ? 0.75f + Mathf.Sin(t * 6f) * 0.25f : 1f;
                 Color fc = has ? Color.Lerp(c, Color.white, sel ? 0.35f : 0f) : c;
-                float fa = has ? (sel ? 1f : 0.55f) : 0.22f;
+                float fa = has ? (sel ? 0.9f : 0.0f) : 0.22f;
                 fa = Mathf.Max(fa * pulse, s.flash);
                 s.frameMat.SetColor("_Color", new Color(fc.r, fc.g, fc.b, fa));
                 s.backMat.SetColor("_Color", sel ? new Color(0.03f, 0.08f, 0.18f, 0.75f) : new Color(0.02f, 0.04f, 0.1f, has ? 0.55f : 0.3f));
@@ -265,8 +269,8 @@ namespace CeyoRush
                 float e = 1f - (1f - a) * (1f - a);
                 l.t.localPosition = l.from + new Vector3(0, e * 0.9f, -e * 0.6f);
                 l.t.localRotation = Quaternion.Euler(0, l.spin * e * 360f, e * 25f * l.spin);
-                l.t.localScale = Vector3.one * Mathf.Lerp(0.4f, 0.9f, e);
-                l.mat.SetColor("_Color", new Color(l.col.r, l.col.g, l.col.b, 1f - a));
+                l.t.localScale = Vector3.one * Mathf.Lerp(0.9f, 1.6f, e);
+                l.mat.SetColor("_Color", new Color(1f, 1f, 1f, 1f - a));
                 float rs = Mathf.Lerp(0.3f, 0.9f, e);
                 l.ring.localScale = new Vector3(rs, rs, 1f);
                 l.ringMat.SetColor("_Color", new Color(l.col.r, l.col.g, l.col.b, (1f - a) * 0.9f));

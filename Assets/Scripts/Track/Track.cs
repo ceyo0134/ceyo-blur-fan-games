@@ -198,6 +198,35 @@ namespace CeyoRush
         }
 
         // ---------------- Mesh ----------------
+        // fizik: zemin kutusu + bariyerin ic yuzunde yuksek gorunmez duvar
+        public void BuildColliders(Transform parent)
+        {
+            var ground = new GameObject("ZeminFizik");
+            ground.transform.SetParent(parent, false);
+            var gb = ground.AddComponent<BoxCollider>();
+            gb.center = new Vector3(0, -0.5f, 0);
+            gb.size = new Vector3(6000f, 1f, 6000f);
+
+            var mb = new MeshBuilder();
+            const float h = 6f;
+            for (int i = 0; i < N; i++)
+            {
+                int j = (i + 1) % N;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float d = (WallDist - 0.3f) * s;
+                    Vector3 a = P[i] + R[i] * d, b = P[j] + R[j] * d;
+                    Vector3 up = Vector3.up * h, dn = Vector3.down * 0.5f;
+                    mb.Quad(a + dn, a + up, b + up, b + dn);
+                    mb.Quad(b + dn, b + up, a + up, a + dn);
+                }
+            }
+            var go = new GameObject("BariyerFizik");
+            go.transform.SetParent(parent, false);
+            var mc = go.AddComponent<MeshCollider>();
+            mc.sharedMesh = mb.ToMesh("BariyerFizik");
+        }
+
         public void BuildMeshes(Transform parent)
         {
             var road = new MeshBuilder();

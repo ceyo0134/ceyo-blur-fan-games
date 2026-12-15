@@ -84,7 +84,9 @@ namespace CeyoRush
             carRoot = new GameObject("Araclar").transform;
             SetupLighting();
             track = new Track();
+            Car.InitPhysics();
             track.BuildMeshes(world);
+            track.BuildColliders(world);
             city = new CityBuilder(track, world);
             city.Build();
             FX.Init(transform);
@@ -283,13 +285,7 @@ namespace CeyoRush
 
             foreach (var c in cars) if (c.ai != null) c.ai.Drive(dt, raceActive);
 
-            int sub = dt > 1f / 45f ? 2 : 1;
-            float sdt = dt / sub;
-            for (int s = 0; s < sub; s++)
-            {
-                foreach (var c in cars) c.Tick(sdt, raceActive);
-                Collisions();
-            }
+            foreach (var c in cars) c.Tick(dt, raceActive);
 
             if (cars.Count > 0)
             {
@@ -469,75 +465,6 @@ namespace CeyoRush
                 return b.progress.CompareTo(a.progress);
             });
             for (int i = 0; i < standings.Count; i++) standings[i].place = i + 1;
-        }
-
-        // ------------------------------------------------------------ arac-arac carpisma
-        void Collisions()
-        {
-            int n = cars.Count;
-            for (int i = 0; i < n; i++)
-            {
-                var a = cars[i];
-                if (a.wrecked) continue;
-                for (int j = i + 1; j < n; j++)
-                {
-                    var b = cars[j];
-                    if (b.wrecked) continue;
-                    if (Mathf.Abs(a.airY - b.airY) > 1.2f) continue;
-                    Vector3 dd = b.pos - a.pos;
-                    if (dd.x * dd.x + dd.z * dd.z > 49f) continue;
-                    if (a.invulnTimer > 0 || b.invulnTimer > 0) continue;
-                    Collide(a, b);
-                }
-            }
-        }
-
-        void Collide(Car a, Car b)
-        {
-            float ra = a.model.width * 0.55f, rb = b.model.width * 0.55f;
-            float oa = a.model.length * 0.5f - ra, ob = b.model.length * 0.5f - rb;
-            Vector3 fa = a.Forward, fb = b.Forward;
-            for (int p = -1; p <= 1; p += 2)
-                for (int q = -1; q <= 1; q += 2)
-                {
-                    Vector3 ca = a.pos + fa * oa * p, cb = b.pos + fb * ob * q;
-                    Vector3 d = cb - ca; d.y = 0;
-                    float dist = d.magnitude;
-                    float r = ra + rb;
-                    if (dist >= r || dist < 1e-4f) continue;
-                    Vector3 nrm = d / dist;
-                    float overlap = r - dist;
-                    float ma = a.model.mass, mb = b.model.mass;
-                    a.pos -= nrm * overlap * (mb / (ma + mb));
-                    b.pos += nrm * overlap * (ma / (ma + mb));
-                    float vrel = Vector3.Dot(b.vel - a.vel, nrm);
-                    if (vrel < 0)
-                    {
-                        float jImp = -(1f + 0.3f) * vrel / (1f / ma + 1f / mb);
-                        a.vel -= nrm * jImp / ma;
-                        b.vel += nrm * jImp / mb;
-                        float impact = -vrel;
-                        Vector3 cp = (ca + cb) * 0.5f + Vector3.up * 0.6f;
-                        // donme torku (carpma noktasinin konumuna gore)
-                        a.yawRate += Vector3.Cross(fa, nrm).y * impact * 0.04f * p;
-                        b.yawRate -= Vector3.Cross(fb, nrm).y * impact * 0.04f * q;
-                        if (impact > 3.5f)
-                        {
-                            FX.Sparks(cp, Vector3.up + Random.insideUnitSphere, Mathf.Clamp((int)(impact * 2f), 4, 30));
-                            Sfx.Play(Sfx.Crash, cp, Mathf.Clamp01(impact / 18f), Random.Range(0.8f, 1.15f));
-                            float dmg = impact * 0.55f;
-                            a.TakeDamage(dmg * (mb / ma), b, cp, DamageKind.Collision);
-                            b.TakeDamage(dmg * (ma / mb), a, cp, DamageKind.Collision);
-                            if (impact > 9f)
-                            {
-                                a.Knock(Vector3.zero, 0, 0, 0, b);
-                                b.Knock(Vector3.zero, 0, 0, 0, a);
-                            }
-                            if (a.isPlayer || b.isPlayer) cam.Shake(Mathf.Clamp01(impact / 20f) * 0.5f);
-                        }
-                    }
-                    return;
-                }
         }
 
         // ------------------------------------------------------------ uyarilar

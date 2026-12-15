@@ -71,3 +71,9 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 - `Assets/Scripts/UI`: HUD, menüler, sonuç ekranı, dokunmatik kontroller
 - `Assets/Resources/Shaders`: oyunun shader'ları (yüzey, parçacık, kalkan, gökyüzü, motion blur/bloom)
 - `Assets/Editor/CeyoBuild.cs`: Android derleme ayarları
+
+
+## Kaynaklar
+
+- **Araba modelleri:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0, kamu malı). `Assets/Resources/Cars` klasöründe; lisans dosyası `KENNEY_LICENSE.md`.
+- **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).

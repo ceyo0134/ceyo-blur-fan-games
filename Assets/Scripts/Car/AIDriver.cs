@@ -131,7 +131,7 @@ namespace CeyoRush
             // viraj hizi
             int brakeLook = Mathf.RoundToInt((18f + speed * 1.55f) / Track.Spacing);
             float maxCurv = tr.MaxCurvAhead(car.idx, 2, brakeLook);
-            float latAcc = 17f * sk * (car.model.grip / 7.6f);
+            float latAcc = 16f * sk * (car.model.grip / 7.6f);
             float vTarget = maxCurv > 1e-4f ? Mathf.Sqrt(latAcc / maxCurv) : 999f;
             vTarget = Mathf.Min(vTarget, car.model.maxSpeed * (car.nitroTimer > 0 ? 1.4f : 1f) * Mathf.Lerp(0.9f, 1f, sk));
             float vf = car.ForwardSpeed;

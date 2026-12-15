@@ -12,7 +12,7 @@ namespace CeyoRush
 
         // uyarilar (her kare Game tarafindan ayarlanir)
         public bool alertMissile, alertMine, alertShock, alertDamage, alertWrongWay;
-        public bool showMirror = false;
+        public bool showMirror = true;
         public float damageFlash;
 
         class Msg { public string text; public Color col; public float t; public float dur; public int fans; }
@@ -878,7 +878,14 @@ namespace CeyoRush
             Text(i.rGas.x, i.rGas.y, i.rGas.width, i.rGas.height, "GAZ", 30, Color.white, TextAnchor.MiddleCenter);
             Text(i.rBrake.x, i.rBrake.y, i.rBrake.width, i.rBrake.height, "FREN", 26, Color.white, TextAnchor.MiddleCenter);
             Text(i.rDrift.x, i.rDrift.y, i.rDrift.width, i.rDrift.height, "DRİFT", 24, Color.white, TextAnchor.MiddleCenter);
-            Text(i.rFire.x, i.rFire.y, i.rFire.width, i.rFire.height, "ATEŞ", 26, Color.white, TextAnchor.MiddleCenter);
+            var cur = g.player != null ? g.player.CurrentItem : null;
+            if (cur.HasValue && PowerInfo.Tex(cur.Value) != null && Event.current.type == EventType.Repaint)
+            {
+                float iw = i.rFire.width * 0.78f, ih = iw * 191f / 256f;
+                GUI.DrawTexture(new Rect(i.rFire.center.x - iw * 0.5f, i.rFire.y + 6 * s, iw, ih), PowerInfo.Tex(cur.Value), ScaleMode.ScaleToFit, true);
+                Text(i.rFire.x, i.rFire.yMax - 40 * s, i.rFire.width, 36 * s, "ATEŞ", 22, Color.white, TextAnchor.MiddleCenter);
+            }
+            else Text(i.rFire.x, i.rFire.y, i.rFire.width, i.rFire.height, "ATEŞ", 26, Color.white, TextAnchor.MiddleCenter);
             Text(i.rBack.x, i.rBack.y, i.rBack.width, i.rBack.height, "GERİ", 22, Color.white, TextAnchor.MiddleCenter);
             Text(i.rCycle.x, i.rCycle.y, i.rCycle.width, i.rCycle.height, "SEÇ", 40, Color.white, TextAnchor.MiddleCenter);
             Text(i.rPause.x, i.rPause.y, i.rPause.width, i.rPause.height, "II", 28, Color.white, TextAnchor.MiddleCenter);
@@ -923,8 +930,8 @@ namespace CeyoRush
             switch (menuScreen)
             {
                 case Screen2.Main:
-                    if (Button(new Rect(x, y, bw, bh), "YARIŞA BAŞLA")) { g.StartRace(); }
-                    if (Button(new Rect(x, y + (bh + gap), bw, bh), "GARAJ / ARAÇ SEÇ")) menuScreen = Screen2.Garage;
+                    if (Button(new Rect(x, y, bw, bh), "YARIŞA BAŞLA", true)) { menuScreen = Screen2.Garage; RefreshPreview(); }
+                    if (Button(new Rect(x, y + (bh + gap), bw, bh), "GARAJ / ARAÇ SEÇ")) { menuScreen = Screen2.Garage; RefreshPreview(); }
                     if (Button(new Rect(x, y + (bh + gap) * 2, bw, bh), "KONTROLLER")) menuScreen = Screen2.Controls;
                     if (Button(new Rect(x, y + (bh + gap) * 3, bw, bh), "AYARLAR")) menuScreen = Screen2.Settings;
                     var m = CarModel.All[g.selectedModel];
@@ -941,6 +948,7 @@ namespace CeyoRush
         {
             var m = CarModel.All[g.selectedModel];
             float bh = 72 * s;
+            Text(x, y - 56 * s, bw, 46 * s, "ARAÇ SEÇ  (" + (g.selectedModel + 1) + "/" + CarModel.All.Length + ")", 30, Accent);
             if (Button(new Rect(x, y, 90 * s, bh), "<")) { g.selectedModel = (g.selectedModel + CarModel.All.Length - 1) % CarModel.All.Length; RefreshPreview(); }
             Text(x + 100 * s, y, bw - 200 * s, bh, m.name, 44, Color.white, TextAnchor.MiddleCenter);
             if (Button(new Rect(x + bw - 90 * s, y, 90 * s, bh), ">")) { g.selectedModel = (g.selectedModel + 1) % CarModel.All.Length; RefreshPreview(); }
