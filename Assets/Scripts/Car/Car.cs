@@ -118,9 +118,10 @@ namespace CeyoRush
         public void Setup(int id, string name, CarModel m, Color c, bool player, Personality pers)
         {
             this.id = id; driverName = name; model = m; color = c; isPlayer = player; personality = pers;
-            baseColor = Color.white;   // renk boya dokusunda; malzeme rengi sadece karartma icin
+            baseColor = Color.white;
             maxHealth = m.durability; health = maxHealth;
             parts = CarBuilder.Build(gameObject, m, c, player, id);
+            baseColor = parts.paintBase;
             SetupPhysics();
             bodyMesh = parts.bodyFilter.sharedMesh;
             baseVerts = bodyMesh.vertices;

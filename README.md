@@ -75,5 +75,16 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 
 ## Kaynaklar
 
-- **Araba modelleri:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0, kamu malı). `Assets/Resources/Cars` klasöründe; lisans dosyası `KENNEY_LICENSE.md`.
+- **Araç modelleri:** Ceyo City projesinden (`Assets/Resources/KCars`). Sketchfab, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Modeller dönüştürüldü, marka logoları kaldırıldı, yeniden adlandırıldı.
+
+| Oyundaki ad | Kaynak model | Sahibi |
+|---|---|---|
+| Arrow Strale | 2017 McLaren 720S | ddiaz-design |
+| Corvallo Rosso | 2013 Ferrari 458 Spider | ddiaz-design |
+| Nisora Kaze | 2017 Nissan GT-R Premium | adrianaflak09 |
+| Bavaro M | BMW M3 (G80) | alex20010804 |
+| Spor GT, Coupe S | Ceyo City trafik araç paketi (t_cars) | kaynak Ceyo City'de belirtilmeli |
+
+- **Yedek araba modelleri:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
 - **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).
+- **Dönüştürücü:** `tools/kcar_export.py` (Ceyo City `CarData` → `Resources/KCars`).

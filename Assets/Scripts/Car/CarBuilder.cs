@@ -22,6 +22,7 @@ namespace CeyoRush
             public Transform[] tailPoints = new Transform[2];
             public Transform[] exhaust = new Transform[2];
             public Transform spoiler;
+            public Color paintBase = Color.white;   // boya malzemesinin normal rengi
         }
 
         // ------------------------------------------------------------ OBJ
@@ -234,6 +235,8 @@ namespace CeyoRush
         // ------------------------------------------------------------ insa
         public static Parts Build(GameObject root, CarModel m, Color color, bool player, int id)
         {
+            // Ceyo City araci (varsa): oyuncu/vitrin tam model, rakipler hafif model
+            if (!string.IsNullOrEmpty(m.kcar) && KCar.Exists(m.kcar)) return KCar.Build(root, m, color, player);
             var om = Load(m.asset);
             var p = new Parts();
             Vector3 size = om.bounds.size;
