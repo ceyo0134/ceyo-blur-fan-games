@@ -81,10 +81,19 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 |---|---|---|
 | Arrow Strale | 2017 McLaren 720S | ddiaz-design |
 | Corvallo Rosso | 2013 Ferrari 458 Spider | ddiaz-design |
-| Nisora Kaze | 2017 Nissan GT-R Premium | adrianaflak09 |
-| Bavaro M | BMW M3 (G80) | alex20010804 |
-| Spor GT, Coupe S | Ceyo City trafik araç paketi (t_cars) | kaynak Ceyo City'de belirtilmeli |
+| Nisora Kaze GT | 2017 Nissan GT-R Premium | adrianaflak09 |
+| Bavaro M-Spor | BMW M3 (G80) | alex20010804 |
+| Rüzgar GT | Toyota Supra | skudgee |
+| Lodos Coupe | Porsche 911 (930) Turbo 1975 | Lexyc16 |
+| Serçe Hatch | Honda Civic Type R -98 (Free Asset) | tiedtke |
+| Pikolo | Asti Stradale '89 - Low poly model | DanielZhabotinsky |
+| Sedan Klasik | Oldsmobile Cutlass Supreme Sedan '71 | barbo-autos |
+| Yolcu Steyşın | Fairheaven SW '84 - Low poly model | DanielZhabotinsky |
+| Patron SUV | 2021 Toyota RAV4 Hybrid | tonielpro520 |
+| Dağcı 4x4 | Jeep Wrangler (free) | Dfuxxc |
+| Bozkır Pikap | Doutrive '78 - Low poly model | DanielZhabotinsky |
+| Aile Van | 2003 Chevrolet Express GMC Savana 2500 Cargo Van | ddiaz-design |
 
-- **Yedek araba modelleri:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
+- **Kenney araçları** (Kuzgun R, Fırtına S, Gölge X, Tank V8, Neon Z, Kasırga RS): [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
 - **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).
 - **Dönüştürücü:** `tools/kcar_export.py` (Ceyo City `CarData` → `Resources/KCars`).
