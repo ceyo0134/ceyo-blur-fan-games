@@ -148,7 +148,8 @@ namespace CeyoRush
             foreach (var m in warns) m.t += dt;
             warns.RemoveAll(m => m.t > m.dur);
             errT += dt;
-            bigT += dt; itemUsedT += dt; itemGainT += dt; comboLostT += dt;
+            bigT += dt;
+            if (g.state != Game.State.Menu && g.state != Game.State.Results && !g.paused) UpdateHudMotion(dt); itemUsedT += dt; itemGainT += dt; comboLostT += dt;
             damageFlash = Mathf.MoveTowards(damageFlash, 0, dt * 2.5f);
             displayedPoints = (int)Mathf.MoveTowards(displayedPoints, g.score.points, Mathf.Max(20, Mathf.Abs(g.score.points - displayedPoints) * 6f) * dt);
             displayedFans = (int)Mathf.MoveTowards(displayedFans, g.score.fans, Mathf.Max(10, Mathf.Abs(g.score.fans - displayedFans) * 6f) * dt);
@@ -175,7 +176,29 @@ namespace CeyoRush
         bool rep;
         void GBegin() { GL.PushMatrix(); Res.UIMat.SetPass(0); GL.LoadPixelMatrix(); GL.Begin(GL.TRIANGLES); }
         void GEnd() { GL.End(); GL.PopMatrix(); }
-        void V(float x, float y) { GL.Vertex3(x, H - y, 0); }
+        // HUD hareketi: yaris sirasinda tum HUD aracin ivmesiyle hafifce kayar, yatar ve carpmada titrer
+        float ox, oy, roll;
+        void V(float x, float y) { GL.Vertex3(x + ox, H - (y + oy + (x - W * 0.5f) * roll), 0); }
+        Vector2 hudOfs, hudOfsVel; float hudRoll, hudRollVel, jolt; Vector3 prevPV;
+        public void Jolt(float a) { jolt = Mathf.Min(1.5f, jolt + a); }
+        void UpdateHudMotion(float dt)
+        {
+            var p = g.player;
+            if (p == null || dt <= 0) { hudOfs = Vector2.zero; hudRoll = 0; return; }
+            Vector3 v = p.vel;
+            Vector3 a = (v - prevPV) / dt; prevPV = v;
+            if (a.sqrMagnitude > 2500f) a = Vector3.zero;   // isinlanma/carpma sicramasi
+            float lat = Vector3.Dot(a, p.Right), lon = Vector3.Dot(a, p.Forward);
+            Vector2 tgt = new Vector2(-lat * 2.2f, lon * 1.6f) * s;
+            tgt = Vector2.ClampMagnitude(tgt, 26f * s);
+            float tRoll = Mathf.Clamp(lat * 0.0009f, -0.012f, 0.012f);
+            // yay-sonumleyici: hedefe salinarak oturur
+            hudOfsVel += ((tgt - hudOfs) * 60f - hudOfsVel * 9f) * dt;
+            hudOfs += hudOfsVel * dt;
+            hudRollVel += ((tRoll - hudRoll) * 50f - hudRollVel * 8f) * dt;
+            hudRoll += hudRollVel * dt;
+            jolt = Mathf.MoveTowards(jolt, 0, dt * 2.2f);
+        }
         void Tri(float x0, float y0, float x1, float y1, float x2, float y2, Color c) { GL.Color(c); V(x0, y0); V(x1, y1); V(x2, y2); }
         void Quad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, Color c)
         {
@@ -223,6 +246,7 @@ namespace CeyoRush
         {
             lbl.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * s));
             lbl.alignment = a;
+            if (ox != 0 || oy != 0 || roll != 0) { y += oy + (x + w * 0.5f - W * 0.5f) * roll; x += ox; }
             if (shadow)
             {
                 lbl.normal.textColor = new Color(0, 0, 0, c.a * 0.7f);
@@ -232,9 +256,27 @@ namespace CeyoRush
             GUI.Label(new Rect(x, y, w, h), t, lbl);
         }
 
+        // Modern buton: egik (paralelkenar) koyu cam panel, solda renkli serit, ustunde ince parlak cizgi, italik yazi.
         bool Button(Rect r, string t, bool selected = false)
         {
-            bool b = GUI.Button(r, t, selected ? btnSel : btn);
+            bool hover = r.Contains(Event.current.mousePosition);
+            if (rep)
+            {
+                float sk = Mathf.Min(r.height * 0.28f, 22 * s);
+                GBegin();
+                Color top = selected ? new Color(0.85f, 0.18f, 0.5f, 0.95f) : (hover ? new Color(0.12f, 0.32f, 0.62f, 0.95f) : new Color(0.03f, 0.07f, 0.14f, 0.82f));
+                Color bot = selected ? new Color(0.45f, 0.06f, 0.28f, 0.95f) : (hover ? new Color(0.05f, 0.16f, 0.36f, 0.95f) : new Color(0.01f, 0.03f, 0.07f, 0.82f));
+                GL.Color(top); V(r.x + sk, r.y); V(r.xMax, r.y); GL.Color(bot); V(r.xMax - sk, r.yMax);
+                GL.Color(top); V(r.x + sk, r.y); GL.Color(bot); V(r.xMax - sk, r.yMax); V(r.x, r.yMax);
+                Color stripe = selected ? new Color(1f, 0.75f, 0.9f) : (hover ? Accent : new Color(Accent.r, Accent.g, Accent.b, 0.55f));
+                Para(r.x, r.y, 6 * s, r.height, sk, stripe);
+                Line(r.x + sk, r.y + 1 * s, r.xMax, r.y + 1 * s, 2 * s, new Color(1, 1, 1, hover || selected ? 0.35f : 0.12f));
+                GEnd();
+            }
+            Italic(true);
+            Text(r.x + 24 * s, r.y, r.width - 30 * s, r.height, t, t.Length <= 2 ? 34 : 27, Color.white, t.Length <= 2 ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            Italic(false);
+            bool b = GUI.Button(r, "", GUIStyle.none);
             if (b) Sfx.Play2D(Sfx.Click, 0.7f, 1f);
             return b;
         }
@@ -282,6 +324,11 @@ namespace CeyoRush
             }
 
             DrawMarkers(p);
+            // HUD hareketi (isaretciler dunyaya bagli, onlar haric)
+            float jt = Time.unscaledTime * 38f;
+            ox = hudOfs.x + (Mathf.PerlinNoise(jt, 0) - 0.5f) * jolt * 22f * s;
+            oy = hudOfs.y + (Mathf.PerlinNoise(0, jt) - 0.5f) * jolt * 22f * s;
+            roll = hudRoll;
             DrawPosition(p);
             DrawLapPanel(p);
             DrawMirror(p);
@@ -291,6 +338,7 @@ namespace CeyoRush
             DrawItems(p);
             DrawWarnings();
             DrawBigText();
+            ox = oy = roll = 0;
         }
 
         // ------------------------------------------------------------ tasarim yardimcilari (oyuncunun HUD tasarimi)
@@ -454,7 +502,7 @@ namespace CeyoRush
                 mapBounds = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
                 boundsReady = true;
             }
-            float px = 26 * s, py = H - 260 * s - (g.input.touchActive ? 250 * s : 0), pw = 370 * s, ph = 190 * s, sk = 44 * s;
+            float px = 26 * s, py = H - 260 * s - (g.input.touchActive ? 175 * s : 0), pw = 370 * s, ph = 190 * s, sk = 44 * s;
             float mx = px + 46 * s, my = py + 26 * s, mw = pw - 120 * s, mh = ph - 60 * s;
             if (!rep) return;
             GBegin();
@@ -962,12 +1010,18 @@ namespace CeyoRush
             if (rep)
             {
                 GBegin();
-                GradBox(0, 0, W * 0.5f, H, new Color(0.01f, 0.02f, 0.05f, 0.88f), new Color(0.01f, 0.03f, 0.08f, 0.75f));
-                Quad(W * 0.5f, 0, W * 0.5f + 160 * s, 0, W * 0.5f, H, W * 0.5f, H, new Color(0.01f, 0.025f, 0.065f, 0.8f));
-                Box(60 * s, 230 * s, 440 * s, 6 * s, Accent2);
+                // soldan saga saydamlasan koyu cam + egik neon seritler
+                Color d0 = new Color(0.005f, 0.012f, 0.035f, 0.92f), d1 = new Color(0.005f, 0.012f, 0.035f, 0f);
+                QuadC(0, 0, d0, W * 0.62f, 0, d1, W * 0.48f, H, d1, 0, H, d0);
+                Para(60 * s, 230 * s, 520 * s, 5 * s, 3 * s, Accent2);
+                Para(60 * s, 240 * s, 300 * s, 3 * s, 2 * s, Accent);
+                float lp; Career.Level(out lp);
+                Box(66 * s, 216 * s, 500 * s, 4 * s, new Color(1, 1, 1, 0.08f));
+                Box(66 * s, 216 * s, 500 * s * Mathf.Clamp01(lp), 4 * s, new Color(1f, 0.8f, 0.3f, 0.9f));
+                Box(0, H - 4 * s, W, 4 * s, new Color(Accent2.r, Accent2.g, Accent2.b, 0.6f));
                 GEnd();
             }
-            Text(60 * s, 60 * s, 900 * s, 130 * s, "CEYO RUSH", 112, Color.white);
+            Italic(true); Text(60 * s, 60 * s, 900 * s, 130 * s, "CEYO RUSH", 112, Color.white); Italic(false);
             float lvP; int lvl = Career.Level(out lvP);
             Text(66 * s, 170 * s, 900 * s, 50 * s, "TARAFTAR SEVİYESİ " + lvl + "   |   " + Career.fans.ToString("N0") + " TARAFTAR   |   " + Career.TotalLights() + " IŞIK", 26, Accent);
 

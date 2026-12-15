@@ -131,7 +131,7 @@ namespace CeyoRush
             // viraj hizi
             int brakeLook = Mathf.RoundToInt((18f + speed * 1.55f) / Track.Spacing);
             float maxCurv = tr.MaxCurvAhead(car.idx, 2, brakeLook);
-            float latAcc = 16f * sk * (car.model.grip / 7.6f);
+            float latAcc = car.GripAcc * 0.9f * Mathf.Clamp(sk, 0.7f, 1f);
             float vTarget = maxCurv > 1e-4f ? Mathf.Sqrt(latAcc / maxCurv) : 999f;
             vTarget = Mathf.Min(vTarget, car.model.maxSpeed * (car.nitroTimer > 0 ? 1.3f : 1f) * Mathf.Lerp(0.88f, 0.97f, Mathf.Clamp01(sk)));
             float vf = car.ForwardSpeed;
@@ -147,7 +147,7 @@ namespace CeyoRush
             car.handbrake = false;
             if (pers != Personality.Savunmaci && Mathf.Abs(tr.Curv[tr.Wrap(car.idx + 6)]) > 0.018f && vf > 28f && driftTimer <= 0 && Random.value < 0.02f)
                 driftTimer = 0.35f;
-            if (driftTimer > 0 && driftTimer < 0.35f) car.handbrake = true;
+            // (rakipler el freniyle savrulmaz: temiz surus)
         }
 
         void Think(float dt)

@@ -17,7 +17,7 @@ namespace CeyoRush
         public void LayoutTouch()
         {
             float s = Mathf.Min(Screen.width, Screen.height) / 1080f * 1.15f;
-            float b = 190 * s, m = 34 * s;
+            float b = 128 * s, m = 26 * s;
             float H = Screen.height, W = Screen.width;
             rLeft = new Rect(m, H - b - m, b, b);
             rRight = new Rect(m * 2 + b, H - b - m, b, b);
@@ -26,8 +26,8 @@ namespace CeyoRush
             rDrift = new Rect(W - b * 2 - m * 2, H - b * 1.65f - m * 2, b, b * 0.75f);
             rFire = new Rect(W - b - m, H - b * 2.25f - m * 2, b, b * 0.9f);
             rBack = new Rect(W - b * 2 - m * 2, H - b * 2.5f - m * 3, b * 0.9f, b * 0.7f);
-            rCycle = new Rect(W * 0.5f - 340 * s, H - 150 * s, 110 * s, 110 * s);
-            rPause = new Rect(W * 0.5f - 45 * s, 205 * s, 90 * s, 60 * s);
+            rCycle = new Rect(W * 0.5f - 300 * s, H - 110 * s, 84 * s, 84 * s);
+            rPause = new Rect(W * 0.5f - 36 * s, 205 * s, 72 * s, 50 * s);
         }
 
         public void Read(float dt)

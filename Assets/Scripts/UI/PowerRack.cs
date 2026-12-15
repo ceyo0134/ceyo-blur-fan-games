@@ -90,7 +90,8 @@ namespace CeyoRush
             car = c;
             BuildMeshes();
             // arka tamponun hemen arkasi ve biraz ustu; kameraya (arkaya-yukari) bakacak sekilde egik
-            basePos = new Vector3(0, 0.95f, -(c.model.length * 0.5f + 0.5f));
+            // her aracin kendi olcusune gore: tamponun arkasi, govde yuksekliginin ~%60'i
+            basePos = new Vector3(0, Mathf.Clamp(c.parts.height * 0.6f, 0.8f, 1.45f), -(c.parts.length * 0.5f + 0.45f));
             baseRot = Quaternion.Euler(22f, 0, 0);
             transform.localPosition = basePos;
             transform.localRotation = baseRot;

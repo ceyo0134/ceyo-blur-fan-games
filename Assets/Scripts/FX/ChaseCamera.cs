@@ -52,7 +52,7 @@ namespace CeyoRush
             mirrorEvery = high ? 1 : 2;
         }
 
-        public void Shake(float amount) { shake = Mathf.Min(1.2f, shake + amount); }
+        public void Shake(float amount) { shake = Mathf.Min(1.2f, shake + amount); if (Game.I != null && Game.I.hud != null) Game.I.hud.Jolt(amount); }
         public void Kick(float amount) { kick = Mathf.Max(kick, amount); }
 
         public void Snap()
