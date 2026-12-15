@@ -21,25 +21,69 @@ public static class CeyoBuild
 
     static void SahneHazirla()
     {
-        if (File.Exists(SahnePath)) return;
+        // Sahne her derlemede yeniden kurulur: oyunun tamami koddan (Boot -> CeyoRush.Game) olusur.
+        if (File.Exists(SahnePath)) AssetDatabase.DeleteAsset(SahnePath);
         Directory.CreateDirectory("Assets/Scenes");
         var sahne = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // Sis ve isik ayarlari sahnede de olsun ki shader varyantlari derlemeden atilmasin.
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Exponential;
+        RenderSettings.fogDensity = 0.0024f;
+        var isik = new GameObject("GunesYer").AddComponent<Light>();
+        isik.type = LightType.Directional;
+        isik.shadows = LightShadows.Soft;
+        isik.enabled = false;
         new GameObject("Boot").AddComponent<Boot>();
         EditorSceneManager.SaveScene(sahne, SahnePath);
         AssetDatabase.Refresh();
+    }
+
+    // Projenin ayar dosyasinda bir alani guvenle degistir (alan yoksa dokunma).
+    static void AyarYaz(string dosya, string alan, int deger)
+    {
+        var nesneler = AssetDatabase.LoadAllAssetsAtPath(dosya);
+        if (nesneler == null || nesneler.Length == 0) return;
+        var so = new SerializedObject(nesneler[0]);
+        var p = so.FindProperty(alan);
+        if (p == null) { Debug.Log("Ayar bulunamadi: " + alan); return; }
+        p.intValue = deger;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void AyarYaz(string dosya, string alan, bool deger)
+    {
+        var nesneler = AssetDatabase.LoadAllAssetsAtPath(dosya);
+        if (nesneler == null || nesneler.Length == 0) return;
+        var so = new SerializedObject(nesneler[0]);
+        var p = so.FindProperty(alan);
+        if (p == null) { Debug.Log("Ayar bulunamadi: " + alan); return; }
+        p.boolValue = deger;
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     public static void Android()
     {
         SahneHazirla();
 
+        // Eski Input Manager (klavye, oyun kolu ve dokunmatik icin UnityEngine.Input kullaniliyor)
+        AyarYaz("ProjectSettings/ProjectSettings.asset", "activeInputHandler", 0);
+        // Sis varyantlarini her durumda koru
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogStripping", 1);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepLinear", true);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepExp", true);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepExp2", true);
+
         PlayerSettings.companyName = "ceyo0134";
-        PlayerSettings.productName = "Ceyo Studio";
+        PlayerSettings.productName = "Ceyo Rush";
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ceyo0134.studio");
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
-        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         EditorUserBuildSettings.buildAppBundle = false;
 
         string yol = Arg("-customBuildPath", "build/Android/CeyoStudio.apk");

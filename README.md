@@ -1,24 +1,73 @@
-# ceyo-blur-fan-games
+# Ceyo Rush — 3D Araç Savaşı Yarışı
 
-Unity oyun gelistirme alani. Kod burada yazilir, APK'yi GitHub Actions derler.
+Unity ile yazılmış, yüksek tempolu, arcade tarzı, araç savaşlı bir yarış oyunu. Sahne, pist, şehir,
+araç modelleri, dokular, sesler ve arayüzün **tamamı koddan** üretilir (hazır model/doku/ses dosyası yok).
+APK'yi GitHub Actions derler.
 
-## Nasil calisir
+## Oyun
 
-1. `Assets/Scripts` icindeki kodlar oyunu olusturur. Baslangic icin `Boot.cs` icinde kucuk bir oyun var (kos, zipla, altin topla).
-2. GitHub'da **Actions → APK Derle → Run workflow** ile derleme baslar.
-3. Bitince **Releases** sayfasinda `CeyoStudio.apk` hazir olur:
+- **20 araç**: sen + 19 yapay zekâ rakip, **3 tur**, start ışıklı geri sayım, gerçek zamanlı sıralama.
+- **Sürüş**: gaz, fren, geri vites, el freni, drift (drift bitince kısa hız artışı), araç-araç çarpışma,
+  bariyer çarpması, pist dışına çıkma (çim alanda yavaşlama), hasar ve görsel ezilme.
+- **6 araç modeli**: hız, hızlanma, yol tutuş ve dayanıklılığı farklı. 6 renk seçeneği.
+- **Yapay zekâ**: yarış çizgisi, viraj hızı hesabı, sollama, mayın/elektrik alanından kaçınma,
+  füzeden zikzakla kaçma, kalkan/dalga ile savunma. Agresif, dengeli ve savunmacı karakterler.
+- **8 güçlendirme** (en fazla 3 tane taşınır):
+
+| Güç | Etki |
+|---|---|
+| AVCI FÜZE | Öndeki (veya geri atışta arkadaki) rakibi takip eder, patlar, aracı savurur |
+| İTME DALGASI | Çevredeki araçları iter, yakındaki füze/mayın/mermileri yok eder |
+| MAYIN | Arkaya bırakılır ya da ileri fırlatılır, temas eden aracı havaya uçurur |
+| ŞİMŞEK | Pistte 3 elektrik alanı oluşturur, içinden geçenleri yavaşlatır |
+| LAZER | 3 hızlı yeşil enerji mermisi |
+| NİTRO | Kısa süreli hız patlaması, mavi alev ve hız çizgileri |
+| KALKAN | Saldırıları engelleyen enerji kalkanı (darbede dalgalanır) |
+| TAMİR | Hasarı ve kaportadaki ezikleri onarır |
+
+- **Puan / taraftar / kombo**: sollama, drift, isabet, imha, rakibi pistten savurma, kalkanla savunma.
+  Arka arkaya hareketler komboyu (x10'a kadar) artırır, kombo taraftar kazancını katlar.
+- **HUD**: Position 1/20, dikiz aynası (gerçek arka kamera) + dayanıklılık göstergesi, dönen mini harita
+  (pist, rakipler, füzeler, mayınlar, güç noktaları), Laps, KM/H, puan/taraftar/kombo, bildirim akışı,
+  güç yuvaları, hedef kilidi, uyarılar (füze, mayın, elektrik, ağır hasar, ters yön, son tur).
+- **Görsel**: radyal hareket bulanıklığı (motion blur), bloom, renk derecelendirme, gölgeler, yansıma,
+  sis, bulutlu akşam gökyüzü, farlar, fren lambaları ve stop ışığı izleri, kamera sarsıntısı.
+- **Ses**: hıza ve vitese göre değişen motor sesi, drift, rüzgâr, patlama, çarpışma, elektrik, füze, lazer.
+- **Sonuç ekranı**: 20 aracın sıralaması ve süreleri, puan, taraftar ve ayrıntılı performans istatistikleri.
+
+## Kontroller
+
+| | Klavye | Oyun kolu |
+|---|---|---|
+| Gaz / Fren-Geri | W / S (veya oklar) | A / B (veya sol çubuk) |
+| Direksiyon | A / D (veya oklar) | Sol çubuk |
+| El freni / Drift | Space | X |
+| Güç kullan (ileri) | E / F | RB |
+| Güç kullan (geri) | Q / R | LB |
+| Güç değiştir | Tab / Shift | Y |
+| Arkaya bak | C | — |
+| Duraklat | Esc | Start |
+
+Telefonda ekrana dokununca dokunmatik butonlar çıkar.
+
+## APK derleme
+
+1. GitHub'da **Actions → APK Derle → Run workflow**.
+2. Bitince **Releases** sayfasında `CeyoStudio.apk` hazır olur:
    https://github.com/ceyo0134/ceyo-blur-fan-games/releases/latest/download/CeyoStudio.apk
 
-## Gerekli secret'lar (bir kere)
+Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 
-Settings → Secrets and variables → Actions bolumune ekle:
+- `UNITY_EMAIL`: Unity hesabının e-postası
+- `UNITY_PASSWORD`: Unity hesabının şifresi
 
-- `UNITY_EMAIL`: Unity hesabinin e-postasi
-- `UNITY_PASSWORD`: Unity hesabinin sifresi
+## Klasörler
 
-## Klasorler
-
-- `Assets/Scripts`: oyun kodu
-- `Assets/Editor/CeyoBuild.cs`: Android derleme ayarlari
-- `Packages/manifest.json`: Unity paketleri
-- `.github/workflows/build-apk.yml`: APK derleme akisi
+- `Assets/Scripts/Core`: oyun yöneticisi (`Game`), puan sistemi, kaynak/doku üretimi, mesh üretici
+- `Assets/Scripts/Track`: pist (spline, sınırlar, yol mesh'i) ve şehir (binalar, köprüler, lambalar, oklar)
+- `Assets/Scripts/Car`: araç fiziği ve hasarı, araç modeli üretimi, yapay zekâ, oyuncu girdisi
+- `Assets/Scripts/Combat`: güçlendirmeler, toplama noktaları, füze/lazer/mayın/şimşek/dalga
+- `Assets/Scripts/FX`: parçacık efektleri, ses sentezi, kamera ve post-efekt
+- `Assets/Scripts/UI`: HUD, menüler, sonuç ekranı, dokunmatik kontroller
+- `Assets/Resources/Shaders`: oyunun shader'ları (yüzey, parçacık, kalkan, gökyüzü, motion blur/bloom)
+- `Assets/Editor/CeyoBuild.cs`: Android derleme ayarları

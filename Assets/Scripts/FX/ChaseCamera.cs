@@ -1,0 +1,216 @@
+using UnityEngine;
+
+namespace CeyoRush
+{
+    // Ucuncu sahis takip kamerasi: hiz ile FOV, sarsinti, drift gecikmesi, menu/bitis yorungesi + dikiz aynasi.
+    public class ChaseCamera : MonoBehaviour
+    {
+        public Camera cam;
+        public Camera mirror;
+        public RenderTexture mirrorRT;
+        public Car target;
+        public Transform showcase;
+        public bool lookBack;
+        public enum Mode { Chase, Orbit, Flyby }
+        public Mode mode = Mode.Flyby;
+        float shake, kick;
+        Vector3 smoothDir = Vector3.forward;
+        Vector3 vel;
+        float fov = 62f;
+        float flyT;
+        int mirrorFrame;
+        public int mirrorEvery = 1;
+
+        public void Init()
+        {
+            cam = gameObject.AddComponent<Camera>();
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 1800f;
+            cam.fieldOfView = 62f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.allowHDR = false;
+            gameObject.AddComponent<AudioListener>();
+            gameObject.tag = "MainCamera";
+
+            var mgo = new GameObject("DikizAynasi");
+            mgo.transform.SetParent(transform.parent, false);
+            mirror = mgo.AddComponent<Camera>();
+            mirror.enabled = false;
+            mirror.fieldOfView = 38f;
+            mirror.nearClipPlane = 0.5f;
+            mirror.farClipPlane = 320f;
+            mirror.clearFlags = CameraClearFlags.Skybox;
+            SetMirrorQuality(true);
+        }
+
+        public void SetMirrorQuality(bool high)
+        {
+            if (mirrorRT != null) { mirror.targetTexture = null; mirrorRT.Release(); Destroy(mirrorRT); }
+            mirrorRT = high ? new RenderTexture(640, 170, 16) : new RenderTexture(384, 102, 16);
+            mirrorRT.Create();
+            mirror.targetTexture = mirrorRT;
+            mirrorEvery = high ? 1 : 2;
+        }
+
+        public void Shake(float amount) { shake = Mathf.Min(1.2f, shake + amount); }
+        public void Kick(float amount) { kick = Mathf.Max(kick, amount); }
+
+        public void Snap()
+        {
+            if (target == null) return;
+            smoothDir = target.Forward;
+            Vector3 p = target.pos - smoothDir * 7f + Vector3.up * 2.6f;
+            transform.position = p;
+            transform.rotation = Quaternion.LookRotation(target.pos + smoothDir * 6f + Vector3.up * 1.2f - p);
+            vel = Vector3.zero;
+        }
+
+        public void Tick(float dt)
+        {
+            if (dt <= 0) dt = 0.0001f;
+            var tr = Game.I.track;
+            shake = Mathf.MoveTowards(shake, 0, dt * 1.8f);
+            kick = Mathf.MoveTowards(kick, 0, dt * 0.8f);
+            Vector3 shakeOff = Vector3.zero;
+            if (shake > 0)
+            {
+                float t = Time.time * 28f;
+                shakeOff = new Vector3(Mathf.PerlinNoise(t, 0) - 0.5f, Mathf.PerlinNoise(0, t) - 0.5f, 0) * shake * 0.7f;
+            }
+
+            if (mode == Mode.Flyby && showcase != null)
+            {
+                Vector3 c = showcase.position;
+                Vector3 sp = c + new Vector3(5.5f, 2.0f, -6.5f);
+                transform.position = Vector3.Lerp(transform.position, sp, 1f - Mathf.Exp(-3f * dt));
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(c + Vector3.up * 0.6f + Vector3.right * 1.4f - transform.position), 1f - Mathf.Exp(-4f * dt));
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, dt * 2f);
+                return;
+            }
+            if (mode == Mode.Flyby || target == null)
+            {
+                flyT += dt * 9f;
+                float d = Mathf.Repeat(flyT, tr.Length);
+                int i = tr.Wrap(Mathf.RoundToInt(d / Track.Spacing));
+                int j = tr.Wrap(i + 30);
+                Vector3 p = tr.P[i] + tr.R[i] * 8f + Vector3.up * 6f;
+                transform.position = Vector3.Lerp(transform.position, p, 1f - Mathf.Exp(-2f * dt));
+                Quaternion q = Quaternion.LookRotation(tr.P[j] + Vector3.up * 2f - transform.position);
+                transform.rotation = Quaternion.Slerp(transform.rotation, q, 1f - Mathf.Exp(-2f * dt));
+                cam.fieldOfView = 60f;
+                return;
+            }
+
+            if (mode == Mode.Orbit)
+            {
+                float a = Time.time * 0.35f;
+                Vector3 p = target.WorldPos + new Vector3(Mathf.Sin(a) * 9f, 3.2f, Mathf.Cos(a) * 9f);
+                transform.position = Vector3.Lerp(transform.position, p, 1f - Mathf.Exp(-3f * dt));
+                transform.rotation = Quaternion.LookRotation(target.WorldPos + Vector3.up * 0.8f - transform.position);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 55f, dt * 2f);
+                return;
+            }
+
+            // takip
+            Vector3 dir = target.Forward;
+            if (target.Speed > 3f && target.HasControl)
+            {
+                Vector3 vd = target.vel.normalized;
+                if (Vector3.Dot(vd, dir) < -0.2f) vd = dir; // geri giderken
+                dir = Vector3.Slerp(dir, vd, 0.35f);
+            }
+            float lag = target.drifting ? 3.2f : 6.5f;
+            smoothDir = Vector3.Slerp(smoothDir, dir, 1f - Mathf.Exp(-lag * dt)).normalized;
+            Vector3 look = lookBack ? -smoothDir : smoothDir;
+            float speed01 = Mathf.Clamp01(target.Speed / 70f);
+            float dist = Mathf.Lerp(6.6f, 7.6f, speed01) + kick * 1.5f;
+            float height = Mathf.Lerp(2.35f, 2.15f, speed01);
+            Vector3 targetPos = target.pos + Vector3.up * (height + target.airY * 0.6f) - look * dist;
+            transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref vel, 0.06f, Mathf.Infinity, dt);
+            // kamerayi bariyer icinde tut
+            int ci = tr.Nearest(transform.position, target.idx, 30);
+            float lat = tr.Lateral(transform.position, ci);
+            float lim = Track.WallDist + 6f;
+            if (Mathf.Abs(lat) > lim) transform.position -= tr.R[ci] * (lat - Mathf.Sign(lat) * lim);
+
+            Vector3 lookAt = target.WorldPos + Vector3.up * 1.15f + look * 5f;
+            transform.rotation = Quaternion.LookRotation(lookAt - transform.position) * Quaternion.Euler(shakeOff.y * 6f, shakeOff.x * 6f, shakeOff.x * 3f);
+            transform.position += transform.right * shakeOff.x * 0.4f + transform.up * shakeOff.y * 0.4f;
+
+            float targetFov = 62f + speed01 * 16f + (target.nitroTimer > 0 ? 10f : 0f) + (target.driftBoostTimer > 0 ? 4f : 0f) + kick * 12f;
+            fov = Mathf.Lerp(fov, targetFov, 1f - Mathf.Exp(-3f * dt));
+            cam.fieldOfView = fov;
+
+            // dikiz aynasi
+            if (mirror != null)
+            {
+                Vector3 mp = target.WorldPos + Vector3.up * 1.7f + target.Forward * 0.5f;
+                mirror.transform.position = mp;
+                mirror.transform.rotation = Quaternion.LookRotation(-target.Forward + Vector3.down * 0.06f);
+                mirrorFrame++;
+                if (mirrorFrame % mirrorEvery == 0 && Game.I.hud.showMirror) mirror.Render();
+            }
+
+            // hiz cizgileri
+            float lines = Mathf.Clamp01((target.Speed - 40f) / 30f) + (target.nitroTimer > 0 ? 0.8f : 0f);
+            FX.SpeedLines(cam, target.vel, Mathf.Clamp01(lines));
+        }
+    }
+
+    // Hiz bulaniklastirma (radyal motion blur), bloom, renk derecelendirme, vinyet.
+    public class PostFX : MonoBehaviour
+    {
+        public Material mat;
+        public float radial;
+        public float flash;
+        public Color flashColor = Color.red;
+        public bool bloom = true;
+        public bool enabledFX = true;
+        public float chroma;
+
+        void Awake()
+        {
+            if (Res.PostSh != null && Res.PostSh.isSupported) mat = new Material(Res.PostSh);
+        }
+
+        void OnRenderImage(RenderTexture src, RenderTexture dst)
+        {
+            if (mat == null || !enabledFX) { Graphics.Blit(src, dst); return; }
+            RenderTexture bloomRT = null;
+            if (bloom)
+            {
+                int w = src.width / 4, h = src.height / 4;
+                var a = RenderTexture.GetTemporary(w, h, 0, src.format);
+                var b = RenderTexture.GetTemporary(w, h, 0, src.format);
+                mat.SetFloat("_Threshold", 0.72f);
+                Graphics.Blit(src, a, mat, 0);
+                mat.SetVector("_BlurDir", new Vector4(1f / w, 0, 0, 0));
+                Graphics.Blit(a, b, mat, 1);
+                mat.SetVector("_BlurDir", new Vector4(0, 1f / h, 0, 0));
+                Graphics.Blit(b, a, mat, 1);
+                mat.SetVector("_BlurDir", new Vector4(2f / w, 0, 0, 0));
+                Graphics.Blit(a, b, mat, 1);
+                mat.SetVector("_BlurDir", new Vector4(0, 2f / h, 0, 0));
+                Graphics.Blit(b, a, mat, 1);
+                RenderTexture.ReleaseTemporary(b);
+                bloomRT = a;
+                mat.SetTexture("_BloomTex", a);
+                mat.SetFloat("_BloomInt", 0.9f);
+            }
+            else
+            {
+                mat.SetTexture("_BloomTex", Texture2D.blackTexture);
+                mat.SetFloat("_BloomInt", 0f);
+            }
+            mat.SetFloat("_Radial", radial);
+            mat.SetVector("_Center", new Vector4(0.5f, 0.56f, 0, 0));
+            mat.SetFloat("_Vignette", 0.55f);
+            mat.SetFloat("_Chroma", chroma);
+            mat.SetVector("_Tint", new Vector4(1f, 1f, 1.02f, 1f));
+            mat.SetFloat("_Flash", flash);
+            mat.SetColor("_FlashColor", flashColor);
+            Graphics.Blit(src, dst, mat, 2);
+            if (bloomRT != null) RenderTexture.ReleaseTemporary(bloomRT);
+        }
+    }
+}

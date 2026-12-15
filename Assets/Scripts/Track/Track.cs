@@ -1,0 +1,277 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CeyoRush
+{
+    // Pist: koselerden (yaricapli) duz + yay seklinde kapali guzergah uretir, esit araliklarla orneklenir.
+    public class Track
+    {
+        public const float Spacing = 2f;
+        public const float HalfWidth = 12f;      // asfalt yari genisligi
+        public const float CurbWidth = 1.6f;
+        public const float WallDist = 23f;       // bariyer merkezden uzaklik
+        public const float OffroadDist = HalfWidth + CurbWidth;
+
+        public Vector3[] P;   // merkez noktasi
+        public Vector3[] F;   // ileri yonu
+        public Vector3[] R;   // sag yonu
+        public float[] Curv;  // isaretli egrilik (1/m), + = saga donus
+        public float[] Dist;  // baslangictan mesafe
+        public int N;
+        public float Length;
+
+        // Sehir pisti koseleri (x, z, yaricap)
+        static readonly Vector3[] Corners =
+        {
+            new Vector3(-40, -420, 60),
+            new Vector3(330, -420, 50),
+            new Vector3(360, -150, 45),
+            new Vector3(150, -90, 48),
+            new Vector3(195, 150, 55),
+            new Vector3(390, 195, 48),
+            new Vector3(360, 470, 70),
+            new Vector3(-90, 420, 50),
+            new Vector3(-120, 195, 45),
+            new Vector3(-315, 150, 60),
+            new Vector3(-345, -225, 55),
+        };
+
+        public Track()
+        {
+            var poly = BuildPolyline();
+            Resample(poly);
+            // baslangic cizgisi: ilk duzlugun ortasina yakin
+            Vector3 startPos = new Vector3(110, 0, -420);
+            int s = NearestGlobal(startPos);
+            Rotate(s);
+            ComputeFrames();
+        }
+
+        List<Vector3> BuildPolyline()
+        {
+            int n = Corners.Length;
+            var pts = new List<Vector3>();
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 pc = new Vector3(Corners[i].x, 0, Corners[i].y);
+                Vector3 pa = new Vector3(Corners[(i + n - 1) % n].x, 0, Corners[(i + n - 1) % n].y);
+                Vector3 pb = new Vector3(Corners[(i + 1) % n].x, 0, Corners[(i + 1) % n].y);
+                float r = Corners[i].z;
+                Vector3 d1 = (pa - pc).normalized, d2 = (pb - pc).normalized;
+                float ang = Mathf.Acos(Mathf.Clamp(Vector3.Dot(d1, d2), -1f, 1f));
+                float tl = r / Mathf.Tan(ang * 0.5f);
+                float maxT = Mathf.Min((pa - pc).magnitude, (pb - pc).magnitude) * 0.48f;
+                if (tl > maxT) { tl = maxT; r = tl * Mathf.Tan(ang * 0.5f); }
+                Vector3 t1 = pc + d1 * tl, t2 = pc + d2 * tl;
+                Vector3 bis = (d1 + d2).normalized;
+                Vector3 center = pc + bis * (r / Mathf.Sin(ang * 0.5f));
+                Vector3 a1 = t1 - center, a2 = t2 - center;
+                float start = Mathf.Atan2(a1.z, a1.x), end = Mathf.Atan2(a2.z, a2.x);
+                float sweep = Mathf.DeltaAngle(start * Mathf.Rad2Deg, end * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                int steps = Mathf.Max(4, Mathf.CeilToInt(Mathf.Abs(sweep) * r / 1.0f));
+                for (int k = 0; k <= steps; k++)
+                {
+                    float a = start + sweep * k / steps;
+                    pts.Add(center + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * r);
+                }
+            }
+            return pts;
+        }
+
+        void Resample(List<Vector3> poly)
+        {
+            var outPts = new List<Vector3>();
+            int n = poly.Count;
+            float total = 0;
+            for (int i = 0; i < n; i++) total += Vector3.Distance(poly[i], poly[(i + 1) % n]);
+            int count = Mathf.RoundToInt(total / Spacing);
+            float step = total / count;
+            float acc = 0; int seg = 0; float segPos = 0;
+            Vector3 a = poly[0], b = poly[1 % n];
+            float segLen = Vector3.Distance(a, b);
+            for (int k = 0; k < count; k++)
+            {
+                float target = k * step;
+                while (acc + segLen < target && seg < n)
+                {
+                    acc += segLen; seg++;
+                    a = poly[seg % n]; b = poly[(seg + 1) % n];
+                    segLen = Vector3.Distance(a, b);
+                }
+                segPos = segLen > 1e-5f ? (target - acc) / segLen : 0;
+                outPts.Add(Vector3.Lerp(a, b, segPos));
+            }
+            P = outPts.ToArray();
+            N = P.Length;
+            Length = total;
+        }
+
+        void Rotate(int s)
+        {
+            var np = new Vector3[N];
+            for (int i = 0; i < N; i++) np[i] = P[(i + s) % N];
+            P = np;
+        }
+
+        void ComputeFrames()
+        {
+            F = new Vector3[N]; R = new Vector3[N]; Curv = new float[N]; Dist = new float[N];
+            for (int i = 0; i < N; i++)
+            {
+                Vector3 f = (P[(i + 1) % N] - P[(i + N - 1) % N]).normalized;
+                F[i] = f;
+                R[i] = Vector3.Cross(Vector3.up, f).normalized;
+                Dist[i] = i * (Length / N);
+            }
+            // egrilik: yumusatilmis yon degisimi
+            for (int i = 0; i < N; i++)
+            {
+                Vector3 f0 = F[(i + N - 3) % N], f1 = F[(i + 3) % N];
+                float ang = Vector3.SignedAngle(f0, f1, Vector3.up) * Mathf.Deg2Rad;
+                Curv[i] = ang / (6 * Spacing);
+            }
+        }
+
+        public int Wrap(int i) { i %= N; return i < 0 ? i + N : i; }
+
+        public int NearestGlobal(Vector3 pos)
+        {
+            int best = 0; float bd = float.MaxValue;
+            for (int i = 0; i < P.Length; i++)
+            {
+                float d = (P[i] - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        public int Nearest(Vector3 pos, int hint, int window = 24)
+        {
+            int best = hint; float bd = float.MaxValue;
+            for (int k = -window; k <= window; k++)
+            {
+                int i = Wrap(hint + k);
+                float dx = P[i].x - pos.x, dz = P[i].z - pos.z;
+                float d = dx * dx + dz * dz;
+                if (d < bd) { bd = d; best = i; }
+            }
+            // cok uzaksa global ara
+            if (bd > 60f * 60f) best = NearestGlobal(pos);
+            return best;
+        }
+
+        public float Lateral(Vector3 pos, int i)
+        {
+            Vector3 d = pos - P[i]; d.y = 0;
+            return Vector3.Dot(d, R[i]);
+        }
+
+        public float Along(Vector3 pos, int i)
+        {
+            Vector3 d = pos - P[i]; d.y = 0;
+            return Vector3.Dot(d, F[i]);
+        }
+
+        public Vector3 PointAt(int i, float lateral) { i = Wrap(i); return P[i] + R[i] * lateral; }
+
+        // index'ten itibaren 'samples' ornek icindeki en buyuk mutlak egrilik
+        public float MaxCurvAhead(int i, int from, int samples)
+        {
+            float m = 0;
+            for (int k = from; k < samples; k += 2)
+            {
+                float c = Mathf.Abs(Curv[Wrap(i + k)]);
+                if (c > m) m = c;
+            }
+            return m;
+        }
+
+        public float SignedCurvAhead(int i, int from, int samples)
+        {
+            float best = 0;
+            for (int k = from; k < samples; k += 2)
+            {
+                float c = Curv[Wrap(i + k)];
+                if (Mathf.Abs(c) > Mathf.Abs(best)) best = c;
+            }
+            return best;
+        }
+
+        // ---------------- Mesh ----------------
+        public void BuildMeshes(Transform parent)
+        {
+            var road = new MeshBuilder();
+            var curb = new MeshBuilder();
+            var side = new MeshBuilder();
+            var grass = new MeshBuilder();
+            var wall = new MeshBuilder();
+            var wallTop = new MeshBuilder();
+            float y = 0.02f;
+            for (int i = 0; i < N; i++)
+            {
+                int j = (i + 1) % N;
+                float v0 = Dist[i] / 14f, v1 = (i + 1) * (Length / N) / 14f;
+                // asfalt
+                Vector3 l0 = P[i] - R[i] * HalfWidth, r0 = P[i] + R[i] * HalfWidth;
+                Vector3 l1 = P[j] - R[j] * HalfWidth, r1 = P[j] + R[j] * HalfWidth;
+                l0.y = r0.y = l1.y = r1.y = y;
+                road.Quad(l0, l1, r1, r0, new Vector2(0, v0), new Vector2(0, v1), new Vector2(1, v1), new Vector2(1, v0));
+
+                bool corner = Mathf.Abs(Curv[i]) > 0.006f || Mathf.Abs(Curv[j]) > 0.006f;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    // bordur / kaldirim seridi
+                    float a = HalfWidth * s, b = (HalfWidth + CurbWidth) * s;
+                    Vector3 p0 = P[i] + R[i] * a, p1 = P[j] + R[j] * a, q0 = P[i] + R[i] * b, q1 = P[j] + R[j] * b;
+                    float cy = corner ? 0.06f : 0.04f;
+                    p0.y = p1.y = y; q0.y = q1.y = cy;
+                    var mb = corner ? curb : side;
+                    float cv0 = Dist[i] / 5f, cv1 = (i + 1) * (Length / N) / 5f;
+                    if (s > 0) mb.Quad(p0, p1, q1, q0, new Vector2(0, cv0), new Vector2(0, cv1), new Vector2(1, cv1), new Vector2(1, cv0));
+                    else mb.Quad(q0, q1, p1, p0, new Vector2(1, cv0), new Vector2(1, cv1), new Vector2(0, cv1), new Vector2(0, cv0));
+                    // cim / kacis alani
+                    float c0 = (HalfWidth + CurbWidth) * s, c1 = (WallDist - 0.3f) * s;
+                    Vector3 g0 = P[i] + R[i] * c0, g1 = P[j] + R[j] * c0, h0 = P[i] + R[i] * c1, h1 = P[j] + R[j] * c1;
+                    g0.y = g1.y = cy; h0.y = h1.y = 0.0f;
+                    float gv0 = Dist[i] / 8f, gv1 = (i + 1) * (Length / N) / 8f;
+                    if (s > 0) grass.Quad(g0, g1, h1, h0, new Vector2(0, gv0), new Vector2(0, gv1), new Vector2(1, gv1), new Vector2(1, gv0));
+                    else grass.Quad(h0, h1, g1, g0, new Vector2(1, gv0), new Vector2(1, gv1), new Vector2(0, gv1), new Vector2(0, gv0));
+                    // bariyer (beton duvar)
+                    float wi = (WallDist - 0.3f) * s, wo = (WallDist + 0.35f) * s;
+                    float wh = 1.15f;
+                    Vector3 i0 = P[i] + R[i] * wi, i1 = P[j] + R[j] * wi, o0 = P[i] + R[i] * wo, o1 = P[j] + R[j] * wo;
+                    float wv0 = Dist[i] / 4f, wv1 = (i + 1) * (Length / N) / 4f;
+                    Vector3 up = Vector3.up * wh;
+                    if (s < 0)
+                    {
+                        wall.Quad(i0, i0 + up, i1 + up, i1, new Vector2(wv0, 0), new Vector2(wv0, 1), new Vector2(wv1, 1), new Vector2(wv1, 0));
+                        wall.Quad(o1, o1 + up, o0 + up, o0, new Vector2(wv1, 0), new Vector2(wv1, 1), new Vector2(wv0, 1), new Vector2(wv0, 0));
+                        wallTop.Quad(i0 + up, o0 + up, o1 + up, i1 + up);
+                    }
+                    else
+                    {
+                        wall.Quad(i1, i1 + up, i0 + up, i0, new Vector2(wv1, 0), new Vector2(wv1, 1), new Vector2(wv0, 1), new Vector2(wv0, 0));
+                        wall.Quad(o0, o0 + up, o1 + up, o1, new Vector2(wv0, 0), new Vector2(wv0, 1), new Vector2(wv1, 1), new Vector2(wv1, 0));
+                        wallTop.Quad(o0 + up, i0 + up, i1 + up, o1 + up);
+                    }
+                }
+            }
+            road.Build("Yol", Res.Lit(Color.white, 0.55f, 0f, Res.Road), parent, false, true);
+            curb.Build("Bordur", Res.Lit(Color.white, 0.5f, 0f, Res.Curb), parent, false, true);
+            side.Build("Kaldirim", Res.Lit(new Color(0.9f, 0.9f, 0.9f), 0.3f, 0f, Res.Sidewalk), parent, false, true);
+            grass.Build("Cim", Res.Lit(Color.white, 0.1f, 0f, Res.Grass), parent, false, true);
+            wall.Build("Bariyer", Res.Lit(Color.white, 0.3f, 0f, Res.Barrier), parent, true, true);
+            wallTop.Build("BariyerUst", Res.Lit(new Color(0.55f, 0.55f, 0.53f), 0.2f), parent, false, true);
+
+            // baslangic / bitis cizgisi (damali)
+            var chk = new MeshBuilder();
+            {
+                Vector3 a = P[0] - R[0] * HalfWidth - F[0] * 1.5f, b = P[0] + R[0] * HalfWidth - F[0] * 1.5f;
+                Vector3 c = P[0] + R[0] * HalfWidth + F[0] * 1.5f, d = P[0] - R[0] * HalfWidth + F[0] * 1.5f;
+                a.y = b.y = c.y = d.y = 0.035f;
+                chk.Quad(a, d, c, b, new Vector2(0, 0), new Vector2(0, 0.75f), new Vector2(6, 0.75f), new Vector2(6, 0));
+            }
+            chk.Build("BitisCizgisi", Res.Lit(Color.white, 0.4f, 0f, Res.Checker), parent, false, true);
+        }
+    }
+}
