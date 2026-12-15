@@ -467,44 +467,12 @@ namespace CeyoRush
             else if (p.shieldTimer > 0) Text(x0, ey - 4 * s, total, 26 * s, "KALKAN", 18, Color.white, TextAnchor.MiddleCenter);
             else if (p.driftBoostTimer > 0) Text(x0, ey - 4 * s, total, 26 * s, "DRİFT GÜCÜ", 18, Color.white, TextAnchor.MiddleCenter);
 
-            for (int i = 0; i < 3; i++)
+            // kullanim animasyonu 3D rafta oynar; ekranda sadece gucun adi kisaca gorunur
+            if (itemUsedT < 0.8f)
             {
-                float x = x0 + i * (size + gap);
-                bool has = i < p.items.Count;
-                bool sel = has && i == p.slot;
-                float sc = sel ? 1.08f : 0.92f;
-                if (sel && itemGainT < 0.3f) sc += (0.3f - itemGainT) * 0.6f;
-                float bs = size * sc;
-                float bx = x + (size - bs) * 0.5f, by = y + (size - bs) * 0.5f;
-                Color col = has ? PowerInfo.Col(p.items[i]) : new Color(0.4f, 0.45f, 0.5f);
-                if (rep)
-                {
-                    GBegin();
-                    Box(bx, by, bs, bs, sel ? new Color(0.03f, 0.08f, 0.16f, 0.9f) : Panel);
-                    Frame(bx, by, bs, bs, (sel ? 4 : 2) * s, sel ? col : new Color(col.r, col.g, col.b, 0.5f));
-                    if (has)
-                    {
-                        Circle(bx + bs * 0.5f, by + bs * 0.45f, bs * 0.34f, new Color(col.r, col.g, col.b, 0.18f), 24);
-                        DrawIcon(p.items[i], bx + bs * 0.5f, by + bs * 0.45f, bs * 0.55f, col);
-                    }
-                    GEnd();
-                }
-                if (has) Text(bx, by + bs * 0.72f, bs, bs * 0.28f, PowerInfo.Short(p.items[i]), 18, Color.white, TextAnchor.MiddleCenter);
-            }
-            // kullanim animasyonu
-            if (itemUsedT < 0.6f)
-            {
-                float k = itemUsedT / 0.6f;
+                float k = itemUsedT / 0.8f;
                 Color c = PowerInfo.Col(itemUsedType);
-                float cx = W * 0.5f, cy = y - 90 * s - k * 60 * s;
-                if (rep)
-                {
-                    GBegin();
-                    Ring(cx, y + size * 0.5f, size * (0.5f + k), size * (0.55f + k), new Color(c.r, c.g, c.b, 1f - k), 40);
-                    DrawIcon(itemUsedType, cx, cy, size * 0.6f * (1f + k * 0.3f), new Color(c.r, c.g, c.b, 1f - k));
-                    GEnd();
-                }
-                Text(0, cy + 40 * s, W, 40 * s, PowerInfo.Name(itemUsedType), 30, new Color(c.r, c.g, c.b, 1f - k), TextAnchor.MiddleCenter);
+                Text(0, y - 20 * s - k * 30 * s, W, 44 * s, PowerInfo.Name(itemUsedType), 30, new Color(c.r, c.g, c.b, 1f - k), TextAnchor.MiddleCenter);
             }
             // ipucu
             if (p.items.Count > 0 && !g.input.touchActive)

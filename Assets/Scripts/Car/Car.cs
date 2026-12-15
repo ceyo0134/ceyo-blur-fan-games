@@ -31,6 +31,10 @@ namespace CeyoRush
         public bool offroad;
         public float airY, airVy;
         float flipAngle, flipRate;
+        float flipPitch, flipPitchRate;
+        public PowerRack rack;
+        public event System.Action<int, PowerType> OnItemGained;
+        public event System.Action<int, PowerType> OnItemUsed;
         public float spinTimer;
         float spinRate;
 
@@ -132,6 +136,8 @@ namespace CeyoRush
             shieldGo.transform.localPosition = new Vector3(0, 0.7f, 0);
             shieldGo.transform.localScale = new Vector3(m.width * 0.85f, 1.2f, m.length * 0.68f);
             shieldGo.SetActive(false);
+
+            if (player) rack = PowerRack.Attach(this);
 
             if (player)
             {
@@ -323,6 +329,7 @@ namespace CeyoRush
                 airVy -= 28f * dt;
                 airY += airVy * dt;
                 flipAngle += flipRate * dt;
+                flipPitch += flipPitchRate * dt;
                 if (airY <= 0)
                 {
                     airY = 0;
@@ -331,9 +338,16 @@ namespace CeyoRush
                         FX.Sparks(pos + Vector3.up * 0.2f, Vector3.up, 14);
                         Sfx.Play(Sfx.Crash, pos, 0.6f, 0.8f);
                     }
+                    if (rack != null) rack.Jolt(Mathf.Clamp01(-airVy / 14f) + 0.2f);
                     airVy = 0;
-                    flipAngle = 0; flipRate = 0;
+                    flipRate = 0; flipPitchRate = 0;
                 }
+            }
+            else
+            {
+                // yerde: takla acisini en yakin tam tura (ters donmeden) yumusakca tamamla
+                flipAngle = Mathf.MoveTowards(flipAngle, Mathf.Round(flipAngle / 360f) * 360f, 900f * dt);
+                flipPitch = Mathf.MoveTowards(flipPitch, Mathf.Round(flipPitch / 360f) * 360f, 900f * dt);
             }
         }
 
@@ -348,6 +362,7 @@ namespace CeyoRush
             if (weapon && ShieldActive)
             {
                 shieldHit = 1f;
+                if (rack != null) rack.Jolt(0.3f);
                 Vector3 local = transform.InverseTransformPoint(point) - new Vector3(0, 0.7f, 0);
                 shieldMat.SetVector("_HitDir", local.sqrMagnitude > 0.001f ? local.normalized : Vector3.forward);
                 FX.Energy(point, new Color(0.3f, 0.7f, 1f), 18, 8f);
@@ -363,6 +378,7 @@ namespace CeyoRush
             if (source != null && source != this) { lastHitBy = source; lastHitTime = Time.time; }
             if (weapon && source != null && source != this) { lastAttackedBy = source; lastAttackTime = Time.time; }
             Dent(point, Mathf.Clamp(amount / 30f, 0.15f, 1.2f));
+            if (rack != null) rack.Jolt(Mathf.Clamp01(amount / 30f) + 0.1f);
             if (isPlayer)
             {
                 Game.I.score.stats.damageTaken += dmg;
@@ -395,7 +411,9 @@ namespace CeyoRush
                 airVy = Mathf.Max(airVy, lift);
                 if (airY <= 0) airY = 0.01f;
                 flipRate = (Random.value < 0.5f ? -1 : 1) * Random.Range(260f, 420f) * Mathf.Clamp01(lift / 8f);
+                if (Random.value < 0.35f) flipPitchRate = (Random.value < 0.5f ? -1 : 1) * Random.Range(200f, 360f) * Mathf.Clamp01(lift / 8f);
             }
+            if (rack != null) rack.Jolt(Mathf.Clamp01(impulse.magnitude / 15f + spinTime * 0.4f + lift * 0.05f));
             if (source != null && source != this) { knockedBy = source; knockTime = Time.time; }
         }
 
@@ -410,6 +428,8 @@ namespace CeyoRush
             nitroTimer = 0; shieldTimer = 0;
             airVy = 11f; airY = 0.01f;
             flipRate = Random.Range(300f, 500f) * (Random.value < 0.5f ? -1 : 1);
+            flipPitchRate = Random.Range(-260f, 260f);
+            if (rack != null) rack.Jolt(1f);
             spinRate = Random.Range(-6f, 6f);
             FX.Explosion(WorldPos + Vector3.up * 0.6f, 1.6f);
             Sfx.Play(Sfx.Explosion, pos, 1f, 0.9f);
@@ -432,7 +452,7 @@ namespace CeyoRush
             pos = tr.P[i] + tr.R[i] * lat;
             yaw = Mathf.Atan2(tr.F[i].x, tr.F[i].z);
             vel = tr.F[i] * 18f;
-            yawRate = 0; spinTimer = 0; airY = 0; airVy = 0; flipAngle = 0; flipRate = 0;
+            yawRate = 0; spinTimer = 0; airY = 0; airVy = 0; flipAngle = 0; flipRate = 0; flipPitch = 0; flipPitchRate = 0;
             idx = i;
             wrecked = false;
             health = maxHealth;
@@ -573,6 +593,7 @@ namespace CeyoRush
             }
 
             if (headLight != null) headLight.enabled = !wrecked;
+            if (rack != null) rack.Tick(dt);
         }
 
         void SyncTransform()
@@ -580,7 +601,7 @@ namespace CeyoRush
             transform.position = new Vector3(pos.x, airY, pos.z);
             transform.rotation = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0);
             if (parts != null)
-                parts.body.localRotation = Quaternion.Euler(bodyPitch, 0, bodyRoll + flipAngle);
+                parts.body.localRotation = Quaternion.Euler(bodyPitch + flipPitch, 0, bodyRoll + flipAngle);
         }
 
         // ---------------------------------------------------------------- GUCLENDIRME
@@ -589,6 +610,7 @@ namespace CeyoRush
             if (items.Count >= 3) return false;
             items.Add(t);
             if (items.Count == 1) slot = 0;
+            if (OnItemGained != null) OnItemGained(items.Count - 1, t);
             return true;
         }
 
@@ -602,6 +624,7 @@ namespace CeyoRush
             if (items.Count == 0 || wrecked) return false;
             slot = Mathf.Clamp(slot, 0, items.Count - 1);
             var t = items[slot];
+            if (OnItemUsed != null) OnItemUsed(slot, t);
             items.RemoveAt(slot);
             if (slot >= items.Count) slot = Mathf.Max(0, items.Count - 1);
             Game.I.combat.Use(this, t, rear);
