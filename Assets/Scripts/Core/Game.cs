@@ -501,10 +501,10 @@ namespace CeyoRush
                 float r = 0, chroma = 0;
                 if (player != null && state != State.Menu && blurOn)
                 {
-                    r = Mathf.Clamp01((player.Speed - 18f) / 52f) * 0.055f;
-                    if (player.nitroTimer > 0) r += 0.035f;
-                    if (player.driftBoostTimer > 0) r += 0.012f;
-                    chroma = r * 0.18f;
+                    r = Mathf.Clamp01((player.Speed - 12f) / 46f) * 0.085f;
+                    if (player.nitroTimer > 0) r += 0.05f;
+                    if (player.driftBoostTimer > 0) r += 0.018f;
+                    chroma = r * 0.26f;
                 }
                 post.radial = Mathf.Lerp(post.radial, r, 1f - Mathf.Exp(-4f * dt));
                 post.chroma = chroma;

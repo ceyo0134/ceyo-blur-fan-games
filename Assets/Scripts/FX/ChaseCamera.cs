@@ -225,8 +225,8 @@ namespace CeyoRush
             smoothDir = Vector3.Slerp(smoothDir, dir, 1f - Mathf.Exp(-lag * dt)).normalized;
             Vector3 look = lookBack ? -smoothDir : smoothDir;
             float speed01 = Mathf.Clamp01(target.Speed / 70f);
-            float dist = Mathf.Lerp(6.6f, 7.6f, speed01) + kick * 1.5f;
-            float height = Mathf.Lerp(2.35f, 2.15f, speed01);
+            float dist = Mathf.Lerp(6.0f, 7.4f, speed01) + kick * 2.2f;
+            float height = Mathf.Lerp(2.15f, 1.85f, speed01);
             Vector3 targetPos = target.pos + Vector3.up * height - look * dist;
             transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref vel, 0.06f, Mathf.Infinity, dt);
             // kamerayi bariyer icinde tut
@@ -239,7 +239,7 @@ namespace CeyoRush
             transform.rotation = Quaternion.LookRotation(lookAt - transform.position) * Quaternion.Euler(shakeOff.y * 6f, shakeOff.x * 6f, shakeOff.x * 3f);
             transform.position += transform.right * shakeOff.x * 0.4f + transform.up * shakeOff.y * 0.4f;
 
-            float targetFov = 62f + speed01 * 16f + (target.nitroTimer > 0 ? 10f : 0f) + (target.driftBoostTimer > 0 ? 4f : 0f) + kick * 12f;
+            float targetFov = 60f + speed01 * 26f + (target.nitroTimer > 0 ? 14f : 0f) + (target.driftBoostTimer > 0 ? 6f : 0f) + kick * 16f;
             fov = Mathf.Lerp(fov, targetFov, 1f - Mathf.Exp(-3f * dt));
             cam.fieldOfView = fov;
 
@@ -254,8 +254,10 @@ namespace CeyoRush
             }
 
             // hiz cizgileri
-            float lines = Mathf.Clamp01((target.Speed - 40f) / 30f) + (target.nitroTimer > 0 ? 0.8f : 0f);
+            float lines = Mathf.Clamp01((target.Speed - 28f) / 26f) * 1.3f + (target.nitroTimer > 0 ? 1.0f : 0f);
             FX.SpeedLines(cam, target.vel, Mathf.Clamp01(lines));
+            // yuksek hizda hafif titreme: yola yakin, hizli his
+            if (target.Speed > 40f) transform.position += (transform.right * (Random.value - 0.5f) + transform.up * (Random.value - 0.5f)) * 0.012f * Mathf.Clamp01((target.Speed - 40f) / 40f);
         }
     }
 

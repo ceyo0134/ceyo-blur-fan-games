@@ -7,9 +7,9 @@ namespace CeyoRush
     public class Track
     {
         public const float Spacing = 2f;
-        public const float HalfWidth = 12f;      // asfalt yari genisligi
+        public const float HalfWidth = 17f;      // asfalt yari genisligi
         public const float CurbWidth = 1.6f;
-        public const float WallDist = 23f;       // bariyer merkezden uzaklik
+        public const float WallDist = 30f;       // bariyer merkezden uzaklik
         public const float OffroadDist = HalfWidth + CurbWidth;
 
         public Vector3[] P;   // merkez noktasi
@@ -226,6 +226,7 @@ namespace CeyoRush
             var grass = new MeshBuilder();
             var wall = new MeshBuilder();
             var wallTop = new MeshBuilder();
+            var neonA = new MeshBuilder(); var neonB = new MeshBuilder();   // neon seritler: sol camgobegi, sag eflatun
             float y = 0.02f;
             for (int i = 0; i < N; i++)
             {
@@ -256,6 +257,18 @@ namespace CeyoRush
                     float gv0 = Dist[i] / 8f, gv1 = (i + 1) * (Length / N) / 8f;
                     if (s > 0) grass.Quad(g0, g1, h1, h0, new Vector2(0, gv0), new Vector2(0, gv1), new Vector2(1, gv1), new Vector2(1, gv0));
                     else grass.Quad(h0, h1, g1, g0, new Vector2(1, gv0), new Vector2(1, gv1), new Vector2(0, gv1), new Vector2(0, gv0));
+                    // neon seritler: yol kenarinda yere yatik cizgi + bariyerin ic yuzunde parlayan serit
+                    {
+                        var nb = s < 0 ? neonA : neonB;
+                        float e0 = (HalfWidth - 0.75f) * s, e1 = (HalfWidth - 0.25f) * s;
+                        Vector3 n0 = P[i] + R[i] * e0, n1 = P[j] + R[j] * e0, m0 = P[i] + R[i] * e1, m1 = P[j] + R[j] * e1;
+                        n0.y = n1.y = m0.y = m1.y = 0.045f;
+                        if (s > 0) nb.Quad(n0, n1, m1, m0); else nb.Quad(m0, m1, n1, n0);
+                        float wx = (WallDist - 0.38f) * s;
+                        Vector3 w0 = P[i] + R[i] * wx, w1 = P[j] + R[j] * wx;
+                        Vector3 lo = Vector3.up * 0.42f, hi = Vector3.up * 0.78f;
+                        if (s < 0) nb.Quad(w0 + lo, w0 + hi, w1 + hi, w1 + lo); else nb.Quad(w1 + lo, w1 + hi, w0 + hi, w0 + lo);
+                    }
                     // bariyer (beton duvar)
                     float wi = (WallDist - 0.3f) * s, wo = (WallDist + 0.35f) * s;
                     float wh = 1.15f;
@@ -282,6 +295,15 @@ namespace CeyoRush
             side.Build("Kaldirim", Res.LitN(new Color(0.9f, 0.9f, 0.9f), 0.35f + wet * 0.4f, Res.Sidewalk, Res.SidewalkN), parent, false, true);
             grass.Build("Cim", Res.Lit(Color.white, 0.1f, 0f, Res.Grass), parent, false, true);
             wall.Build("Bariyer", Res.Lit(Color.white, 0.3f, 0f, Res.Barrier), parent, true, true);
+            {
+                var th = def != null ? def.theme : null;
+                bool nightT = th != null && th.night;
+                float k = nightT ? 3.2f : 1.3f;
+                Color ca = th != null && th.neon != null && th.neon.Length > 0 ? th.neon[0] : new Color(0.1f, 0.85f, 1f);
+                Color cb = th != null && th.neon != null && th.neon.Length > 1 ? th.neon[1] : new Color(1f, 0.2f, 0.75f);
+                neonA.Build("NeonSol", Res.Add(new Color(ca.r, ca.g, ca.b, 1f) * k), parent, false, false);
+                neonB.Build("NeonSag", Res.Add(new Color(cb.r, cb.g, cb.b, 1f) * k), parent, false, false);
+            }
             wallTop.Build("BariyerUst", Res.Lit(new Color(0.55f, 0.55f, 0.53f), 0.2f), parent, false, true);
 
             // baslangic / bitis cizgisi (damali)

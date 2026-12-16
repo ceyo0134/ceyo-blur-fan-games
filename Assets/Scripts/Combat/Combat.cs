@@ -451,13 +451,14 @@ namespace CeyoRush
 
         public void Explode(Vector3 pos, Car source, float scale)
         {
-            FX.Explosion(pos, scale);
+            FX.Explosion(pos, scale * 1.35f);
+            if (scale >= 0.9f) FX.Energy(pos + Vector3.up * 0.8f, new Color(1f, 0.55f, 0.15f), 50, 26f);
             Sfx.Play(Sfx.Explosion, pos, Mathf.Clamp01(0.6f + scale * 0.3f), Random.Range(0.9f, 1.15f));
             var pl = Game.I.player;
             if (pl != null)
             {
                 float d = Vector3.Distance(pl.pos, pos);
-                if (d < 50f) Game.I.cam.Shake((1f - d / 50f) * 0.8f * scale);
+                if (d < 60f) { Game.I.cam.Shake((1f - d / 60f) * 1.1f * scale); Game.I.cam.Kick((1f - d / 60f) * 0.6f * scale); }
             }
         }
 

@@ -81,11 +81,11 @@ Shader "Hidden/Ceyo/Post"
         if (_Tonemap > 0.5) col = ACESFilm(col * 1.55);
 
         float lum = dot(col, float3(0.299, 0.587, 0.114));
-        col = lerp(float3(lum, lum, lum), col, 1.12);
+        col = lerp(float3(lum, lum, lum), col, 1.32);
         float3 shadowT = float3(0.86, 0.98, 1.08);
         float3 hiT = float3(1.06, 1.0, 0.94);
         col *= lerp(shadowT, hiT, saturate(lum * 1.4));
-        col = (col - 0.5) * 1.08 + 0.5;
+        col = (col - 0.5) * 1.14 + 0.5;
         col *= _Tint.rgb;
 
         float v = 1.0 - _Vignette * dot(dv * float2(1.2, 1.0), dv * float2(1.2, 1.0)) * 2.2;

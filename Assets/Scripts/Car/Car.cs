@@ -248,7 +248,7 @@ namespace CeyoRush
             damperC = 2f * Mathf.Sqrt(springK * rb.mass * 0.25f) * 0.38f;
             preload = rb.mass * 9.81f * 0.25f;
             // arac ozellikleri -> Ceyo City birimleri (her aracin hissi farkli)
-            gripK = Mathf.Lerp(1.5f, 1.9f, Mathf.InverseLerp(6.2f, 9.2f, model.grip));
+            gripK = Mathf.Lerp(1.8f, 2.25f, Mathf.InverseLerp(6.2f, 9.2f, model.grip));
             steerDeg = Mathf.Lerp(30f, 38f, Mathf.InverseLerp(1.85f, 2.4f, model.steer));
         }
 
@@ -422,7 +422,7 @@ namespace CeyoRush
 
             // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
             // pist icin: yuksek hizda da viraj alinabilsin (sehir oyununa gore daha az azalir)
-            float maxSteer = Mathf.Max(5.5f, steerDeg / (1f + (speedAbs / 27f) * (speedAbs / 27f)));
+            float maxSteer = Mathf.Max(5.5f, steerDeg / (1f + (speedAbs / 33f) * (speedAbs / 33f)));
             if (!isPlayer) maxSteer = Mathf.Lerp(steerDeg, steerDeg * 0.3f, Mathf.Clamp01(speedAbs / 50f));
             float want = alive ? Mathf.Clamp(steer, -1f, 1f) : 0f;
             if (isPlayer)
