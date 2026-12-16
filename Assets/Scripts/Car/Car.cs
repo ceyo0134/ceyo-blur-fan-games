@@ -281,7 +281,7 @@ namespace CeyoRush
             Physics.IgnoreLayerCollision(GhostLayer, CarLayer, true);
             Physics.IgnoreLayerCollision(GhostLayer, GhostLayer, true);
             worldMask = 1; // Default katmani: zemin + bariyerler
-            Time.fixedDeltaTime = 1f / 60f;
+            if (Game.I == null || Game.I.adminSpeed == 0) Time.fixedDeltaTime = 1f / 60f;
         }
 
         public void PlaceAt(Vector3 p, float yawRad)

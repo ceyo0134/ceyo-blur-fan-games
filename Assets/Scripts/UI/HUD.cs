@@ -143,13 +143,14 @@ namespace CeyoRush
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            if (g != null) AdminHotkeys();
             foreach (var m in feed) m.t += dt;
             feed.RemoveAll(m => m.t > m.dur);
             foreach (var m in warns) m.t += dt;
             warns.RemoveAll(m => m.t > m.dur);
             errT += dt;
             bigT += dt;
-            MenuKeys();
+            if (!adminAsk && !adminOpen) MenuKeys();
             if (g.state != Game.State.Menu && g.state != Game.State.Results && !g.paused) UpdateHudMotion(dt); itemUsedT += dt; itemGainT += dt; comboLostT += dt;
             damageFlash = Mathf.MoveTowards(damageFlash, 0, dt * 2.5f);
             displayedPoints = (int)Mathf.MoveTowards(displayedPoints, g.score.points, Mathf.Max(20, Mathf.Abs(g.score.points - displayedPoints) * 6f) * dt);
@@ -300,12 +301,14 @@ namespace CeyoRush
                 case Game.State.Countdown:
                 case Game.State.Race:
                 case Game.State.Finished:
-                    DrawRaceHUD();
-                    if (g.input.touchActive && g.state != Game.State.Finished) DrawTouch();
+                    if (!hudHidden) DrawRaceHUD();
+                    if (!hudHidden && g.input.touchActive && g.state != Game.State.Finished) DrawTouch();
                     if (g.paused) DrawPauseNew();
                     break;
                 case Game.State.Results: DrawResultsNew(); break;
             }
+            if (adminAsk) DrawAdminPassword();
+            else if (adminOpen && !g.paused) DrawAdminPanel();
             DrawError();
         }
 

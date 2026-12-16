@@ -187,6 +187,7 @@ namespace CeyoRush
             float by = y + (rh + gap) * 5 + 10 * s;
             if (Button(new Rect(x, by, w, 76 * s), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
             if (Button(new Rect(x, by + 92 * s, w * 0.4f, 76 * s), "GERİ")) menuScreen = Screen2.Main;
+            if (Button(new Rect(x + w * 0.44f, by + 92 * s, w * 0.56f, 76 * s), "YÖNETİCİ")) OpenAdmin();
             Footer("SATIRA DOKUN: DEĞİŞTİR        ESC  GERİ");
         }
 
@@ -236,7 +237,8 @@ namespace CeyoRush
             float x = 60 * s, y = 300 * s, w = 600 * s, bh = 76 * s, gap = 14 * s;
             if (Button(new Rect(x, y, w, bh), "DEVAM ET", true)) g.SetPaused(false);
             if (Button(new Rect(x, y + (bh + gap), w, bh), "YENİDEN BAŞLAT")) g.StartRace(g.cfg);
-            if (Button(new Rect(x, y + (bh + gap) * 2, w, bh), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
+            if (Button(new Rect(x, y + (bh + gap) * 2, w * 0.58f, bh), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
+            if (Button(new Rect(x + w * 0.62f, y + (bh + gap) * 2, w * 0.38f, bh), "YÖNETİCİ")) { g.SetPaused(false); OpenAdmin(); }
             if (Button(new Rect(x, y + (bh + gap) * 3, w, bh), "ANA MENÜ")) { g.ToMenu(); menuScreen = Screen2.Main; RefreshPreview(); }
             int d = OptionRow(new Rect(x, y + (bh + gap) * 4 + 10 * s, w, bh), "SES", Mathf.RoundToInt(Sfx.master * 100) + "%", Accent2);
             if (d != 0) { Sfx.master = Mathf.Clamp01(Mathf.Round((Sfx.master + d * 0.1f) * 10f) / 10f); PlayerPrefs.SetFloat("vol", Sfx.master); }

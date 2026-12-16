@@ -18,6 +18,22 @@ namespace CeyoRush
         public readonly FanRun fanRun = new FanRun();
         public readonly FanDemands demands = new FanDemands();
         public Music music;
+        // yonetici paneli
+        public bool autopilot, aiFrozen;
+        public int adminSpeed;
+        public void SetAutopilot(bool on)
+        {
+            autopilot = on;
+            if (player == null) return;
+            player.ai = on ? new AIDriver(player, Personality.Dengeli, 0.97f) : null;
+            if (!on) { player.throttle = 0; player.steer = 0; player.handbrake = false; }
+        }
+        public void ApplyTimeScale()
+        {
+            float sc = new[] { 1f, 0.5f, 0.25f, 0.1f }[Mathf.Clamp(adminSpeed, 0, 3)];
+            Time.timeScale = paused ? 0f : sc;
+            Time.fixedDeltaTime = (1f / 60f) * sc;   // yavas cekimde de akici fizik
+        }
         public readonly Score score = new Score();
         public HUD hud;
         public ChaseCamera cam;
@@ -373,6 +389,8 @@ namespace CeyoRush
             }
             UpdateStandings();
             score.lastPlace = player.place;
+            if (autopilot) player.ai = new AIDriver(player, Personality.Dengeli, 0.97f);
+            ApplyTimeScale();
             state = State.Countdown;
             countdown = 4.2f;
             lastBeep = 5;
@@ -399,7 +417,7 @@ namespace CeyoRush
         public void SetPaused(bool p)
         {
             paused = p;
-            Time.timeScale = p ? 0f : 1f;
+            ApplyTimeScale();
             AudioListener.pause = p;
         }
 
@@ -422,11 +440,14 @@ namespace CeyoRush
             // oyuncu girdisi
             if (player != null && !player.finished)
             {
-                player.throttle = input.throttle;
-                player.steer = input.steer;
-                player.handbrake = input.handbrake;
+                if (!autopilot && !hud.adminOpen)
+                {
+                    player.throttle = input.throttle;
+                    player.steer = input.steer;
+                    player.handbrake = input.handbrake;
+                }
                 cam.lookBack = input.lookBack;
-                if (raceActive)
+                if (raceActive && !autopilot && !hud.adminOpen)
                 {
                     if (input.cycle) { player.CycleSlot(); Sfx.Play2D(Sfx.Click, 0.6f, 1.2f); }
                     if (input.selectSlot >= 0 && player.SelectSlot(input.selectSlot)) Sfx.Play2D(Sfx.Click, 0.6f, 1.35f);
@@ -435,7 +456,12 @@ namespace CeyoRush
                 }
             }
 
-            foreach (var c in cars) if (c.ai != null) c.ai.Drive(dt, raceActive);
+            foreach (var c in cars)
+            {
+                if (c.ai == null) continue;
+                if (aiFrozen && c != player) { c.throttle = -1f; c.steer = 0; c.handbrake = false; continue; }
+                c.ai.Drive(dt, raceActive);
+            }
 
             foreach (var c in cars) c.Tick(dt, raceActive);
 

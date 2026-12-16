@@ -14,6 +14,11 @@ namespace CeyoRush
         public float orbitYaw = 35f, orbitPitch = 12f, orbitDist = 8.2f;
         public bool lookBack;
         public enum Mode { Chase, Orbit, Flyby }
+        // yonetici paneli kamera cekimleri
+        public enum Cine { Normal, Auto, Drone, Trackside, Bumper, Side, Spin, Hood }
+        public Cine cine = Cine.Normal;
+        float shotT; int autoShot; Vector3 sidePoint; bool sideSet; Vector3 cineFwd = Vector3.forward;
+        public void ResetCine() { shotT = 0; sideSet = false; }
         public Mode mode = Mode.Flyby;
         float shake, kick;
         Vector3 smoothDir = Vector3.forward;
@@ -46,6 +51,83 @@ namespace CeyoRush
         }
 
         // yuksek grafikte HDR: neon/far/patlama gercek parlaklikta, bloom ve ACES ton eslemesi ile
+        void CineTick(float dt, Track tr)
+        {
+            var t = target;
+            Cine shot = cine;
+            shotT += dt;
+            if (cine == Cine.Auto)
+            {
+                Cine[] seq = { Cine.Trackside, Cine.Drone, Cine.Side, Cine.Bumper, Cine.Spin, Cine.Trackside, Cine.Hood };
+                float len = seq[autoShot % seq.Length] == Cine.Trackside ? 6f : 4.5f;
+                if (shotT > len) { shotT = 0; autoShot++; sideSet = false; }
+                shot = seq[autoShot % seq.Length];
+            }
+            if (t.Speed > 2f) cineFwd = Vector3.Slerp(cineFwd, t.vel.normalized, 1f - Mathf.Exp(-2.5f * dt));
+            Vector3 fw = cineFwd; fw.y = 0; if (fw.sqrMagnitude < 0.01f) fw = t.Forward; fw.Normalize();
+            Vector3 rt = Vector3.Cross(Vector3.up, fw);
+            Vector3 car = t.WorldPos + Vector3.up * 0.8f;
+            bool snap = shotT < dt * 1.5f;
+            float follow = snap ? 1f : 1f - Mathf.Exp(-5f * dt);
+            float fovT = 55f;
+            switch (shot)
+            {
+                case Cine.Drone:
+                {
+                    Vector3 p = car - fw * 16f + Vector3.up * 10f + rt * Mathf.Sin(Time.time * 0.3f) * 4f;
+                    transform.position = Vector3.Lerp(transform.position, p, follow);
+                    transform.rotation = Quaternion.LookRotation(car - transform.position);
+                    fovT = 50f; break;
+                }
+                case Cine.Trackside:
+                {
+                    if (!sideSet || Vector3.Dot(sidePoint - t.pos, fw) < -30f)
+                    {
+                        int ahead = Mathf.RoundToInt(Mathf.Max(40f, t.Speed * 3f) / Track.Spacing);
+                        int i = tr.Wrap(t.idx + ahead);
+                        float side = (autoShot % 2 == 0) ? 1f : -1f;
+                        sidePoint = tr.P[i] + tr.R[i] * side * (Track.HalfWidth + 3.5f) + Vector3.up * 1.1f;
+                        sideSet = true; transform.position = sidePoint;
+                    }
+                    transform.position = sidePoint;
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(car - transform.position), snap ? 1f : 1f - Mathf.Exp(-10f * dt));
+                    float dist = Vector3.Distance(transform.position, car);
+                    fovT = Mathf.Clamp(2f * Mathf.Atan(5.5f / Mathf.Max(dist, 1f)) * Mathf.Rad2Deg, 9f, 60f);
+                    cam.fieldOfView = fovT; return;
+                }
+                case Cine.Bumper:
+                {
+                    var ct = t.transform;
+                    transform.position = ct.position + ct.forward * 2.6f + ct.up * 0.55f;
+                    transform.rotation = Quaternion.LookRotation(ct.forward, ct.up);
+                    fovT = 78f; break;
+                }
+                case Cine.Hood:
+                {
+                    var ct = t.transform;
+                    transform.position = ct.position + ct.forward * 0.4f + ct.up * 1.45f;
+                    transform.rotation = Quaternion.LookRotation(ct.forward + ct.up * -0.05f, ct.up);
+                    fovT = 72f; break;
+                }
+                case Cine.Side:
+                {
+                    Vector3 p = car + rt * 6.5f + fw * 1.5f + Vector3.up * 0.6f;
+                    transform.position = Vector3.Lerp(transform.position, p, snap ? 1f : 1f - Mathf.Exp(-9f * dt));
+                    transform.rotation = Quaternion.LookRotation(car - transform.position);
+                    fovT = 48f; break;
+                }
+                default: // Spin
+                {
+                    float a = Time.time * 0.45f;
+                    Vector3 p = car + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * 8.5f + Vector3.up * 1.6f;
+                    transform.position = Vector3.Lerp(transform.position, p, follow);
+                    transform.rotation = Quaternion.LookRotation(car - transform.position);
+                    fovT = 52f; break;
+                }
+            }
+            cam.fieldOfView = snap ? fovT : Mathf.Lerp(cam.fieldOfView, fovT, 1f - Mathf.Exp(-4f * dt));
+        }
+
         public void CamFar(float f) { if (cam != null) cam.farClipPlane = f; }
 
         public void SetHDR(bool on)
@@ -128,6 +210,8 @@ namespace CeyoRush
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 55f, dt * 2f);
                 return;
             }
+
+            if (cine != Cine.Normal && mode == Mode.Chase) { CineTick(dt, tr); return; }
 
             // takip
             Vector3 dir = target.Forward;
