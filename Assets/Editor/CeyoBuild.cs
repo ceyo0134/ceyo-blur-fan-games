@@ -86,6 +86,22 @@ public static class CeyoBuild
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         EditorUserBuildSettings.buildAppBundle = false;
 
+        // Sabit imza: her derleme ayni anahtarla imzalanir, telefona kaldirmadan guncelleme olarak kurulur.
+        string ks = Path.GetFullPath("Keystore/ceyo.keystore");
+        if (File.Exists(ks))
+        {
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = ks;
+            PlayerSettings.Android.keystorePass = "ceyorush2026";
+            PlayerSettings.Android.keyaliasName = "ceyo";
+            PlayerSettings.Android.keyaliasPass = "ceyorush2026";
+        }
+        else Debug.LogWarning("Keystore/ceyo.keystore yok: hata ayiklama imzasi kullanilacak");
+        // Surum kodu her derlemede artar (2026'dan beri gecen dakika): guncelleme olarak kurulabilsin
+        int dk = (int)((System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalMinutes);
+        PlayerSettings.Android.bundleVersionCode = Mathf.Max(1, dk);
+        PlayerSettings.bundleVersion = "1." + (dk / 1440);
+
         string yol = Arg("-customBuildPath", "build/Android/CeyoStudio.apk");
         if (!yol.EndsWith(".apk")) yol = Path.Combine(yol, "CeyoStudio.apk");
         Directory.CreateDirectory(Path.GetDirectoryName(yol));

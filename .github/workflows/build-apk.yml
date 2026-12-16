@@ -38,6 +38,7 @@ jobs:
       - name: Hazir lisans var mi?
         run: |
           if [ -n "${{ secrets.UNITY_LICENSE }}" ]; then echo "HAVE_ULF=1" >> "$GITHUB_ENV"; fi
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then echo "HAVE_KS=1" >> "$GITHUB_ENV"; fi
 
       - name: Unity Hub kur
         if: env.HAVE_ULF != '1'
@@ -76,6 +77,30 @@ jobs:
           path: Library
           key: Library6-Android-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library6-Android-
+
+      # Sabit APK imzasi: ANDROID_KEYSTORE_BASE64 secret'i varsa o kullanilir.
+      # Yoksa ilk derlemede bir anahtar uretilip Actions onbellegine konur ve sonraki derlemeler onu kullanir.
+      - name: Imza anahtari onbellegi
+        if: ${{ env.HAVE_KS != '1' }}
+        uses: actions/cache@v4
+        with:
+          path: Keystore/ceyo.keystore
+          key: ceyo-keystore-v1
+      - name: Imza anahtarini hazirla
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p Keystore
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > Keystore/ceyo.keystore
+            echo "Secret'taki anahtar kullaniliyor"
+          elif [ ! -f Keystore/ceyo.keystore ]; then
+            keytool -genkeypair -keystore Keystore/ceyo.keystore -storetype JKS -alias ceyo -keyalg RSA -keysize 2048 \
+              -validity 20000 -storepass ceyorush2026 -keypass ceyorush2026 -dname "CN=Ceyo Rush, O=ceyo0134"
+            echo "Yeni anahtar uretildi (onbellege kaydedilecek)"
+          else
+            echo "Onbellekteki anahtar kullaniliyor"
+          fi
 
       - name: Unity ile APK derle
         uses: game-ci/unity-builder@v4
