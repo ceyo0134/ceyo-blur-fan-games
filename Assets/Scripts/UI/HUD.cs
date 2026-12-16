@@ -1120,7 +1120,7 @@ namespace CeyoRush
             Text(W - 560 * s, 40 * s, 500 * s, 90 * s, p.place + ". / " + Game.CarCount, 72, Color.white, TextAnchor.MiddleRight);
 
             // siralama tablosu
-            float tx = 60 * s, ty = 180 * s, rowH = Mathf.Min(38 * s, (H - (g.careerResult != null ? 480 : 330) * s) / 20f);
+            float tx = 60 * s, ty = 180 * s, rowH = Mathf.Min(38 * s, (H - (g.careerResult != null ? 480 : 330) * s) / Game.CarCount);
             float tw = W * 0.52f;
             Text(tx, ty - 6 * s, 80 * s, 30 * s, "SIRA", 18, Accent);
             Text(tx + 80 * s, ty - 6 * s, 300 * s, 30 * s, "SÜRÜCÜ", 18, Accent);

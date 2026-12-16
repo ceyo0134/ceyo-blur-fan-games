@@ -30,7 +30,7 @@ namespace CeyoRush
         public Career.Result careerResult;
         int loadedTrack = -1; bool loadedReverse;
         ParticleSystem rain;
-        public const int CarCount = 20;
+        public const int CarCount = 6;   // sen + 5 rakip
         public float raceTime;
         public float countdown;
         public float resultsTimer;
@@ -298,7 +298,7 @@ namespace CeyoRush
             PlayerPrefs.SetInt("model", selectedModel);
             PlayerPrefs.SetInt("color", selectedColor);
 
-            int playerGrid = cfg.boss != null ? 9 : 13;
+            int playerGrid = cfg.boss != null ? 3 : 4;
             // rakip araclari oyuncunun aracina yakin siniftan sec (cok hizli NPC olmasin)
             var pm = CarModel.All[Mathf.Clamp(selectedModel, 0, CarModel.All.Length - 1)];
             var pool = new List<CarModel>();

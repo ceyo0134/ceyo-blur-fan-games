@@ -104,11 +104,11 @@ namespace CeyoRush
         // Liderin sartlari: lider yarisini acmak icin isiklara ek olarak tamamlanmasi gereken gorevler.
         // tur: 0 saldiri isabeti, 1 taraftar, 2 farkli arac, 3 drift (sn), 4 imha
         public const int DemandCount = 4;
-        static readonly int[] DHits = { 8, 14, 20, 28, 36, 45 };
-        static readonly int[] DFans = { 2500, 4500, 7000, 10000, 14000, 18000 };
+        static readonly int[] DHits = { 6, 10, 14, 20, 26, 32 };
+        static readonly int[] DFans = { 1800, 3200, 5000, 7000, 9800, 12600 };
         static readonly int[] DCars = { 2, 3, 3, 4, 4, 5 };
         static readonly int[] DDrift = { 20, 0, 45, 0, 80, 0 };
-        static readonly int[] DTake = { 0, 3, 0, 6, 0, 10 };
+        static readonly int[] DTake = { 0, 2, 0, 4, 0, 7 };
 
         public static int DemandKind(int t, int k) { return k < 3 ? k : (t % 2 == 0 ? 3 : 4); }
         public static int DemandTarget(int t, int k)
@@ -221,7 +221,7 @@ namespace CeyoRush
         public static RaceConfig MakeConfig(int t, int e)
         {
             var tier = Tiers[t]; var ev = tier.events[e];
-            return new RaceConfig { track = ev.track, reverse = ev.reverse, laps = ev.laps, aiSkill = tier.aiSkill, fanTarget = ev.fanTarget,
+            return new RaceConfig { track = ev.track, reverse = ev.reverse, laps = ev.laps, aiSkill = tier.aiSkill, fanTarget = Mathf.RoundToInt(ev.fanTarget * 0.7f / 50f) * 50,
                 tier = t, ev = e, boss = e == 4 ? tier.boss : null };
         }
 

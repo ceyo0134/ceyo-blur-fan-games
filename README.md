@@ -6,7 +6,7 @@ APK'yi GitHub Actions derler.
 
 ## Oyun
 
-- **20 araç**: sen + 19 yapay zekâ rakip, **3 tur**, start ışıklı geri sayım, gerçek zamanlı sıralama.
+- **6 araç**: sen + 5 yapay zekâ rakip, **3 tur**, start ışıklı geri sayım, gerçek zamanlı sıralama.
 - **Sürüş**: gaz, fren, geri vites, el freni, drift (drift bitince kısa hız artışı), araç-araç çarpışma,
   bariyer çarpması, pist dışına çıkma (çim alanda yavaşlama), hasar ve görsel ezilme.
 - **6 araç modeli**: hız, hızlanma, yol tutuş ve dayanıklılığı farklı. 6 renk seçeneği.
@@ -33,7 +33,7 @@ APK'yi GitHub Actions derler.
 - **Görsel**: radyal hareket bulanıklığı (motion blur), bloom, renk derecelendirme, gölgeler, yansıma,
   sis, bulutlu akşam gökyüzü, farlar, fren lambaları ve stop ışığı izleri, kamera sarsıntısı.
 - **Ses**: hıza ve vitese göre değişen motor sesi, drift, rüzgâr, patlama, çarpışma, elektrik, füze, lazer.
-- **Sonuç ekranı**: 20 aracın sıralaması ve süreleri, puan, taraftar ve ayrıntılı performans istatistikleri.
+- **Sonuç ekranı**: araçların sıralaması ve süreleri, puan, taraftar ve ayrıntılı performans istatistikleri.
 
 ## Kariyer ve pistler
 
