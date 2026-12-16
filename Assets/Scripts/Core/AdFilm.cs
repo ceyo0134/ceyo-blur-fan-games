@@ -87,12 +87,15 @@ namespace CeyoRush
             Time.captureDeltaTime = 1f / Fps;
             Start();
             int frame = 0;
+            Texture2D tex = null;
             while (active)
             {
                 yield return new WaitForEndOfFrame();
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                if (tex == null || tex.width != Screen.width || tex.height != Screen.height)
+                    tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0, false);
+                tex.Apply(false);
                 File.WriteAllBytes(Path.Combine(dir, frame.ToString("00000") + ".jpg"), tex.EncodeToJPG(94));
-                Object.Destroy(tex);
                 frame++;
                 if (frame % 150 == 0) Debug.Log("[ADFILM] kare " + frame + " / " + (int)(Length * Fps));
             }
