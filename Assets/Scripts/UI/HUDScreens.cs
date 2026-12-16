@@ -123,7 +123,7 @@ namespace CeyoRush
             quickTrack = Mathf.Clamp(quickTrack, 0, n - 1);
             var td = TrackDef.All[quickTrack];
             Color tc = TrackColor(quickTrack);
-            ScreenTitle("HIZLI YARIŞ", "Pisti, yönü ve tur sayısını seç", tc);
+            ScreenTitle("HIZLI YARIŞ", "Pisti, yönü, tur sayısını ve zamanı seç", tc);
 
             float x = 60 * s, y = 300 * s, w = 680 * s, rh = 84 * s, gap = 16 * s;
             int d = OptionRow(new Rect(x, y, w, rh), "PİST", td.name, tc);
@@ -132,7 +132,8 @@ namespace CeyoRush
             if (d != 0) { quickReverse = !quickReverse; g.LoadTrack(quickTrack, quickReverse); }
             d = OptionRow(new Rect(x, y + (rh + gap) * 2, w, rh), "TUR", quickLaps.ToString(), tc);
             if (d != 0) quickLaps = Mathf.Clamp(quickLaps + d, 1, 9);
-            d = OptionRow(new Rect(x, y + (rh + gap) * 3, w, rh), "RAKİP", (Game.CarCount - 1).ToString(), tc);
+            d = OptionRow(new Rect(x, y + (rh + gap) * 3, w, rh), "ZAMAN", Theme.TimeNames[g.timeMode], tc);
+            if (d != 0) { g.timeMode = (g.timeMode + d + 3) % 3; g.LoadTrack(quickTrack, quickReverse); }
 
             float by = y + (rh + gap) * 4 + 20 * s;
             if (Button(new Rect(x, by, w * 0.4f, 76 * s), "GERİ")) menuScreen = Screen2.Main;

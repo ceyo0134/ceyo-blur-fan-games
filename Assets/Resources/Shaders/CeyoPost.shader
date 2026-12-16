@@ -20,6 +20,14 @@ Shader "Hidden/Ceyo/Post"
     float4 _Tint;
     float _Flash;
     float4 _FlashColor;
+    float _Tonemap;
+
+    // ACES film egrisi (Narkowicz): HDR -> ekran, parlak yerler yanmadan yumusak doyar
+    float3 ACESFilm(float3 x)
+    {
+        x *= 0.62;
+        return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
+    }
 
     fixed4 fragBright (v2f_img i) : SV_Target
     {
@@ -70,6 +78,7 @@ Shader "Hidden/Ceyo/Post"
         if (_MainTex_TexelSize.y < 0) buv.y = 1.0 - buv.y;
         #endif
         col += tex2D(_BloomTex, buv).rgb * _BloomInt;
+        if (_Tonemap > 0.5) col = ACESFilm(col * 1.55);
 
         float lum = dot(col, float3(0.299, 0.587, 0.114));
         col = lerp(float3(lum, lum, lum), col, 1.12);

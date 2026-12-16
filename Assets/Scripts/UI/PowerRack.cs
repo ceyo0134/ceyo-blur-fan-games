@@ -47,8 +47,9 @@ namespace CeyoRush
         }
 
         // aracin gercek modelinden (govde altindaki tum mesh'ler) arka tamponun yerini hesapla
-        static Vector3 RearMount(Car c)
+        static Vector3 RearMount(Car c, out float fit)
         {
+            fit = Mathf.Clamp(c.parts.width * 0.92f / (Spacing * 2f + 0.8f), 0.55f, 1f);
             Transform body = c.parts.body;
             bool any = false;
             Vector3 mn = Vector3.zero, mx = Vector3.zero;
@@ -72,9 +73,10 @@ namespace CeyoRush
             if (!any || mx.z - mn.z < 1f)
                 return new Vector3(0, Mathf.Clamp(c.parts.height * 0.6f, 0.8f, 1.45f), -(c.parts.length * 0.5f + 0.45f));
             float hgt = mx.y - mn.y;
-            // tamponun 0.5 m arkasi, govde yuksekliginin ~%62'si (bagaj/spoyler hizasi), yatayda aracin ortasi
-            float y = Mathf.Clamp(mn.y + hgt * 0.62f, mn.y + 0.55f, mn.y + 1.6f);
-            return new Vector3((mn.x + mx.x) * 0.5f, y, mn.z - 0.5f);
+            fit = Mathf.Clamp((mx.x - mn.x) * 0.92f / (Spacing * 2f + 0.8f), 0.55f, 1f);
+            // arka tamponun tam arkasi: montaj kollari tampona degecek kadar yakin, bagaj kapagi hizasinda
+            float y = Mathf.Clamp(mn.y + hgt * 0.55f, mn.y + 0.5f, mn.y + 1.4f);
+            return new Vector3((mn.x + mx.x) * 0.5f, y + 0.3f * fit, mn.z - 0.42f * fit);
         }
 
         static void BuildMeshes()
@@ -122,7 +124,9 @@ namespace CeyoRush
             BuildMeshes();
             // arka tamponun hemen arkasi ve biraz ustu; kameraya (arkaya-yukari) bakacak sekilde egik
             // her aracin kendi olcusune gore: tamponun arkasi, govde yuksekliginin ~%60'i
-            basePos = RearMount(c);
+            float fit;
+            basePos = RearMount(c, out fit);
+            transform.localScale = Vector3.one * fit;   // raf aracin genisligine sigar
             baseRot = Quaternion.Euler(22f, 0, 0);
             transform.localPosition = basePos;
             transform.localRotation = baseRot;

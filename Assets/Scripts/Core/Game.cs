@@ -29,7 +29,8 @@ namespace CeyoRush
         public RaceConfig cfg = new RaceConfig();
         public Car bossCar;
         public Career.Result careerResult;
-        int loadedTrack = -1; bool loadedReverse;
+        int loadedTrack = -1; bool loadedReverse; int loadedTime = -1;
+        public int timeMode;   // 0 piste gore, 1 gunduz, 2 gece
         ParticleSystem rain;
         public const int CarCount = 6;   // sen + 5 rakip
         public float raceTime;
@@ -79,7 +80,8 @@ namespace CeyoRush
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             if (Application.isMobilePlatform && Screen.height > 1080)
                 Screen.SetResolution(Mathf.RoundToInt(Screen.width * 1080f / Screen.height), 1080, true);
-            highQuality = PlayerPrefs.GetInt("hq", Application.isMobilePlatform ? 0 : 1) == 1;
+            highQuality = PlayerPrefs.GetInt("hq2", 1) == 1;   // varsayilan: yuksek grafik (telefonda da)
+            timeMode = Mathf.Clamp(PlayerPrefs.GetInt("tod", 0), 0, 2);
             blurOn = PlayerPrefs.GetInt("blur", 1) == 1;
             selectedModel = Mathf.Clamp(PlayerPrefs.GetInt("model", 0), 0, CarModel.All.Length - 1);
             selectedColor = PlayerPrefs.GetInt("color", 0);
@@ -109,7 +111,7 @@ namespace CeyoRush
         // Pisti (ve cevresini) yeniden kurar. Ayni pist zaten yukluyse bir sey yapmaz.
         public void LoadTrack(int id, bool reverse)
         {
-            if (id == loadedTrack && reverse == loadedReverse && track != null) return;
+            if (id == loadedTrack && reverse == loadedReverse && timeMode == loadedTime && track != null) return;
             foreach (var c in cars) if (c != null) Destroy(c.gameObject);
             cars.Clear(); standings.Clear(); player = null; bossCar = null;
             for (int i = world.childCount - 1; i >= 0; i--)
@@ -119,13 +121,14 @@ namespace CeyoRush
                 Destroy(ch);
             }
             FX.ClearAll();
-            track = new Track(TrackDef.All[id], reverse);
+            track = new Track(TrackDef.All[id].WithTheme(TrackDef.All[id].theme.ForTime(timeMode)), reverse);
             track.BuildMeshes(world);
             track.BuildColliders(world);
             city = new CityBuilder(track, world);
             city.Build();
             combat = new Combat(track, world);
-            loadedTrack = id; loadedReverse = reverse;
+            loadedTrack = id; loadedReverse = reverse; loadedTime = timeMode;
+            PlayerPrefs.SetInt("tod", timeMode);
             PlayerPrefs.SetInt("track", id);
             if (probe != null)
             {
@@ -260,17 +263,19 @@ namespace CeyoRush
         {
             QualitySettings.vSyncCount = 0;
             QualitySettings.shadows = highQuality ? ShadowQuality.All : ShadowQuality.HardOnly;
-            QualitySettings.shadowDistance = highQuality ? 110f : 55f;
+            QualitySettings.shadowDistance = highQuality ? 140f : 60f;
             QualitySettings.shadowCascades = highQuality ? 2 : 1;
-            QualitySettings.shadowResolution = highQuality ? ShadowResolution.High : ShadowResolution.Medium;
-            QualitySettings.pixelLightCount = highQuality ? 4 : 2;
-            QualitySettings.antiAliasing = highQuality ? 2 : 0;
-            QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
+            QualitySettings.shadowResolution = highQuality ? ShadowResolution.VeryHigh : ShadowResolution.Medium;
+            QualitySettings.pixelLightCount = highQuality ? 6 : 2;
+            QualitySettings.antiAliasing = highQuality ? 4 : 2;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            QualitySettings.lodBias = highQuality ? 2f : 1f;
+            if (cam != null) cam.SetHDR(highQuality);
             QualitySettings.realtimeReflectionProbes = true;
             FX.quality = highQuality ? 1f : 0.5f;
             if (post != null) { post.bloom = highQuality; post.enabledFX = true; }
             if (cam != null) cam.SetMirrorQuality(highQuality);
-            PlayerPrefs.SetInt("hq", highQuality ? 1 : 0);
+            PlayerPrefs.SetInt("hq2", highQuality ? 1 : 0);
             PlayerPrefs.SetInt("blur", blurOn ? 1 : 0);
         }
 

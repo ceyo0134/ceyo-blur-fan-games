@@ -23,6 +23,45 @@ namespace CeyoRush
         public Color groundTint = Color.white;
         public float bloom = 1f;
         public Color grade = Color.white;    // renk tonu (post)
+
+        public Theme Clone() { return (Theme)MemberwiseClone(); }
+
+        // Zaman secimi: 0 = pistin kendi zamani, 1 = gunduz, 2 = gece
+        public static readonly string[] TimeNames = { "PİSTE GÖRE", "GÜNDÜZ", "GECE" };
+        public Theme ForTime(int mode)
+        {
+            if (mode == 1 && night) return AsDay();
+            if (mode == 2 && !night) return AsNight();
+            return this;
+        }
+
+        // ogleden sonra gunesi: mavi gok, beyaz bulutlar, net golgeler
+        public Theme AsDay()
+        {
+            var t = Clone();
+            t.skyTop = new Color(0.16f, 0.38f, 0.78f); t.skyHorizon = new Color(0.72f, 0.82f, 0.92f); t.skyBottom = new Color(0.32f, 0.36f, 0.4f);
+            t.cloud = new Color(0.78f, 0.8f, 0.85f); t.cloudLit = new Color(1f, 0.98f, 0.94f); t.sunDir = new Vector3(0.45f, 0.55f, 0.7f);
+            t.ambSky = new Color(0.58f, 0.66f, 0.8f); t.ambEq = new Color(0.52f, 0.52f, 0.5f); t.ambGround = new Color(0.2f, 0.19f, 0.17f);
+            t.fog = new Color(0.68f, 0.76f, 0.86f); t.fogDensity = Mathf.Min(fogDensity, 0.0018f);
+            t.sunColor = new Color(1f, 0.95f, 0.86f); t.sunIntensity = 1.35f; t.sunEuler = new Vector3(48, sunEuler.y, 0);
+            t.night = false; t.rain = false; t.wet = wet * 0.35f; t.windowGlow = 0.35f; t.neonDensity = neonDensity * 0.45f;
+            t.bloom = 0.9f; t.grade = new Color(1.02f, 1f, 0.97f);
+            return t;
+        }
+
+        // gece: koyu lacivert gok, neon ve sokak lambalari, islak parlak yol
+        public Theme AsNight()
+        {
+            var t = Clone();
+            t.skyTop = new Color(0.01f, 0.015f, 0.04f); t.skyHorizon = new Color(0.1f, 0.08f, 0.2f); t.skyBottom = new Color(0.02f, 0.02f, 0.03f);
+            t.cloud = new Color(0.03f, 0.03f, 0.06f); t.cloudLit = new Color(0.22f, 0.12f, 0.3f); t.sunDir = new Vector3(-0.3f, 0.12f, 0.9f);
+            t.ambSky = new Color(0.12f, 0.12f, 0.22f); t.ambEq = new Color(0.1f, 0.08f, 0.14f); t.ambGround = new Color(0.04f, 0.04f, 0.05f);
+            t.fog = new Color(0.05f, 0.05f, 0.1f); t.fogDensity = 0.003f;
+            t.sunColor = new Color(0.45f, 0.5f, 0.85f); t.sunIntensity = 0.35f; t.sunEuler = new Vector3(40, sunEuler.y, 0);
+            t.night = true; t.wet = Mathf.Max(wet, 0.7f); t.windowGlow = 2.2f; t.neonDensity = Mathf.Max(neonDensity, 0.7f);
+            t.bloom = 1.25f; t.grade = new Color(0.98f, 0.97f, 1.08f);
+            return t;
+        }
     }
 
     public class TrackDef
@@ -33,6 +72,7 @@ namespace CeyoRush
         public Theme theme;
 
         public TrackDef(string n, string s, Vector2 st, Theme t, params Vector3[] c) { name = n; sub = s; start = st; theme = t; corners = c; }
+        public TrackDef WithTheme(Theme t) { return t == theme ? this : new TrackDef(name, sub, start, t, corners); }
 
         static readonly Color[] NeonCity = { new Color(1f, 0.15f, 0.6f), new Color(0.1f, 0.8f, 1f), new Color(0.6f, 0.2f, 1f), new Color(1f, 0.55f, 0.1f) };
         static readonly Color[] NeonCool = { new Color(0.1f, 0.6f, 1f), new Color(0.2f, 1f, 0.8f), new Color(0.9f, 0.2f, 0.5f) };

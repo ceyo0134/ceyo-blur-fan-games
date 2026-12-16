@@ -45,6 +45,16 @@ namespace CeyoRush
             SetMirrorQuality(true);
         }
 
+        // yuksek grafikte HDR: neon/far/patlama gercek parlaklikta, bloom ve ACES ton eslemesi ile
+        public void SetHDR(bool on)
+        {
+            if (cam == null) return;
+            cam.allowHDR = on;
+            cam.allowMSAA = true;
+            var pf = GetComponent<PostFX>();
+            if (pf != null) pf.hdr = on;
+        }
+
         public void SetMirrorQuality(bool high)
         {
             if (mirrorRT != null) { mirror.targetTexture = null; mirrorRT.Release(); Destroy(mirrorRT); }
@@ -174,6 +184,7 @@ namespace CeyoRush
         public bool enabledFX = true;
         public float chroma;
         public float bloomInt = 0.9f;
+        public bool hdr;
         public Color tint = new Color(1f, 1f, 1.02f);
 
         void Awake()
@@ -190,7 +201,7 @@ namespace CeyoRush
                 int w = src.width / 4, h = src.height / 4;
                 var a = RenderTexture.GetTemporary(w, h, 0, src.format);
                 var b = RenderTexture.GetTemporary(w, h, 0, src.format);
-                mat.SetFloat("_Threshold", 0.72f);
+                mat.SetFloat("_Threshold", hdr ? 0.95f : 0.72f);
                 Graphics.Blit(src, a, mat, 0);
                 mat.SetVector("_BlurDir", new Vector4(1f / w, 0, 0, 0));
                 Graphics.Blit(a, b, mat, 1);
@@ -215,6 +226,7 @@ namespace CeyoRush
             mat.SetFloat("_Vignette", 0.55f);
             mat.SetFloat("_Chroma", chroma);
             mat.SetVector("_Tint", new Vector4(tint.r, tint.g, tint.b, 1f));
+            mat.SetFloat("_Tonemap", hdr ? 1f : 0f);
             mat.SetFloat("_Flash", flash);
             mat.SetColor("_FlashColor", flashColor);
             Graphics.Blit(src, dst, mat, 2);
