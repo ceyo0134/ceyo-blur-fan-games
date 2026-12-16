@@ -32,15 +32,10 @@ namespace CeyoRush
         float steerAngle;
         readonly float[] prevComp = new float[4];
         readonly Vector3[] attach = new Vector3[4];
-        // CeyoRushVehicle fizigi (oyuncunun verdigi paket): yay/amortisor, kayma egrili lastik, Ackermann, 6 vites
-        float suspRest, suspTravel, wheelR, springK, damperC, maxSusp, mountH, gripK, steerLow, steerHigh;
-        float wheelbase, trackW, finalDrive, maxTorque, smoothSteer;
-        int gear = 1; float shiftTimer, nitroStab; bool reverseGear;
-        public float engineRpm = 950f; public int Gear { get { return reverseGear ? -1 : gear; } }
-        readonly float[] wheelSteer = new float[4];
-        static readonly float[] Ratios = { 3.20f, 2.15f, 1.58f, 1.22f, 0.98f, 0.82f };
-        const float IdleRpm = 950f, Redline = 7200f;
-        bool slipDrift;
+        float suspRest, wheelR, springK, damperC, preload, gripK, steerDeg;
+        float steerIn, rearK = 1f, driftAng, dExit, dSwitch, dIn;
+        int dDir;
+        bool arcadeDrift;
         float airTime, upsideTimer;
         float lastKnockTime = -10f;
         public const int CarLayer = 8, GhostLayer = 9;
@@ -118,7 +113,7 @@ namespace CeyoRush
         public float Speed { get { Vector3 v = vel; return new Vector2(v.x, v.z).magnitude; } }
         public float ForwardSpeed { get { return Vector3.Dot(vel, transform.forward); } }
         public float Kmh { get { return Speed * 3.6f; } }
-        public float GripAcc { get { return 9.81f * gripK * 0.58f; } }
+        public float GripAcc { get { return 9.81f * gripK; } }
         public bool HasControl { get { return !wrecked && spinTimer <= 0 && groundedWheels >= 2; } }
         public float Health01 { get { return Mathf.Clamp01(health / maxHealth); } }
         public Vector3 WorldPos { get { return pos; } }
@@ -240,30 +235,21 @@ namespace CeyoRush
             box.size = new Vector3(W * 0.96f, Mathf.Max(0.4f, H - bottom), L * 0.98f);
             SetSlippery(box);
 
-            rb.centerOfMass = new Vector3(0, Mathf.Max(0.25f, wheelR * 0.8f) - 0.22f + 0.2f, 0);
-            rb.angularDrag = 0.05f;
-            rb.maxAngularVelocity = 35f;
-            // suspansiyon: paket degerleri (1500 kg icin 32000 N/m), kutleye gore olceklenir
-            suspRest = 0.36f; suspTravel = 0.22f;
-            float mk = rb.mass / 1500f;
-            springK = 32000f * mk; damperC = 4200f * mk; maxSusp = 40000f * mk;
-            // denge yay boyu: tekerlek gorsel olarak modeldeki yerinde dursun
-            mountH = suspRest - rb.mass * 9.81f * 0.25f / springK;
+            rb.centerOfMass = new Vector3(0, Mathf.Min(0.45f, bottom * 0.9f), 0);
+            rb.angularDrag = 0.5f;
+            // Ceyo City (Kirvana) suspansiyonu: on yuklu yay + sonumleyici
+            suspRest = 0.22f;
             for (int i = 0; i < 4; i++)
             {
                 Vector3 c = parts.wheelLocal[i];
-                attach[i] = new Vector3(c.x, c.y + mountH, c.z);
-                prevComp[i] = mountH;
+                attach[i] = new Vector3(c.x, c.y + suspRest, c.z);
             }
-            wheelbase = Mathf.Max(1.8f, Mathf.Abs(parts.wheelLocal[0].z - parts.wheelLocal[2].z));
-            trackW = Mathf.Max(1.2f, Mathf.Abs(parts.wheelLocal[0].x - parts.wheelLocal[1].x));
-            // her aracin ozellikleri: tutus, direksiyon, azami hiz (6. vites kirmizi cizgi), ivme (tork)
-            // paketin yanal egrisi tepe yanal kuvveti ~0.58 x limit verir; yaris pistleri icin taban tutus yukseltildi
-            gripK = Mathf.Lerp(1.65f, 1.95f, Mathf.InverseLerp(6.2f, 9.2f, model.grip));
-            steerLow = Mathf.Lerp(30f, 36f, Mathf.InverseLerp(1.85f, 2.4f, model.steer));
-            steerHigh = Mathf.Lerp(8.5f, 10.5f, Mathf.InverseLerp(1.85f, 2.4f, model.steer));
-            finalDrive = Redline * 2f * Mathf.PI * wheelR / 60f / (model.maxSpeed * Ratios[5]);
-            maxTorque = model.accel * 0.62f * rb.mass * wheelR / (Ratios[0] * finalDrive * 0.88f);
+            springK = rb.mass * 32f;
+            damperC = 2f * Mathf.Sqrt(springK * rb.mass * 0.25f) * 0.38f;
+            preload = rb.mass * 9.81f * 0.25f;
+            // arac ozellikleri -> Ceyo City birimleri (her aracin hissi farkli)
+            gripK = Mathf.Lerp(1.22f, 1.6f, Mathf.InverseLerp(6.2f, 9.2f, model.grip));
+            steerDeg = Mathf.Lerp(30f, 38f, Mathf.InverseLerp(1.85f, 2.4f, model.steer));
         }
 
         // dusuk surtunmeli fizik malzemesi (bariyere yapismasin). Unity surumleri arasinda sinif adi
@@ -315,7 +301,7 @@ namespace CeyoRush
                 rb.angularVelocity = Vector3.zero;
                 rb.AddForce(v - rb.GetPointVelocity(rb.worldCenterOfMass), ForceMode.VelocityChange);
             }
-            for (int i = 0; i < 4; i++) prevComp[i] = mountH;
+            for (int i = 0; i < 4; i++) prevComp[i] = suspRest;
             EndDrift();
         }
 
@@ -350,7 +336,7 @@ namespace CeyoRush
             bool control = HasControl;
 
             // drift durumu: oyuncu icin FixedUpdate'teki arcade drift belirler; rakipler el freniyle kayar
-            bool nowDrift = control && slipDrift;
+            bool nowDrift = isPlayer ? arcadeDrift : (control && handbrake && slip > 4f && Mathf.Abs(vf) > 12f);
             if (nowDrift && !drifting) { drifting = true; driftTime = 0; }
             if (drifting)
             {
@@ -406,30 +392,8 @@ namespace CeyoRush
         }
 
         // ---------------------------------------------------------------- FIZIK ADIMI
-        // Oyuncunun verdigi CeyoRushVehicle paketinin modeli, oyunun araclarina baglanmis hali:
-        // - dort tekerde isin (raycast) yay/amortisor
-        // - kayma oranina/acisina gore lastik egrisi + ortak tutus cemberi
-        // - hiza bagli direksiyon + Ackermann geometrisi
-        // - 6 ileri otomatik vites ve motor tork egrisi
-        // - el freninde arka tutus 0.56 (drift), nitro sonrasi yaw dengeleme, hava direnci/yere basma
-        // Tekerlek donusu yol hizina kilitlenir (sabit adimda kararli olsun diye ayri tekerlek ataleti cozulmez).
-        static float TyreCurve(float x)
-        {
-            // (0,0) (0.10,0.78) (0.22,1) (0.48,0.86) (1,0.58)
-            if (x <= 0.10f) return x / 0.10f * 0.78f;
-            if (x <= 0.22f) return Mathf.Lerp(0.78f, 1f, (x - 0.10f) / 0.12f);
-            if (x <= 0.48f) return Mathf.Lerp(1f, 0.86f, (x - 0.22f) / 0.26f);
-            return Mathf.Lerp(0.86f, 0.58f, Mathf.Clamp01((x - 0.48f) / 0.52f));
-        }
-        static float TorqueCurve(float x)
-        {
-            // (0,0.72) (0.22,0.93) (0.55,1) (0.82,0.96) (1,0.78)
-            if (x <= 0.22f) return Mathf.Lerp(0.72f, 0.93f, x / 0.22f);
-            if (x <= 0.55f) return Mathf.Lerp(0.93f, 1f, (x - 0.22f) / 0.33f);
-            if (x <= 0.82f) return Mathf.Lerp(1f, 0.96f, (x - 0.55f) / 0.27f);
-            return Mathf.Lerp(0.96f, 0.78f, Mathf.Clamp01((x - 0.82f) / 0.18f));
-        }
-
+        // Ceyo City (Kirvana) arac fizigi: on yuklu suspansiyon, kayma acisina gore dusen tutus,
+        // denge kontrolu, anti-roll ve NFS tarzi arcade drift (sadece EL FRENI + direksiyonla girer).
         void FixedUpdate()
         {
             if (rb == null || parts == null) return;
@@ -438,156 +402,158 @@ namespace CeyoRush
             Vector3 up = t.up, fwd = t.forward;
             Vector3 v = rb.GetPointVelocity(rb.worldCenterOfMass);
             float vf = Vector3.Dot(v, fwd);
-            float speed = v.magnitude, kph = speed * 3.6f;
+            float speedAbs = Mathf.Abs(vf);
             float mass = rb.mass;
 
             bool alive = !wrecked;
             bool active = raceActiveNow && alive;
             float th = active ? throttle : 0f;
-            bool hb = active && handbrake;
+            float hbIn = active && handbrake ? 1f : 0f;
             bool spinning = spinTimer > 0;
 
-            // girdi: ters yon once fren, durunca geri vites
-            float throttleIn = 0f, brakeIn = 0f;
-            if (th < -0.05f && vf * 3.6f > 4f) brakeIn = -th;
-            else if (th > 0.05f && vf * 3.6f < -4f) brakeIn = th;
-            else throttleIn = th;
-            if (!raceActiveNow && alive) { brakeIn = 1f; throttleIn = 0f; }
+            // azami hiz ve ivme (guclendirmeler dahil)
+            float maxS = model.maxSpeed;
+            if (offroad) maxS *= 0.65f;
+            if (slowTimer > 0) maxS *= 0.45f;
+            if (nitroTimer > 0) maxS *= Mods.On(this, Mods.Mod.NitroPlus) ? 1.32f : 1.25f;
+            else if (driftBoostTimer > 0) maxS *= 1.06f;
+            if (Health01 < 0.3f) maxS *= 0.94f;
+            float accel = model.accel * 0.82f * (nitroTimer > 0 ? (Mods.On(this, Mods.Mod.NitroPlus) ? 2.0f : 1.7f) : (driftBoostTimer > 0 ? 1.35f : 1f));
 
-            // direksiyon (hiza bagli aci + Ackermann)
-            smoothSteer = Mathf.MoveTowards(smoothSteer, alive ? Mathf.Clamp(steer, -1f, 1f) : 0f, 7f * dt);
-            float maxAngle = Mathf.Lerp(steerLow, steerHigh, Mathf.Clamp01(kph / 170f));
-            float baseAngle = smoothSteer * maxAngle;
-            wheelSteer[2] = wheelSteer[3] = 0f;
-            if (Mathf.Abs(baseAngle) < 0.01f) wheelSteer[0] = wheelSteer[1] = 0f;
-            else
+            // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
+            float maxSteer = steerDeg * Mathf.Max(0.1f, 1f / (1f + (speedAbs / 15f) * (speedAbs / 15f)));
+            if (!isPlayer) maxSteer = Mathf.Lerp(steerDeg, steerDeg * 0.3f, Mathf.Clamp01(speedAbs / 50f));
+            float want = alive ? Mathf.Clamp(steer, -1f, 1f) : 0f;
+            if (isPlayer)
             {
-                float sign = Mathf.Sign(baseAngle);
-                float radius = wheelbase / Mathf.Tan(Mathf.Abs(baseAngle) * Mathf.Deg2Rad);
-                float inner = Mathf.Atan(wheelbase / Mathf.Max(0.25f, radius - trackW * 0.5f)) * Mathf.Rad2Deg;
-                float outer = Mathf.Atan(wheelbase / (radius + trackW * 0.5f)) * Mathf.Rad2Deg;
-                // wheelLocal[0] sol on, [1] sag on; saga donuste sag teker icteki tekerdir
-                wheelSteer[0] = sign * (smoothSteer > 0f ? outer : inner);
-                wheelSteer[1] = sign * (smoothSteer > 0f ? inner : outer);
+                float rate = Mathf.Lerp(5f, 2.6f, Mathf.Clamp01(speedAbs / 30f));
+                steerIn = Mathf.MoveTowards(steerIn, want, dt * (Mathf.Abs(want) < Mathf.Abs(steerIn) || want * steerIn < 0f ? 7f : rate));
             }
-            steerAngle = (wheelSteer[0] + wheelSteer[1]) * 0.5f;
+            else steerIn = want;
 
-            // vites kutusu (vites tekerlek = yol hizindan)
-            shiftTimer = Mathf.Max(0f, shiftTimer - dt);
-            float wheelRpm = Mathf.Abs(vf) / wheelR * 60f / (2f * Mathf.PI);
-            if (Mathf.Abs(vf) < 1.2f && throttleIn < -0.1f) reverseGear = true;
-            else if (throttleIn > 0.1f) reverseGear = false;
-            float ratio = reverseGear ? 3.05f : Ratios[Mathf.Clamp(gear - 1, 0, 5)];
-            engineRpm = Mathf.Clamp(Mathf.Max(IdleRpm, wheelRpm * ratio * finalDrive), IdleRpm, Redline);
-            if (!reverseGear && shiftTimer <= 0f)
+            // govde kayma acisi
+            float beta = 0f;
+            if (vf > 3f)
             {
-                float rf = engineRpm / Redline;
-                if (rf > 0.91f && gear < 6 && kph > 20f) { gear++; shiftTimer = 0.16f; }
-                else if (rf < 0.39f && gear > 1 && kph > 12f) { gear--; shiftTimer = 0.16f; }
-                if (kph < 12f && throttleIn <= 0.1f) gear = 1;
+                Vector3 fv0 = Vector3.ProjectOnPlane(v, up);
+                if (fv0.sqrMagnitude > 9f) beta = Vector3.SignedAngle(fwd, fv0, up);
             }
-
-            // motor torku -> tekerlerde surus kuvveti
-            float torque = maxTorque * TorqueCurve(engineRpm / Redline) * Mathf.Clamp01(Mathf.Abs(throttleIn));
-            if (shiftTimer > 0f) torque *= 0.15f;
-            if (engineRpm >= Redline - 1f && !reverseGear) torque = 0f;        // devir kesici (azami hiz)
-            float limit = model.maxSpeed * (offroad ? 0.65f : 1f) * (slowTimer > 0 ? 0.45f : 1f) * (Health01 < 0.3f ? 0.94f : 1f);
-            if (vf > limit) torque = 0f;
-            float driveTotal = alive ? torque * ratio * finalDrive * 0.88f / wheelR * (reverseGear ? -1f : 1f) : 0f;
-
-            // hava direnci, yuvarlanma, yere basma
-            if (speed > 0.05f)
+            float ab = Mathf.Abs(beta);
+            float steerTarget = steerIn * maxSteer;
+            if (isPlayer && ab > 6f)
             {
-                float aero = 0.5f * 1.225f * 0.596f * speed * speed;
-                rb.AddForce(-v / speed * (20f + aero));
-                float down = mass * 9.81f * 0.51f * 0.015f + speed * speed * 1.45f * mass * 0.00012f;
-                rb.AddForce(-up * down);
+                float w = Mathf.SmoothStep(0f, 1f, (ab - 6f) / 20f) * 0.65f;
+                steerTarget = Mathf.Lerp(steerTarget, Mathf.Clamp(beta, -maxSteer, maxSteer), w);
             }
+            if (isPlayer && active && !spinning) DriftEnter(vf, beta); else if (arcadeDrift) EndDrift();
+            if (arcadeDrift) steerTarget = -dDir * Mathf.Min(driftAng * 0.7f, 32f);
+            steerAngle = Mathf.MoveTowards(steerAngle, steerTarget, 150f * dt);
+            if (isPlayer)
+            {
+                float rt = (hbIn > 0.5f && speedAbs > 6f) ? 0.45f : 1f;
+                rearK = Mathf.MoveTowards(rearK, rt, dt * (rt < rearK ? 5f : 2.5f));
+            }
+            else rearK = 1f;
 
-            float surface = (offroad ? 0.7f : 1f) * (spinning ? 0.2f : 1f) * (alive ? 1f : 0.5f);
+            // motor
+            float engine = 0f, brake = 0f;
+            if (alive)
+            {
+                if (th > 0.01f)
+                {
+                    if (vf < -1f) brake = th;
+                    else
+                    {
+                        float ratio = Mathf.Clamp01(vf / maxS);
+                        engine = accel * mass * th * (1f - ratio * ratio);
+                        if (vf > maxS + 0.5f) engine = -mass * Mathf.Min((vf - maxS) * 2f, 12f);
+                    }
+                }
+                else if (th < -0.01f)
+                {
+                    if (vf > 0.8f) brake = -th;
+                    else engine = vf > -15f ? accel * mass * 0.55f * th : 0f;
+                }
+            }
+            if (!raceActiveNow && alive) { brake = 1f; engine = 0f; }   // geri sayimda dur
+
             int g = 0;
+            float tireMul = 1f;
+            if (offroad) tireMul *= 0.75f;
+            if (spinning) tireMul *= 0.2f;
+            if (!alive) tireMul *= 0.5f;
             for (int i = 0; i < 4; i++)
             {
                 bool front = i < 2;
-                Vector3 mount = t.TransformPoint(attach[i]);
-                float rayLen = suspRest + suspTravel + wheelR;
+                Vector3 anchor = t.TransformPoint(attach[i]);
+                float maxLen = suspRest + wheelR + 0.14f;
                 RaycastHit hit;
-                if (!Physics.Raycast(mount, -up, out hit, rayLen, worldMask, QueryTriggerInteraction.Ignore))
+                if (!Physics.Raycast(anchor, -up, out hit, maxLen, worldMask, QueryTriggerInteraction.Ignore))
                 {
-                    prevComp[i] = suspRest + suspTravel;
-                    parts.wheelPivots[i].localPosition = parts.wheelLocal[i] + Vector3.up * (mountH - prevComp[i]);
+                    prevComp[i] = Mathf.MoveTowards(prevComp[i], suspRest + 0.12f, dt * 2f);
+                    parts.wheelPivots[i].localPosition = parts.wheelLocal[i] + Vector3.up * (suspRest - prevComp[i]);
                     continue;
                 }
                 g++;
-                float springLen = Mathf.Clamp(hit.distance - wheelR, Mathf.Max(0.02f, suspRest - suspTravel), suspRest + suspTravel);
-                prevComp[i] = springLen;
-                float compression = Mathf.Max(0f, suspRest - springLen);
-                Vector3 pv = rb.GetPointVelocity(hit.point);
-                float susp = Mathf.Clamp(compression * springK - Vector3.Dot(pv, up) * damperC, 0f, maxSusp);
-                rb.AddForceAtPosition(up * susp, hit.point);
-                parts.wheelPivots[i].localPosition = parts.wheelLocal[i] + Vector3.up * (mountH - springLen);
+                float sl = hit.distance - wheelR;
+                prevComp[i] = sl;
+                float vUp = Vector3.Dot(rb.GetPointVelocity(anchor), up);
+                float load = preload + springK * (suspRest - sl) - damperC * vUp;
+                load = Mathf.Clamp(load, 0f, mass * 9.81f * 2.2f);
+                rb.AddForceAtPosition(up * load, anchor);
+                parts.wheelPivots[i].localPosition = parts.wheelLocal[i] + Vector3.up * (suspRest - sl);
 
-                // lastik
-                Vector3 n = hit.normal;
-                Vector3 wf = Vector3.ProjectOnPlane(Quaternion.AngleAxis(wheelSteer[i], up) * fwd, n).normalized;
-                if (wf.sqrMagnitude < 0.001f) wf = Vector3.ProjectOnPlane(fwd, n).normalized;
-                Vector3 wr = Vector3.Cross(n, wf).normalized;
-                float vLong = Vector3.Dot(pv, wf), vLat = Vector3.Dot(pv, wr);
-                float axle = front ? 1.05f : 1f;
-                if (!front && hb) axle *= 0.56f;                                   // drift: arka tutus azalir
-                float tyreLimit = susp * gripK * axle * surface;
-
-                // boyuna: surus (arka ceker gibi arkaya agirlikli dagilim) ve fren
-                float drive = driveTotal * (front ? 0.2f : 0.3f);
-                float brakeF = 0f;
-                float bTorque = brakeIn * 4200f * 0.5f * (front ? 0.62f : 0.38f) * mk2();
-                if (hb && !front) bTorque += 6200f * mk2();
-                if (bTorque > 0f) brakeF = -Mathf.Sign(vLong) * Mathf.Min(bTorque / wheelR, Mathf.Abs(vLong) * mass * 0.25f / dt);
-                float longF = drive + brakeF;
-                // kayma orani esdegeri: talep lastigin tepe noktasini asarsa kuvvet egriye gore duser (patinaj/kilitlenme)
-                float demand01 = tyreLimit > 1f ? Mathf.Abs(longF) / tyreLimit : 0f;
-                if (demand01 > 1f) longF = Mathf.Sign(longF) * tyreLimit * TyreCurve(Mathf.Clamp01(0.22f + (demand01 - 1f) * 0.4f));
-
-                // yanal: kayma acisi egrisi
-                float slipAngle = Mathf.Atan2(vLat, Mathf.Abs(vLong) + 1.5f) * Mathf.Rad2Deg;
-                float nLat = Mathf.Clamp01(Mathf.Abs(slipAngle) / 8.5f);
-                float latF = -Mathf.Sign(vLat) * TyreCurve(nLat) * tyreLimit * nLat;
-                // dusuk hizda kucuk kaymayi tam sonumle (durunca kaymasin)
-                if (Mathf.Abs(vLong) < 3f) latF = Mathf.Clamp(-vLat * mass * 0.25f / dt * 0.5f, -tyreLimit, tyreLimit);
-
-                // ortak tutus cemberi
-                float comb = Mathf.Sqrt(longF * longF + latF * latF);
-                if (comb > tyreLimit && comb > 0.001f) { float k = tyreLimit / comb; longF *= k; latF *= k; }
-                rb.AddForceAtPosition(wf * longF + wr * latF, hit.point);
+                Quaternion sr = Quaternion.AngleAxis(front ? steerAngle : 0f, up);
+                Vector3 wf = Vector3.ProjectOnPlane(sr * fwd, hit.normal).normalized;
+                Vector3 wr = Vector3.ProjectOnPlane(sr * t.right, hit.normal).normalized;
+                Vector3 cv = rb.GetPointVelocity(hit.point);
+                float vLat = Vector3.Dot(cv, wr), vLong = Vector3.Dot(cv, wf);
+                float grip = gripK * tireMul * (front ? 1f : (isPlayer ? rearK : (hbIn > 0.5f ? 0.38f : 1f)));
+                float fLat = -vLat * mass * 0.25f * 22f;
+                float fLong = engine * 0.25f;   // dort ceker gibi esit dagilim (yaris ayari)
+                float brk = brake;
+                if (!front && hbIn > 0.5f) brk = Mathf.Max(brk, 0.8f);
+                if (brk > 0f)
+                {
+                    float bf = 13f * mass * 0.25f * brk;
+                    fLong -= Mathf.Sign(vLong) * Mathf.Min(bf, Mathf.Abs(vLong) * mass * 0.25f / dt);
+                }
+                fLong -= vLong * mass * 0.006f;
+                if (arcadeDrift) { fLat *= 0.1f; fLong = 0f; }
+                float alpha = Mathf.Atan2(Mathf.Abs(vLat), Mathf.Max(Mathf.Abs(vLong), 3f)) * Mathf.Rad2Deg;
+                float fall = Mathf.Lerp(1f, front ? 0.93f : 0.9f, Mathf.SmoothStep(0f, 1f, (alpha - 12f) / 20f));
+                float maxF = load * grip * fall;
+                Vector2 f = new Vector2(fLat, fLong);
+                if (f.sqrMagnitude > maxF * maxF) f = f.normalized * maxF;
+                rb.AddForceAtPosition(wr * f.x, hit.point + up * 0.3f);
+                rb.AddForceAtPosition(wf * f.y, hit.point + up * 0.05f);
             }
             groundedWheels = g;
 
-            // nitro (guclendirme) ve nitro sonrasi yaw dengeleme
-            if (nitroTimer > 0 && alive && g > 0)
+            if (arcadeDrift) DriftTick(dt, g, th, brake);
+            else if (isPlayer && alive && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 8f && ab > 4f)
             {
-                rb.AddForce(fwd * mass * 6.5f * (Mods.On(this, Mods.Mod.NitroPlus) ? 1.25f : 1f) * (vf < model.maxSpeed * 1.3f ? 1f : 0f));
-                nitroStab = 0.55f;
+                // denge kontrolu: istemeden kaymayi sonumle (duz gidebilsin)
+                float yaw = Vector3.Dot(rb.angularVelocity, up);
+                float k2 = Mathf.SmoothStep(0f, 1f, (ab - 4f) / 12f);
+                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * 0.9f * k2);
+                Vector3 latV = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
+                rb.AddForce(-latV * mass * 1.2f * k2);
             }
-            else if (driftBoostTimer > 0 && alive && g > 0 && vf < model.maxSpeed * 1.08f) rb.AddForce(fwd * mass * 3f);
-            nitroStab = Mathf.Max(0f, nitroStab - dt);
-            if (nitroStab > 0f && speed > 5f)
+            if (g >= 2 && !arcadeDrift && !spinning && alive && ab > 35f)
             {
-                Vector3 pl = Vector3.ProjectOnPlane(v, up);
-                if (pl.sqrMagnitude > 1f)
-                {
-                    float yawErr = Vector3.SignedAngle(fwd, pl.normalized, up);
-                    float yawRate = Vector3.Dot(rb.angularVelocity, up);
-                    float stepScale = dt / 0.03333f;
-                    rb.AddTorque(up * (yawErr * Mathf.Deg2Rad * 5f * stepScale - yawRate * 10f * stepScale), ForceMode.Acceleration);
-                }
+                float yaw = Vector3.Dot(rb.angularVelocity, up);
+                rb.AddTorque(-up * yaw * mass * Mathf.SmoothStep(0f, 1f, (ab - 35f) / 35f));
             }
-
-            // drift durumu (skor): hiz > 25 km/s ve kayma acisi > 8 derece
-            Vector3 plv = Vector3.ProjectOnPlane(v, up);
-            float slipA = plv.sqrMagnitude > 4f ? Mathf.Abs(Vector3.SignedAngle(fwd, plv.normalized, up)) : 0f;
-            slipDrift = g >= 2 && kph > 25f && slipA > 8f && slipA < 100f;
-
-            if (g > 0) { airTime = 0; airY = 0; }
+            if (g > 0)
+            {
+                airTime = 0; airY = 0;
+                rb.AddForce(-up * speedAbs * mass * 0.03f);           // yere basma
+                if (offroad) rb.AddForce(-v * mass * 0.3f);
+                // anti-roll
+                float roll = Vector3.Dot(rb.angularVelocity, fwd);
+                rb.AddTorque(-fwd * roll * mass * 0.45f);
+            }
             else
             {
                 airTime += dt;
@@ -599,10 +565,65 @@ namespace CeyoRush
                     rb.AddTorque(corr * 6f - rb.angularVelocity * 1.2f, ForceMode.Acceleration);
                 }
             }
+            // hava direnci
+            rb.AddForce(-v * v.magnitude * mass * 0.00025f);
         }
 
-        float mk2() { return rb.mass / 1500f; }
-        void EndDrift() { slipDrift = false; }
+        // ---------------------------------------------------------------- ARCADE DRIFT (Ceyo City)
+        void DriftEnter(float vf, float beta)
+        {
+            if (arcadeDrift) return;
+            float st = Mathf.Clamp(steer, -1f, 1f);
+            if (vf < 13f || groundedWheels < 3 || Mathf.Abs(st) < 0.3f || !handbrake) return;
+            arcadeDrift = true;
+            dDir = st > 0f ? 1 : -1;
+            dExit = 0f; dSwitch = 0f; dIn = 0f;
+            driftAng = Mathf.Clamp(Mathf.Abs(beta), 3f, 15f);
+        }
+
+        void EndDrift()
+        {
+            if (!arcadeDrift) return;
+            arcadeDrift = false;
+            rearK = 0.85f;
+        }
+
+        void DriftTick(float dt, int g, float th, float brake)
+        {
+            Vector3 v = rb.GetPointVelocity(rb.worldCenterOfMass);
+            Vector3 vfl = new Vector3(v.x, 0f, v.z);
+            float s = vfl.magnitude;
+            if (s < 10f || airTime > 0.6f || wrecked) { EndDrift(); return; }
+            dIn += dt;
+            if (g < 2) return;
+            float st = Mathf.Clamp(steer, -1f, 1f);
+            Vector3 vd = vfl / s;
+            float same = st * dDir;
+            if (same < -0.5f) { dSwitch += dt; if (dSwitch > 0.18f) { dDir = -dDir; dSwitch = 0f; same = -same; } }
+            else dSwitch = 0f;
+            float tgt;
+            if (Mathf.Abs(st) < 0.15f) { dExit += dt; tgt = 10f; }
+            else { dExit = 0f; tgt = Mathf.Lerp(22f, 40f, Mathf.Clamp01(same)); }
+            if (brake > 0.4f) tgt = Mathf.Min(tgt + 6f, 46f);
+            driftAng = Mathf.MoveTowards(driftAng, tgt, dt * Mathf.Lerp(28f, 55f, Mathf.Clamp01(dIn / 0.8f)));
+            float turn = (Mathf.Abs(st) < 0.15f ? 0.12f : 0.3f + 0.45f * Mathf.Clamp01(same)) * Mathf.Clamp(s / 25f, 0.55f, 1.1f);
+            vd = Quaternion.AngleAxis(dDir * turn * Mathf.Rad2Deg * dt, Vector3.up) * vd;
+            float acc = th > 0.1f ? model.accel * 0.45f * th * Mathf.Max(0f, 1f - s / Mathf.Max(10f, model.maxSpeed)) : -1.5f;
+            if (nitroTimer > 0) acc += model.accel * 0.4f;
+            acc -= s * 0.02f * (driftAng / 50f);
+            if (brake > 0.4f) acc -= 6f;
+            s = Mathf.Max(0f, s + acc * dt);
+            Vector3 newV = vd * s + Vector3.up * v.y;
+            rb.AddForce(newV - v, ForceMode.VelocityChange);
+            Vector3 wantDir = Quaternion.AngleAxis(dDir * driftAng, Vector3.up) * vd;
+            Vector3 ff = transform.forward; ff.y = 0f;
+            if (ff.sqrMagnitude < 0.01f) { EndDrift(); return; }
+            ff.Normalize();
+            float err = Vector3.SignedAngle(ff, wantDir, Vector3.up);
+            float yawRate = dDir * turn + Mathf.Clamp(err * 0.07f, -2f, 2f);
+            Vector3 av = rb.angularVelocity; av.y = yawRate; rb.angularVelocity = av;
+            if (dExit > 0.45f && Mathf.Abs(err) < 8f && driftAng < 13f) EndDrift();
+        }
 
         // ---------------------------------------------------------------- CARPISMALAR
         void OnCollisionEnter(Collision col) { HandleCollision(col, true); }
@@ -616,6 +637,7 @@ namespace CeyoRush
             Vector3 point = cp.point;
             var other = col.collider.GetComponentInParent<Car>();
             float impact = Mathf.Abs(Vector3.Dot(col.relativeVelocity, n));
+            if (enter && arcadeDrift && impact > 2.5f && Mathf.Abs(n.y) < 0.65f) EndDrift();   // duvara/arabaya carpinca drift biter
             if (other != null)
             {
                 if (!enter) return;
