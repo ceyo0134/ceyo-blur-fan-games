@@ -103,3 +103,12 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 - **Kenney araç modelleri** (yalnızca yedek model olarak): [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
 - **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).
 - **Dönüştürücü:** `tools/kcar_export.py` (Ceyo City `CarData` → `Resources/KCars`).
+
+## Lisans / License
+
+**© 2026 Ceyo Studio (ceyo0134). Tüm hakları saklıdır / All rights reserved.**
+
+Bu oyunun kodunun veya herhangi bir parçasının izinsiz kopyalanması, kullanılması, değiştirilmesi ve dağıtılması yasaktır. Ayrıntılar: [LICENSE.md](LICENSE.md).
+Copying, using, modifying or distributing the code or any part of this game without permission is prohibited. Details: [LICENSE.md](LICENSE.md).
+
+Üçüncü taraf araç modelleri kendi lisanslarına (CC BY 4.0 / CC0) tabidir. Third-party car models remain under their own licenses (CC BY 4.0 / CC0).
