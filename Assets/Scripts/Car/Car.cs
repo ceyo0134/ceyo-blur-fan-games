@@ -422,7 +422,7 @@ namespace CeyoRush
 
             // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
             // pist icin: yuksek hizda da viraj alinabilsin (sehir oyununa gore daha az azalir)
-            float maxSteer = Mathf.Max(4.5f, steerDeg / (1f + (speedAbs / 24f) * (speedAbs / 24f)));
+            float maxSteer = Mathf.Max(5.5f, steerDeg / (1f + (speedAbs / 27f) * (speedAbs / 27f)));
             if (!isPlayer) maxSteer = Mathf.Lerp(steerDeg, steerDeg * 0.3f, Mathf.Clamp01(speedAbs / 50f));
             float want = alive ? Mathf.Clamp(steer, -1f, 1f) : 0f;
             if (isPlayer)
@@ -443,7 +443,7 @@ namespace CeyoRush
             float steerTarget = steerIn * maxSteer;
             if (isPlayer && ab > 6f)
             {
-                float w = Mathf.SmoothStep(0f, 1f, (ab - 6f) / 20f) * 0.65f;
+                float w = Mathf.SmoothStep(0f, 1f, (ab - 6f) / 20f) * 0.45f;   // hafif kendiliginden kontra (direksiyon donus momenti)
                 steerTarget = Mathf.Lerp(steerTarget, Mathf.Clamp(beta, -maxSteer, maxSteer), w);
             }
             if (arcadeDrift) EndDrift();   // eski 50 derecelik arcade drift kaldirildi
@@ -510,7 +510,14 @@ namespace CeyoRush
                 Vector3 cv = rb.GetPointVelocity(hit.point);
                 float vLat = Vector3.Dot(cv, wr), vLong = Vector3.Dot(cv, wf);
                 float grip = gripK * tireMul * (front ? 1f : (isPlayer ? rearK : (hbIn > 0.5f ? 0.38f : 1f)));
-                float fLat = -vLat * mass * 0.25f * 22f;
+                // gercek lastik: yanal kuvvet kayma acisindan gelir (Pacejka 'sihirli formul' benzeri).
+                // ~7 derecede en yuksek tutus, daha fazla kayinca tutus %75'e duser -> araba rayda degil, lastikte gider
+                float slipDeg = Mathf.Atan2(vLat, Mathf.Max(Mathf.Abs(vLong), 5f)) * Mathf.Rad2Deg;
+                float curve = Mathf.Sin(1.45f * Mathf.Atan(0.21f * slipDeg));
+                float fLat = -curve * load * grip;
+                // cok dusuk hizda (park, kalkis) titremesin diye yumusak sonumleme
+                float lowK = Mathf.Clamp01((Mathf.Abs(vLong) - 2f) / 4f);
+                fLat = Mathf.Lerp(-vLat * mass * 0.25f * 12f, fLat, lowK);
                 float fLong = engine * 0.25f;   // dort ceker gibi esit dagilim (yaris ayari)
                 float brk = brake;
                 if (!front && hbIn > 0.5f) brk = Mathf.Max(brk, 0.8f);
@@ -521,9 +528,7 @@ namespace CeyoRush
                 }
                 fLong -= vLong * mass * 0.006f;
                 if (arcadeDrift) { fLat *= 0.1f; fLong = 0f; }
-                float alpha = Mathf.Atan2(Mathf.Abs(vLat), Mathf.Max(Mathf.Abs(vLong), 3f)) * Mathf.Rad2Deg;
-                float fall = Mathf.Lerp(1f, front ? 0.93f : 0.9f, Mathf.SmoothStep(0f, 1f, (alpha - 12f) / 20f));
-                float maxF = load * grip * fall;
+                float maxF = load * grip;   // surtunme dairesi: gaz/fren ve viraj ayni tutusu paylasir
                 Vector2 f = new Vector2(fLat, fLong);
                 if (f.sqrMagnitude > maxF * maxF) f = f.normalized * maxF;
                 rb.AddForceAtPosition(wr * f.x, hit.point + up * 0.3f);
@@ -532,44 +537,26 @@ namespace CeyoRush
             groundedWheels = g;
 
             if (arcadeDrift) DriftTick(dt, g, th, brake);
-            else if (isPlayer && alive && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 8f && ab > 2f)
+            else if (isPlayer && alive && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 8f && ab > 8f)
             {
                 // denge kontrolu: istemeden kaymayi sonumle (duz gidebilsin)
                 float yaw = Vector3.Dot(rb.angularVelocity, up);
-                float k2 = Mathf.SmoothStep(0f, 1f, (ab - 2f) / 8f);
-                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * 1.2f * k2);
-                Vector3 latV = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
-                rb.AddForce(-latV * mass * 2.2f * k2);
+                float k2 = Mathf.SmoothStep(0f, 1f, (ab - 8f) / 14f);
+                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * 0.6f * k2);
             }
-            // arcade donus yardimi: direksiyona gore istenen donus hizina yaklastir (cevik ve kaymayan surus)
-            if (isPlayer && alive && !spinning && g >= 3 && speedAbs > 3f)
+            // el freni kaymasi: sadece asiri donmeyi sinirla (kendi etrafinda donmesin); gerisi lastik fizigi
+            if (isPlayer && alive && !spinning && g >= 3 && hbIn > 0.5f && speedAbs > 12f)
             {
                 float yawNow = Vector3.Dot(rb.angularVelocity, up);
-                bool hbDrift = hbIn > 0.5f && speedAbs > 12f;
-                float wantYaw = steerIn * Mathf.Lerp(1.7f, 0.85f, Mathf.Clamp01(speedAbs / 55f)) * Mathf.Sign(vf) * Mathf.Clamp01(speedAbs / 8f);
-                if (hbDrift)
-                {
-                    // drift: biraz daha fazla donus, ama donus hizi sinirli (araba kendi etrafinda donmez)
-                    wantYaw = Mathf.Clamp(wantYaw * 1.35f, -2.0f, 2.0f);
-                    rb.AddTorque(up * (wantYaw - yawNow) * 2.2f, ForceMode.Acceleration);
-                    // kayma acisi ~32 dereceyi gecmesin
-                    if (ab > 32f)
-                    {
-                        Vector3 latV = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
-                        rb.AddForce(-latV * mass * 1.5f * Mathf.Clamp01((ab - 32f) / 10f));
-                    }
-                }
-                else rb.AddTorque(up * (wantYaw - yawNow) * 5f, ForceMode.Acceleration);
+                if (Mathf.Abs(yawNow) > 2.3f) rb.AddTorque(-up * (yawNow - Mathf.Sign(yawNow) * 2.3f) * 4f, ForceMode.Acceleration);
             }
             // nitro: gaza basmasan da duz ileri itis, yana kayma ve donme bastirilir
             if (nitroTimer > 0 && alive && g >= 2 && vf > -1f)
             {
                 float nk = Mods.On(this, Mods.Mod.NitroPlus) ? 1.2f : 1f;
                 if (vf < maxS) rb.AddForce(fwd * model.accel * 0.9f * nk * (1f - Mathf.Clamp01(vf / maxS) * 0.6f), ForceMode.Acceleration);
-                Vector3 latN = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
-                rb.AddForce(-latN * 1.8f, ForceMode.Acceleration);
                 float yawN = Vector3.Dot(rb.angularVelocity, up);
-                float lim = 1.3f;
+                float lim = 1.8f;
                 if (Mathf.Abs(yawN) > lim) rb.AddTorque(-up * (yawN - Mathf.Sign(yawN) * lim) * 6f, ForceMode.Acceleration);
             }
             if (g >= 2 && !spinning && alive && ab > 35f)
