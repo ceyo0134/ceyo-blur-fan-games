@@ -8,6 +8,8 @@ Shader "Ceyo/Surface"
         _Metallic ("Metallic", Range(0,1)) = 0.0
         _EmissionColor ("Emission", Color) = (0,0,0,1)
         _EmissionMap ("Emission Map", 2D) = "white" {}
+        _BumpMap ("Normal Map", 2D) = "bump" {}
+        _BumpScale ("Normal Scale", Float) = 1
     }
     SubShader
     {
@@ -18,6 +20,8 @@ Shader "Ceyo/Surface"
         #pragma target 3.0
         sampler2D _MainTex;
         sampler2D _EmissionMap;
+        sampler2D _BumpMap;
+        half _BumpScale;
         fixed4 _Color;
         half _Glossiness;
         half _Metallic;
@@ -30,6 +34,7 @@ Shader "Ceyo/Surface"
             o.Metallic = _Metallic;
             o.Smoothness = _Glossiness * c.a;
             o.Emission = tex2D(_EmissionMap, IN.uv_MainTex).rgb * _EmissionColor.rgb;
+            o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             o.Alpha = 1;
         }
         ENDCG

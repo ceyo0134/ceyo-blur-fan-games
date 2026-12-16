@@ -236,7 +236,7 @@ namespace CeyoRush
         public static Parts Build(GameObject root, CarModel m, Color color, bool player, int id)
         {
             // Ceyo City araci (varsa): oyuncu/vitrin tam model, rakipler hafif model
-            if (!string.IsNullOrEmpty(m.kcar) && KCar.Exists(m.kcar)) return KCar.Build(root, m, color, player);
+            if (!string.IsNullOrEmpty(m.kcar) && KCar.Exists(m.kcar)) return KCar.Build(root, m, color, player || (Game.I != null && Game.I.quality >= 3));   // ULTRA: rakipler de tam detayli
             var om = Load(m.asset);
             var p = new Parts();
             Vector3 size = om.bounds.size;

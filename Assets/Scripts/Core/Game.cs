@@ -38,7 +38,11 @@ namespace CeyoRush
         public float resultsTimer;
         public int selectedModel;
         public int selectedColor;
-        public bool highQuality = true;
+        // grafik kalitesi: 0 DUSUK, 1 ORTA, 2 YUKSEK, 3 ULTRA
+        public int quality = 2;
+        public static readonly string[] QualityNames = { "DÜŞÜK", "ORTA", "YÜKSEK", "ULTRA" };
+        public bool highQuality { get { return quality >= 2; } }
+        int nativeW, nativeH;
         public bool blurOn = true;
         public float wrongWayTimer;
         int lastBeep;
@@ -78,9 +82,8 @@ namespace CeyoRush
             I = this;
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            if (Application.isMobilePlatform && Screen.height > 1080)
-                Screen.SetResolution(Mathf.RoundToInt(Screen.width * 1080f / Screen.height), 1080, true);
-            highQuality = PlayerPrefs.GetInt("hq2", 1) == 1;   // varsayilan: yuksek grafik (telefonda da)
+            nativeW = Screen.width; nativeH = Screen.height;
+            quality = Mathf.Clamp(PlayerPrefs.GetInt("gq", 2), 0, 3);   // varsayilan: YUKSEK (telefonda da)
             timeMode = Mathf.Clamp(PlayerPrefs.GetInt("tod", 0), 0, 2);
             blurOn = PlayerPrefs.GetInt("blur", 1) == 1;
             selectedModel = Mathf.Clamp(PlayerPrefs.GetInt("model", 0), 0, CarModel.All.Length - 1);
@@ -261,21 +264,32 @@ namespace CeyoRush
 
         public void ApplyQuality()
         {
+            int q = quality;
             QualitySettings.vSyncCount = 0;
-            QualitySettings.shadows = highQuality ? ShadowQuality.All : ShadowQuality.HardOnly;
-            QualitySettings.shadowDistance = highQuality ? 140f : 60f;
-            QualitySettings.shadowCascades = highQuality ? 2 : 1;
-            QualitySettings.shadowResolution = highQuality ? ShadowResolution.VeryHigh : ShadowResolution.Medium;
-            QualitySettings.pixelLightCount = highQuality ? 6 : 2;
-            QualitySettings.antiAliasing = highQuality ? 4 : 2;
-            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
-            QualitySettings.lodBias = highQuality ? 2f : 1f;
-            if (cam != null) cam.SetHDR(highQuality);
-            QualitySettings.realtimeReflectionProbes = true;
-            FX.quality = highQuality ? 1f : 0.5f;
-            if (post != null) { post.bloom = highQuality; post.enabledFX = true; }
-            if (cam != null) cam.SetMirrorQuality(highQuality);
-            PlayerPrefs.SetInt("hq2", highQuality ? 1 : 0);
+            //                                   DUSUK                     ORTA                       YUKSEK                     ULTRA
+            QualitySettings.shadows          = q == 0 ? ShadowQuality.HardOnly : ShadowQuality.All;
+            QualitySettings.shadowDistance   = new[] { 45f, 90f, 140f, 220f }[q];
+            QualitySettings.shadowCascades   = new[] { 1, 1, 2, 4 }[q];
+            QualitySettings.shadowResolution = new[] { ShadowResolution.Low, ShadowResolution.Medium, ShadowResolution.VeryHigh, ShadowResolution.VeryHigh }[q];
+            QualitySettings.pixelLightCount  = new[] { 1, 3, 6, 10 }[q];
+            QualitySettings.antiAliasing     = new[] { 0, 2, 4, 8 }[q];
+            QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Enable : AnisotropicFiltering.ForceEnable;
+            QualitySettings.lodBias          = new[] { 0.7f, 1.2f, 2f, 3f }[q];
+            QualitySettings.realtimeReflectionProbes = q >= 1;
+            QualitySettings.softParticles = q >= 2;
+            if (cam != null) cam.SetHDR(q >= 2);
+            FX.quality = new[] { 0.35f, 0.65f, 1f, 1.5f }[q];
+            if (post != null) { post.bloom = q >= 1; post.enabledFX = true; }
+            if (cam != null) cam.SetMirrorQuality(q >= 2);
+            if (cam != null) cam.CamFar(new[] { 900f, 1300f, 1800f, 2600f }[q]);
+            // cozunurluk: ULTRA telefonun tam cozunurlugu
+            if (Application.isMobilePlatform && nativeH > 0)
+            {
+                int th = new[] { 720, 900, 1080, nativeH }[q];
+                th = Mathf.Min(th, nativeH);
+                if (Screen.height != th) Screen.SetResolution(Mathf.RoundToInt(nativeW * (float)th / nativeH), th, true);
+            }
+            PlayerPrefs.SetInt("gq", q);
             PlayerPrefs.SetInt("blur", blurOn ? 1 : 0);
         }
 

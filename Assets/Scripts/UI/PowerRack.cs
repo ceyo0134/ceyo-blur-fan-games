@@ -175,6 +175,36 @@ namespace CeyoRush
             car.OnItemUsed += Used;
         }
 
+        // 3D yuvalarin ekrandaki alanlari: dokununca / tiklayinca o guc secilir
+        void UpdateTapRects()
+        {
+            var cam = Camera.main;
+            PlayerInput.rackRectCount = 0;
+            if (cam == null || !gameObject.activeInHierarchy) return;
+            for (int i = 0; i < 3; i++)
+            {
+                var r = slots[i].root;
+                float xmin = float.MaxValue, ymin = float.MaxValue, xmax = float.MinValue, ymax = float.MinValue;
+                bool behind = false;
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 lp = new Vector3((k & 1) == 0 ? -0.5f : 0.5f, (k & 2) == 0 ? -0.45f : 0.45f, 0);
+                    Vector3 sp = cam.WorldToScreenPoint(r.TransformPoint(lp));
+                    if (sp.z < 0.1f) { behind = true; break; }
+                    float y = Screen.height - sp.y;
+                    xmin = Mathf.Min(xmin, sp.x); xmax = Mathf.Max(xmax, sp.x);
+                    ymin = Mathf.Min(ymin, y); ymax = Mathf.Max(ymax, y);
+                }
+                if (behind) { PlayerInput.rackRects[i] = Rect.zero; continue; }
+                // parmakla kolay basilsin diye en az ~70 px
+                float pad = Mathf.Max(0f, (Screen.height * 0.065f - (xmax - xmin)) * 0.5f);
+                PlayerInput.rackRects[i] = Rect.MinMaxRect(xmin - pad, ymin - pad, xmax + pad, ymax + pad);
+            }
+            PlayerInput.rackRectCount = 3;
+        }
+
+        void OnDisable() { PlayerInput.rackRectCount = 0; }
+
         static Vector3 SlotPos(int i)
         {
             // hafif yay: kenar yuvalar biraz one (araca) dogru
@@ -295,6 +325,7 @@ namespace CeyoRush
                 s.haloMat.SetColor("_Color", new Color(c.r, c.g, c.b, ha));
                 s.halo.localScale = Vector3.one * (0.75f + s.flash * 0.5f);
             }
+            UpdateTapRects();
 
             // kullanim animasyonlari: ikon yuvadan yukari-ileri firlar, buyur, doner, soner
             for (int i = launches.Count - 1; i >= 0; i--)

@@ -180,6 +180,7 @@ namespace CeyoRush
             mesh.SetColors(C);
             mesh.SetTriangles(T, 0);
             if (recalcNormals) mesh.RecalculateNormals();
+            if (UV.Count == V.Count && V.Count > 0) mesh.RecalculateTangents();   // normal haritalari icin
             mesh.RecalculateBounds();
             return mesh;
         }

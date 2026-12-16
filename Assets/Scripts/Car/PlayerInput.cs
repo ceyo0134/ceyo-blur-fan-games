@@ -11,6 +11,15 @@ namespace CeyoRush
         public int selectSlot = -1;   // guc secme: 0..2 (1/2/3 tuslari, ok yukari/asagi d-pad, HUD yuvalarina dokunma)
         public static Rect[] slotRects = new Rect[3];   // HUD her karede doldurur (ekran koordinati, ust-sol)
         public static int slotRectCount;
+        public static Rect[] rackRects = new Rect[3];   // arabanin arkasindaki 3D raf yuvalari (PowerRack doldurur)
+        public static int rackRectCount;
+
+        static int SlotAt(Vector2 p)
+        {
+            for (int i = 0; i < rackRectCount; i++) if (rackRects[i].width > 0 && rackRects[i].Contains(p)) return i;
+            for (int i = 0; i < slotRectCount; i++) if (slotRects[i].Contains(p)) return i;
+            return -1;
+        }
         float steerSmooth;
 
         // dokunmatik: TouchLayout tuslari (HUD cizer, burasi okur) + istege bagli kaydirmali direksiyon
@@ -39,6 +48,11 @@ namespace CeyoRush
             if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) selectSlot = 0;
             if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) selectSlot = 1;
             if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) selectSlot = 2;
+            if (Input.touchCount == 0 && Input.GetMouseButtonDown(0))
+            {
+                int ms = SlotAt(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y));
+                if (ms >= 0) selectSlot = ms;
+            }
 
             // oyun kolu (varsayilan Input Manager eksenleri + butonlar)
             float jx = 0, jy = 0;
@@ -77,10 +91,8 @@ namespace CeyoRush
                     if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
                     if (t.phase == TouchPhase.Began)
                     {
-                        bool onSlot = false;
-                        for (int si = 0; si < slotRectCount; si++)
-                            if (slotRects[si].Contains(p)) { selectSlot = si; onSlot = true; break; }
-                        if (onSlot) continue;
+                        int si = SlotAt(p);
+                        if (si >= 0) { selectSlot = si; continue; }
                     }
                     int h = TouchLayout.Hit(p);
                     if (h < 0)

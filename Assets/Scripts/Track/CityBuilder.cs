@@ -355,7 +355,7 @@ namespace CeyoRush
                     for (int s = -1; s <= 1; s += 2)
                         deck.Box(Matrix4x4.TRS(c + Vector3.up * (h + 2.3f) + fw * 5.6f * s + r * k * 9f, Quaternion.identity, Vector3.one), new Vector3(0.3f, 3.4f, 0.3f), 0f, true, false);
             }
-            deck.Build("Kopruler", Res.Lit(new Color(0.5f, 0.5f, 0.5f), 0.25f, 0f, Res.Concrete), root, true, true);
+            deck.Build("Kopruler", Res.LitN(new Color(0.75f, 0.75f, 0.75f), 0.3f, Res.Concrete, Res.ConcreteN), root, true, true);
             lights.Build("KopruIsiklari", Res.Emissive(Color.white, new Color(2.5f, 3f, 4f)), root, false, false);
         }
 

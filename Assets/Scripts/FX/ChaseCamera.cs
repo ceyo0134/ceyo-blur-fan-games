@@ -46,6 +46,8 @@ namespace CeyoRush
         }
 
         // yuksek grafikte HDR: neon/far/patlama gercek parlaklikta, bloom ve ACES ton eslemesi ile
+        public void CamFar(float f) { if (cam != null) cam.farClipPlane = f; }
+
         public void SetHDR(bool on)
         {
             if (cam == null) return;

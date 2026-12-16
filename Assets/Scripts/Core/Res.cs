@@ -9,6 +9,7 @@ namespace CeyoRush
         public static Shader SurfaceVCSh, SurfaceSh, AdditiveSh, AlphaSh, UISh, ShieldSh, SkySh, PostSh;
         public static Texture2D SoftDot, Glow, Road, Grass, Concrete, Curb, Chevron, Checker, Ground, Sidewalk, Barrier, Crowd, Streak, Ad;
         public static Texture2D[] Facades;
+        public static Texture2D RoadN, ConcreteN, SidewalkN;   // yuksek cozunurluklu normal haritalari (Resources/Tex)
         public static Texture2D[] FacadeEmis;
         public static Material UIMat, ParticleAdd, ParticleAlpha;
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
@@ -27,10 +28,17 @@ namespace CeyoRush
             SoftDot = MakeSoftDot(64, 2.2f);
             Glow = MakeSoftDot(64, 1.0f);
             Streak = MakeStreak();
-            Road = MakeRoad();
+            Road = Resources.Load<Texture2D>("Tex/asphalt");
+            if (Road == null) Road = MakeRoad();
+            RoadN = Resources.Load<Texture2D>("Tex/asphalt_n");
             Grass = MakeNoiseTex(128, new Color(0.16f, 0.24f, 0.13f), new Color(0.24f, 0.32f, 0.18f), 7);
             Concrete = MakeNoiseTex(128, new Color(0.55f, 0.55f, 0.53f), new Color(0.68f, 0.67f, 0.64f), 11);
-            Sidewalk = MakeSidewalk();
+            Sidewalk = Resources.Load<Texture2D>("Tex/sidewalk");
+            if (Sidewalk == null) Sidewalk = MakeSidewalk();
+            SidewalkN = Resources.Load<Texture2D>("Tex/sidewalk_n");
+            var hc = Resources.Load<Texture2D>("Tex/concrete");
+            if (hc != null) Concrete = hc;
+            ConcreteN = Resources.Load<Texture2D>("Tex/concrete_n");
             Ground = MakeNoiseTex(256, new Color(0.13f, 0.135f, 0.14f), new Color(0.2f, 0.2f, 0.21f), 3);
             Curb = MakeCurb();
             Chevron = MakeChevron();
@@ -61,6 +69,13 @@ namespace CeyoRush
                 }
             }
             return s;
+        }
+
+        public static Material LitN(Color c, float gloss, Texture tex, Texture normal, float bump = 1f, Vector2? tiling = null)
+        {
+            var m = Lit(c, gloss, 0f, tex, tiling);
+            if (normal != null) { m.SetTexture("_BumpMap", normal); m.SetFloat("_BumpScale", bump); }
+            return m;
         }
 
         public static Material Lit(Color c, float gloss = 0.4f, float metal = 0f, Texture tex = null, Vector2? tiling = null)

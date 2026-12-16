@@ -277,9 +277,9 @@ namespace CeyoRush
                 }
             }
             float wet = def != null && def.theme != null ? def.theme.wet : 0f;
-            road.Build("Yol", Res.Lit(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.38f, 0f, Res.Road), parent, false, true);
+            road.Build("Yol", Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, Res.Road, Res.RoadN, Mathf.Lerp(1f, 0.45f, wet)), parent, false, true);
             curb.Build("Bordur", Res.Lit(Color.white, 0.5f + wet * 0.35f, 0f, Res.Curb), parent, false, true);
-            side.Build("Kaldirim", Res.Lit(new Color(0.9f, 0.9f, 0.9f), 0.3f, 0f, Res.Sidewalk), parent, false, true);
+            side.Build("Kaldirim", Res.LitN(new Color(0.9f, 0.9f, 0.9f), 0.35f + wet * 0.4f, Res.Sidewalk, Res.SidewalkN), parent, false, true);
             grass.Build("Cim", Res.Lit(Color.white, 0.1f, 0f, Res.Grass), parent, false, true);
             wall.Build("Bariyer", Res.Lit(Color.white, 0.3f, 0f, Res.Barrier), parent, true, true);
             wallTop.Build("BariyerUst", Res.Lit(new Color(0.55f, 0.55f, 0.53f), 0.2f), parent, false, true);
