@@ -112,3 +112,6 @@ Bu oyunun kodunun veya herhangi bir parçasının izinsiz kopyalanması, kullan�
 Copying, using, modifying or distributing the code or any part of this game without permission is prohibited. Details: [LICENSE.md](LICENSE.md).
 
 Üçüncü taraf araç modelleri kendi lisanslarına (CC BY 4.0 / CC0) tabidir. Third-party car models remain under their own licenses (CC BY 4.0 / CC0).
+
+### Dokular / Textures
+Yol, bariyer, kaldırım ve beton dokuları **Poly Haven** (https://polyhaven.com) CC0 PBR dokularıdır (asphalt_track, concrete_wall_004, concrete_floor_02, cobblestone_pavement). CC0: atıf gerekmez / No attribution required. Arayüz yazı tipi **Rajdhani** (SIL OFL 1.1).

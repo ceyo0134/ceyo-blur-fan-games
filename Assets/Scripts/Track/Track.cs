@@ -226,17 +226,31 @@ namespace CeyoRush
             var grass = new MeshBuilder();
             var wall = new MeshBuilder();
             var wallTop = new MeshBuilder();
+            var lane = new MeshBuilder();
             var neonA = new MeshBuilder(); var neonB = new MeshBuilder();   // neon seritler: sol camgobegi, sag eflatun
             float y = 0.02f;
             for (int i = 0; i < N; i++)
             {
                 int j = (i + 1) % N;
-                float v0 = Dist[i] / 14f, v1 = (i + 1) * (Length / N) / 14f;
+                float v0 = Dist[i] / 10f, v1 = (i + 1) * (Length / N) / 10f;
+                float uMax = 2f * HalfWidth / 10f;   // dokuyu yol genisligine gore tekrarla: gercek olcekte, gerilmez
                 // asfalt
                 Vector3 l0 = P[i] - R[i] * HalfWidth, r0 = P[i] + R[i] * HalfWidth;
                 Vector3 l1 = P[j] - R[j] * HalfWidth, r1 = P[j] + R[j] * HalfWidth;
                 l0.y = r0.y = l1.y = r1.y = y;
-                road.Quad(l0, l1, r1, r0, new Vector2(0, v0), new Vector2(0, v1), new Vector2(1, v1), new Vector2(1, v0));
+                road.Quad(l0, l1, r1, r0, new Vector2(0, v0), new Vector2(0, v1), new Vector2(uMax, v1), new Vector2(uMax, v0));
+                // serit cizgileri: kesikli beyaz (2 serit ayirici) - dokuda cizgi yok artik
+                {
+                    float dash = Dist[i] % 9f;
+                    if (dash < 4.2f)
+                        for (int k = -1; k <= 1; k += 2)
+                        {
+                            float c = k * HalfWidth / 3f;
+                            Vector3 a0 = P[i] + R[i] * (c - 0.14f), a1 = P[i] + R[i] * (c + 0.14f), b0 = P[j] + R[j] * (c - 0.14f), b1 = P[j] + R[j] * (c + 0.14f);
+                            a0.y = a1.y = b0.y = b1.y = y + 0.012f;
+                            lane.Quad(a0, b0, b1, a1);
+                        }
+                }
 
                 bool corner = Mathf.Abs(Curv[i]) > 0.006f || Mathf.Abs(Curv[j]) > 0.006f;
                 for (int s = -1; s <= 1; s += 2)
@@ -247,9 +261,10 @@ namespace CeyoRush
                     float cy = corner ? 0.06f : 0.04f;
                     p0.y = p1.y = y; q0.y = q1.y = cy;
                     var mb = corner ? curb : side;
-                    float cv0 = Dist[i] / 5f, cv1 = (i + 1) * (Length / N) / 5f;
-                    if (s > 0) mb.Quad(p0, p1, q1, q0, new Vector2(0, cv0), new Vector2(0, cv1), new Vector2(1, cv1), new Vector2(1, cv0));
-                    else mb.Quad(q0, q1, p1, p0, new Vector2(1, cv0), new Vector2(1, cv1), new Vector2(0, cv1), new Vector2(0, cv0));
+                    float cs = corner ? 5f : 2f, cu = corner ? 1f : 0.8f;   // kaldirim dokusu gercek olcekte (2 m), bordur seritleri 5 m
+                    float cv0 = Dist[i] / cs, cv1 = (i + 1) * (Length / N) / cs;
+                    if (s > 0) mb.Quad(p0, p1, q1, q0, new Vector2(0, cv0), new Vector2(0, cv1), new Vector2(cu, cv1), new Vector2(cu, cv0));
+                    else mb.Quad(q0, q1, p1, p0, new Vector2(cu, cv0), new Vector2(cu, cv1), new Vector2(0, cv1), new Vector2(0, cv0));
                     // cim / kacis alani
                     float c0 = (HalfWidth + CurbWidth) * s, c1 = (WallDist - 0.3f) * s;
                     Vector3 g0 = P[i] + R[i] * c0, g1 = P[j] + R[j] * c0, h0 = P[i] + R[i] * c1, h1 = P[j] + R[j] * c1;
@@ -273,7 +288,7 @@ namespace CeyoRush
                     float wi = (WallDist - 0.3f) * s, wo = (WallDist + 0.35f) * s;
                     float wh = 1.15f;
                     Vector3 i0 = P[i] + R[i] * wi, i1 = P[j] + R[j] * wi, o0 = P[i] + R[i] * wo, o1 = P[j] + R[j] * wo;
-                    float wv0 = Dist[i] / 4f, wv1 = (i + 1) * (Length / N) / 4f;
+                    float wv0 = Dist[i] / 1.6f, wv1 = (i + 1) * (Length / N) / 1.6f;
                     Vector3 up = Vector3.up * wh;
                     if (s < 0)
                     {
@@ -291,10 +306,11 @@ namespace CeyoRush
             }
             float wet = def != null && def.theme != null ? def.theme.wet : 0f;
             road.Build("Yol", Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, Res.Road, Res.RoadN, Mathf.Lerp(1f, 0.45f, wet)), parent, false, true);
+            lane.Build("SeritCizgisi", Res.Lit(new Color(0.92f, 0.92f, 0.9f), 0.35f), parent, false, true);
             curb.Build("Bordur", Res.Lit(Color.white, 0.5f + wet * 0.35f, 0f, Res.Curb), parent, false, true);
             side.Build("Kaldirim", Res.LitN(new Color(0.9f, 0.9f, 0.9f), 0.35f + wet * 0.4f, Res.Sidewalk, Res.SidewalkN), parent, false, true);
             grass.Build("Cim", Res.Lit(Color.white, 0.1f, 0f, Res.Grass), parent, false, true);
-            wall.Build("Bariyer", Res.Lit(Color.white, 0.3f, 0f, Res.Barrier), parent, true, true);
+            wall.Build("Bariyer", Res.BarrierN != null ? Res.LitN(Color.white, 0.5f, Res.Barrier, Res.BarrierN) : Res.Lit(Color.white, 0.3f, 0f, Res.Barrier), parent, true, true);
             {
                 var th = def != null ? def.theme : null;
                 bool nightT = th != null && th.night;

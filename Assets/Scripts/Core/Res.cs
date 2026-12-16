@@ -9,7 +9,7 @@ namespace CeyoRush
         public static Shader SurfaceVCSh, SurfaceSh, AdditiveSh, AlphaSh, UISh, ShieldSh, SkySh, PostSh;
         public static Texture2D SoftDot, Glow, Road, Grass, Concrete, Curb, Chevron, Checker, Ground, Sidewalk, Barrier, Crowd, Streak, Ad;
         public static Texture2D[] Facades;
-        public static Texture2D RoadN, ConcreteN, SidewalkN;   // yuksek cozunurluklu normal haritalari (Resources/Tex)
+        public static Texture2D RoadN, ConcreteN, SidewalkN, BarrierN;   // yuksek cozunurluklu normal haritalari (Resources/Tex)
         public static Texture2D[] FacadeEmis;
         public static Material UIMat, ParticleAdd, ParticleAlpha;
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
@@ -44,6 +44,8 @@ namespace CeyoRush
             Chevron = MakeChevron();
             Checker = MakeChecker();
             Barrier = MakeBarrier();
+            var hb = Resources.Load<Texture2D>("Tex/barrier");
+            if (hb != null) { Barrier = hb; BarrierN = Resources.Load<Texture2D>("Tex/barrier_n"); }
             Crowd = MakeCrowd();
             Ad = MakeAd();
             Facades = new Texture2D[4];
