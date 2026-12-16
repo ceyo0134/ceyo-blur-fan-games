@@ -49,7 +49,7 @@ namespace CeyoRush
                  26, open ? Color.white : new Color(1f, 0.5f, 0.45f), TextAnchor.MiddleCenter);
             Italic(false);
             if (Button(new Rect(60 * s, H - 150 * s, 240 * s, 64 * s), "GERİ")) menuScreen = Screen2.Main;
-            Footer("◄ ►  LİG SEÇ        ENTER / DOKUN  GİR        ESC  GERİ");
+            Footer("SOL / SAĞ  LİG SEÇ        ENTER / DOKUN  GİR        ESC  GERİ");
         }
 
         void OpenLeague(int t)
@@ -298,7 +298,7 @@ namespace CeyoRush
             if (Button(new Rect(px, bbY, 240 * s, 68 * s), "GERİ")) menuScreen = Screen2.Career;
             bool canStart = leagueEv < 4 || Career.BossOpen(t);
             if (canStart && Button(new Rect(px + 260 * s, bbY, 380 * s, 68 * s), leagueEv == 4 ? "LİDERE MEYDAN OKU" : "ARAÇ SEÇ", true)) StartLeagueEvent();
-            Footer("▲ ▼  ETAP        ENTER  BAŞLA        ESC  GERİ          IŞIKLAR:  ● İLK 3   ● TARAFTAR HEDEFİ / LİDERİ GEÇ   ● BİRİNCİLİK");
+            Footer("YUKARI / AŞAĞI  ETAP        ENTER  BAŞLA        ESC  GERİ          IŞIKLAR:  - İLK 3   - TARAFTAR HEDEFİ / LİDERİ GEÇ   - BİRİNCİLİK");
         }
 
         void DemandRow(float x, float y, float w, float h, string text, int cur, int target, Color nc)

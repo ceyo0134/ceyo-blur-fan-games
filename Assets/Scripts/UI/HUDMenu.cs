@@ -141,6 +141,7 @@ namespace CeyoRush
             foreach (int i in order)
             {
                 float d = i - menuSelF, ad = Mathf.Abs(d);
+                if (ad > 2.15f) continue;
                 float sc = 1f - 0.17f * Mathf.Min(ad, 2f);
                 float al = 1f - 0.38f * Mathf.Min(ad, 2f);
                 float cx = W * 0.5f + Mathf.Sign(d) * Mathf.Min(ad, 2.6f) * step * (1f - 0.07f * Mathf.Min(ad, 2f));
@@ -154,7 +155,7 @@ namespace CeyoRush
             Text(0, cy + ch * 0.5f + 26 * s, W, 50 * s, CardSub[menuSel], 26, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleCenter);
             Italic(false);
             var m = CarModel.All[g.selectedModel];
-            Footer("◄ ►  SEÇ        ENTER / DOKUN  GİR                    ARAÇ:  " + m.name + "  (" + Game.PlayerColorNames[g.selectedColor] + ")");
+            Footer("SOL / SAĞ  SEÇ        ENTER / DOKUN  GİR                    ARAÇ:  " + m.name + "  (" + Game.PlayerColorNames[g.selectedColor] + ")");
 
             // dokunma / tiklama: once yakindaki kart
             var e = Event.current;
@@ -351,18 +352,15 @@ namespace CeyoRush
         // vitrin araci altinda parlak doner platform
         void Turntable(Transform car)
         {
-            var glow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(glow.GetComponent<Collider>());
-            glow.transform.SetParent(car, false);
-            glow.transform.localPosition = new Vector3(0, 0.005f, 0);
-            glow.transform.localScale = new Vector3(7.4f, 0.004f, 7.4f);
-            glow.GetComponent<Renderer>().sharedMaterial = Res.Cached("tt_glow", () => Res.Add(new Color(0.15f, 0.55f, 1f, 0.9f)));
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(disc.GetComponent<Collider>());
-            disc.transform.SetParent(car, false);
-            disc.transform.localPosition = new Vector3(0, 0.012f, 0);
-            disc.transform.localScale = new Vector3(7f, 0.006f, 7f);
-            disc.GetComponent<Renderer>().sharedMaterial = Res.Cached("tt_disc", () => Res.Lit(new Color(0.02f, 0.025f, 0.035f), 0.95f, 0.6f));
+            // CreatePrimitive kullanilmiyor: telefonda collider sinifi derlemeden atiliyor
+            var mb = new MeshBuilder();
+            mb.Cylinder(Matrix4x4.identity, 3.7f, 3.7f, 0.01f, 64, true);
+            MeshBuilder.Make("PlatformIsik", mb.ToMesh("tt_glow"), Res.Cached("tt_glow", () => Res.Add(new Color(0.15f, 0.55f, 1f, 0.9f))), car, false, false)
+                .transform.localPosition = new Vector3(0, 0.004f, 0);
+            mb.Clear();
+            mb.Cylinder(Matrix4x4.identity, 3.5f, 3.5f, 0.02f, 64, true);
+            MeshBuilder.Make("Platform", mb.ToMesh("tt_disc"), Res.Cached("tt_disc", () => Res.Lit(new Color(0.02f, 0.025f, 0.035f), 0.95f, 0.6f)), car, false, true)
+                .transform.localPosition = new Vector3(0, 0.008f, 0);
         }
 
         static float CarDifficulty(CarModel m)
@@ -540,7 +538,7 @@ namespace CeyoRush
             if (ArrowBtn(new Rect(W * 0.43f, ay - asz * 0.5f, asz * 0.7f, asz), -1)) StepCar(-1);
             if (ArrowBtn(new Rect(W - 60 * s - asz * 0.7f, ay - asz * 0.5f, asz * 0.7f, asz), 1)) StepCar(1);
             GarageCameraDrag(new Rect(0, 0, W, sy + th + 20 * s), new Rect(0, 0, px + pw + 140 * s, H));
-            Footer("◄ ►  ARAÇ      Q / E  SINIF      EKRANI SÜRÜKLE  KAMERAYI DÖNDÜR      ENTER  " + (pending == null ? "TAMAM" : "YARIŞ") + "      ESC  GERİ");
+            Footer("SOL / SAĞ  ARAÇ      Q / E  SINIF      EKRANI SÜRÜKLE  KAMERAYI DÖNDÜR      ENTER  " + (pending == null ? "TAMAM" : "YARIŞ") + "      ESC  GERİ");
         }
 
         bool ArrowBtn(Rect r, int dir)
