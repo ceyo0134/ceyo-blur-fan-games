@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CeyoRush
 {
     // Tum arayuz: yaris HUD'u, menuler, sonuc ekrani, dokunmatik kontroller (IMGUI + GL cizim).
-    public class HUD : MonoBehaviour
+    public partial class HUD : MonoBehaviour
     {
         Game g;
         float s; // olcek
@@ -149,6 +149,7 @@ namespace CeyoRush
             warns.RemoveAll(m => m.t > m.dur);
             errT += dt;
             bigT += dt;
+            MenuKeys();
             if (g.state != Game.State.Menu && g.state != Game.State.Results && !g.paused) UpdateHudMotion(dt); itemUsedT += dt; itemGainT += dt; comboLostT += dt;
             damageFlash = Mathf.MoveTowards(damageFlash, 0, dt * 2.5f);
             displayedPoints = (int)Mathf.MoveTowards(displayedPoints, g.score.points, Mathf.Max(20, Mathf.Abs(g.score.points - displayedPoints) * 6f) * dt);
@@ -290,6 +291,7 @@ namespace CeyoRush
             InitStyles();
             rep = Event.current.type == EventType.Repaint;
             GUI.depth = 0;
+            if (touchEdit) { DrawTouchEditor(); DrawError(); return; }
 
             switch (g.state)
             {
@@ -945,60 +947,17 @@ namespace CeyoRush
             }
         }
 
-        // ============================================================ DOKUNMATIK
-        void DrawTouch()
-        {
-            var i = g.input;
-            i.LayoutTouch();
-            if (rep)
-            {
-                GBegin();
-                TouchBtn(i.rLeft, new Color(1, 1, 1, 0.12f));
-                TouchBtn(i.rRight, new Color(1, 1, 1, 0.12f));
-                TouchBtn(i.rGas, new Color(0.2f, 1f, 0.4f, 0.18f));
-                TouchBtn(i.rBrake, new Color(1f, 0.3f, 0.2f, 0.18f));
-                TouchBtn(i.rDrift, new Color(1f, 0.8f, 0.2f, 0.18f));
-                TouchBtn(i.rFire, new Color(1f, 0.3f, 0.6f, 0.22f));
-                TouchBtn(i.rBack, new Color(0.6f, 0.4f, 1f, 0.2f));
-                TouchBtn(i.rCycle, new Color(1, 1, 1, 0.12f));
-                TouchBtn(i.rPause, new Color(1, 1, 1, 0.12f));
-                // oklar
-                var l = i.rLeft; Tri(l.center.x - 40 * s, l.center.y, l.center.x + 25 * s, l.center.y - 40 * s, l.center.x + 25 * s, l.center.y + 40 * s, new Color(1, 1, 1, 0.6f));
-                var r = i.rRight; Tri(r.center.x + 40 * s, r.center.y, r.center.x - 25 * s, r.center.y + 40 * s, r.center.x - 25 * s, r.center.y - 40 * s, new Color(1, 1, 1, 0.6f));
-                GEnd();
-            }
-            Text(i.rGas.x, i.rGas.y, i.rGas.width, i.rGas.height, "GAZ", 30, Color.white, TextAnchor.MiddleCenter);
-            Text(i.rBrake.x, i.rBrake.y, i.rBrake.width, i.rBrake.height, "FREN", 26, Color.white, TextAnchor.MiddleCenter);
-            Text(i.rDrift.x, i.rDrift.y, i.rDrift.width, i.rDrift.height, "DRİFT", 24, Color.white, TextAnchor.MiddleCenter);
-            var cur = g.player != null ? g.player.CurrentItem : null;
-            if (cur.HasValue && PowerInfo.Tex(cur.Value) != null && Event.current.type == EventType.Repaint)
-            {
-                float iw = i.rFire.width * 0.78f, ih = iw * 191f / 256f;
-                GUI.DrawTexture(new Rect(i.rFire.center.x - iw * 0.5f, i.rFire.y + 6 * s, iw, ih), PowerInfo.Tex(cur.Value), ScaleMode.ScaleToFit, true);
-                Text(i.rFire.x, i.rFire.yMax - 40 * s, i.rFire.width, 36 * s, "ATEŞ", 22, Color.white, TextAnchor.MiddleCenter);
-            }
-            else Text(i.rFire.x, i.rFire.y, i.rFire.width, i.rFire.height, "ATEŞ", 26, Color.white, TextAnchor.MiddleCenter);
-            Text(i.rBack.x, i.rBack.y, i.rBack.width, i.rBack.height, "GERİ", 22, Color.white, TextAnchor.MiddleCenter);
-            Text(i.rCycle.x, i.rCycle.y, i.rCycle.width, i.rCycle.height, "SEÇ", 40, Color.white, TextAnchor.MiddleCenter);
-            Text(i.rPause.x, i.rPause.y, i.rPause.width, i.rPause.height, "II", 28, Color.white, TextAnchor.MiddleCenter);
-        }
-
-        void TouchBtn(Rect r, Color c)
-        {
-            Box(r.x, r.y, r.width, r.height, c);
-            Frame(r.x, r.y, r.width, r.height, 2 * s, new Color(1, 1, 1, 0.3f));
-        }
-
         // ============================================================ DURAKLATMA
         void DrawPause()
         {
             if (rep) { GBegin(); Box(0, 0, W, H, new Color(0, 0, 0, 0.6f)); GEnd(); }
             Text(0, H * 0.22f, W, 120 * s, "DURAKLATILDI", 80, Color.white, TextAnchor.MiddleCenter);
-            float bw = 460 * s, bh = 76 * s, x = (W - bw) * 0.5f, y = H * 0.42f;
+            float bw = 460 * s, bh = 76 * s, x = (W - bw) * 0.5f, y = H * 0.34f;
             if (Button(new Rect(x, y, bw, bh), "DEVAM ET")) g.SetPaused(false);
             if (Button(new Rect(x, y + bh + 16 * s, bw, bh), "YENİDEN BAŞLAT")) g.StartRace(g.cfg);
             if (Button(new Rect(x, y + (bh + 16 * s) * 2, bw, bh), "ANA MENÜ")) { g.ToMenu(); menuScreen = Screen2.Main; RefreshPreview(); }
-            float vy = y + (bh + 16 * s) * 3 + 10 * s;
+            if (Button(new Rect(x, y + (bh + 16 * s) * 3, bw, bh), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
+            float vy = y + (bh + 16 * s) * 4 + 10 * s;
             Text(x, vy, bw, 40 * s, "SES: " + Mathf.RoundToInt(Sfx.master * 100) + "%", 24, Color.white, TextAnchor.MiddleCenter);
             if (Button(new Rect(x, vy + 44 * s, bw * 0.48f, 60 * s), "-")) { Sfx.master = Mathf.Max(0, Sfx.master - 0.1f); PlayerPrefs.SetFloat("vol", Sfx.master); }
             if (Button(new Rect(x + bw * 0.52f, vy + 44 * s, bw * 0.48f, 60 * s), "+")) { Sfx.master = Mathf.Min(1, Sfx.master + 0.1f); PlayerPrefs.SetFloat("vol", Sfx.master); }
@@ -1007,6 +966,8 @@ namespace CeyoRush
         // ============================================================ ANA MENU
         void DrawMenu()
         {
+            if (menuScreen == Screen2.Main) { DrawMainCarousel(); return; }
+            if (menuScreen == Screen2.Garage) { DrawGarage(); return; }
             if (rep)
             {
                 GBegin();
@@ -1028,66 +989,10 @@ namespace CeyoRush
             float x = 60 * s, y = 290 * s, bw = 520 * s, bh = 82 * s, gap = 18 * s;
             switch (menuScreen)
             {
-                case Screen2.Main:
-                    if (Button(new Rect(x, y, bw, bh), "KARİYER", true)) menuScreen = Screen2.Career;
-                    if (Button(new Rect(x, y + (bh + gap), bw, bh), "HIZLI YARIŞ")) menuScreen = Screen2.Quick;
-                    if (Button(new Rect(x, y + (bh + gap) * 2, bw, bh), "GARAJ / ARAÇ SEÇ")) { pending = null; menuScreen = Screen2.Garage; RefreshPreview(); }
-                    if (Button(new Rect(x, y + (bh + gap) * 3, bw, bh), "KONTROLLER")) menuScreen = Screen2.Controls;
-                    if (Button(new Rect(x, y + (bh + gap) * 4, bw, bh), "AYARLAR")) menuScreen = Screen2.Settings;
-                    var m = CarModel.All[g.selectedModel];
-                    Text(x, y + (bh + gap) * 5 + 10 * s, bw, 40 * s, "SEÇİLİ ARAÇ:  " + m.name + "  (" + Game.PlayerColorNames[g.selectedColor] + ")", 24, new Color(1, 1, 1, 0.8f));
-                    Text(x, H - 70 * s, W, 40 * s, "Pistteki parlayan küreleri topla, rakiplerini alt et, taraftar kazan!", 22, new Color(1, 1, 1, 0.6f));
-                    break;
-                case Screen2.Garage: DrawGarage(x, y, bw); break;
                 case Screen2.Controls: DrawControls(x, y); break;
                 case Screen2.Settings: DrawSettings(x, y, bw, bh, gap); break;
                 case Screen2.Career: DrawCareer(x, y); break;
                 case Screen2.Quick: DrawQuick(x, y, bw, bh, gap); break;
-            }
-        }
-
-        void DrawGarage(float x, float y, float bw)
-        {
-            var m = CarModel.All[g.selectedModel];
-            float bh = 72 * s;
-            bool careerMode = pending != null && pending.Career;
-            bool locked = careerMode && !Career.CarUnlocked(g.selectedModel);
-            string head = pending == null ? "GARAJ" : (careerMode ? Career.Tiers[pending.tier].events[pending.ev].name : TrackDef.All[pending.track].name + (pending.reverse ? " (TERS)" : ""));
-            Text(x, y - 56 * s, bw, 46 * s, head + "   ARAÇ " + (g.selectedModel + 1) + "/" + CarModel.All.Length, 30, Accent);
-            if (Button(new Rect(x, y, 90 * s, bh), "<")) { g.selectedModel = (g.selectedModel + CarModel.All.Length - 1) % CarModel.All.Length; RefreshPreview(); }
-            Text(x + 100 * s, y, bw - 200 * s, bh, m.name, 44, locked ? new Color(1, 1, 1, 0.4f) : Color.white, TextAnchor.MiddleCenter);
-            if (locked) Text(x + 100 * s, y + bh - 6 * s, bw - 200 * s, 30 * s, "KİLİTLİ: " + Career.UnlockText(g.selectedModel), 20, new Color(1f, 0.45f, 0.4f), TextAnchor.MiddleCenter);
-            if (Button(new Rect(x + bw - 90 * s, y, 90 * s, bh), ">")) { g.selectedModel = (g.selectedModel + 1) % CarModel.All.Length; RefreshPreview(); }
-            float sy = y + bh + 30 * s;
-            StatBar(x, sy, bw, "AZAMİ HIZ", m.SpeedStat, Mathf.RoundToInt(m.maxSpeed * 3.6f) + " km/s");
-            StatBar(x, sy + 56 * s, bw, "HIZLANMA", m.AccelStat, "");
-            StatBar(x, sy + 112 * s, bw, "YOL TUTUŞ", m.GripStat, "");
-            StatBar(x, sy + 168 * s, bw, "DAYANIKLILIK", m.DurStat, Mathf.RoundToInt(m.durability) + " HP");
-            float cy = sy + 240 * s;
-            Text(x, cy, bw, 40 * s, "RENK", 26, Accent);
-            float sw = 70 * s;
-            for (int i = 0; i < Game.PlayerColors.Length; i++)
-            {
-                Rect r = new Rect(x + i * (sw + 12 * s), cy + 44 * s, sw, sw);
-                if (rep)
-                {
-                    GBegin();
-                    Box(r.x, r.y, r.width, r.height, Game.PlayerColors[i]);
-                    Frame(r.x - 3 * s, r.y - 3 * s, r.width + 6 * s, r.height + 6 * s, 3 * s, i == g.selectedColor ? Color.white : new Color(1, 1, 1, 0.2f));
-                    GEnd();
-                }
-                if (GUI.Button(r, "", GUIStyle.none)) { g.selectedColor = i; RefreshPreview(); Sfx.Play2D(Sfx.Click, 0.7f, 1.1f); }
-            }
-            if (Button(new Rect(x, cy + 150 * s, bw * 0.48f, 76 * s), "GERİ")) menuScreen = pending == null ? Screen2.Main : (careerMode ? Screen2.Career : Screen2.Quick);
-            if (pending == null)
-            {
-                if (Button(new Rect(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s), "TAMAM", true)) menuScreen = Screen2.Main;
-            }
-            else if (locked) Text(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s, "ARAÇ KİLİTLİ", 26, new Color(1f, 0.45f, 0.4f), TextAnchor.MiddleCenter);
-            else if (Button(new Rect(x + bw * 0.52f, cy + 150 * s, bw * 0.48f, 76 * s), "YARIŞ!", true))
-            {
-                try { g.StartRace(pending); }
-                catch (System.Exception ex) { Debug.LogException(ex); g.ToMenu(); menuScreen = Screen2.Garage; }
             }
         }
 
@@ -1208,7 +1113,8 @@ namespace CeyoRush
                 "RB  İleri ateş     LB  Geri ateş     Y  Seç     START  Duraklat",
                 "",
                 "DOKUNMATİK",
-                "Ekrandaki SOL / SAĞ, GAZ, FREN, DRİFT, ATEŞ, GERİ ve SEÇ butonları",
+                "Tuşların yerini, boyutunu ve saydamlığını aşağıdaki butondan ayarla.",
+                "İstersen direksiyonu sol yarıda parmak kaydırarak kullan.",
                 "",
                 "İPUCU: Drift bitince kısa hız artışı kazanırsın. Kombo 5 sn içinde",
                 "ardışık başarılı hareketle artar, taraftar kazancını katlar."
@@ -1221,6 +1127,7 @@ namespace CeyoRush
                 ly += 36 * s;
             }
             if (Button(new Rect(x, ly + 10 * s, 300 * s, 72 * s), "GERİ")) menuScreen = Screen2.Main;
+            if (Button(new Rect(x + 320 * s, ly + 10 * s, 480 * s, 72 * s), "DOKUNMATİK TUŞ DÜZENİ", true)) OpenTouchEditor();
         }
 
         void DrawSettings(float x, float y, float bw, float bh, float gap)
@@ -1228,7 +1135,8 @@ namespace CeyoRush
             if (Button(new Rect(x, y, bw, bh), "GRAFİK: " + (g.highQuality ? "YÜKSEK" : "PERFORMANS"))) { g.highQuality = !g.highQuality; g.ApplyQuality(); }
             if (Button(new Rect(x, y + (bh + gap), bw, bh), "HAREKET BULANIKLIĞI: " + (g.blurOn ? "AÇIK" : "KAPALI"))) { g.blurOn = !g.blurOn; g.ApplyQuality(); }
             if (Button(new Rect(x, y + (bh + gap) * 2, bw, bh), "DİKİZ AYNASI: " + (showMirror ? "AÇIK" : "KAPALI"))) showMirror = !showMirror;
-            float vy = y + (bh + gap) * 3;
+            if (Button(new Rect(x, y + (bh + gap) * 3, bw, bh), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
+            float vy = y + (bh + gap) * 4;
             Text(x, vy, bw, 40 * s, "SES: " + Mathf.RoundToInt(Sfx.master * 100) + "%", 26, Color.white);
             if (Button(new Rect(x, vy + 44 * s, bw * 0.48f, 64 * s), "-")) { Sfx.master = Mathf.Max(0, Sfx.master - 0.1f); PlayerPrefs.SetFloat("vol", Sfx.master); }
             if (Button(new Rect(x + bw * 0.52f, vy + 44 * s, bw * 0.48f, 64 * s), "+")) { Sfx.master = Mathf.Min(1, Sfx.master + 0.1f); PlayerPrefs.SetFloat("vol", Sfx.master); }

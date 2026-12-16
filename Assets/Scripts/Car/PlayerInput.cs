@@ -10,25 +10,11 @@ namespace CeyoRush
         public bool touchActive;
         float steerSmooth;
 
-        // dokunmatik butonlar (HUD cizer, burasi okur)
-        public Rect rLeft, rRight, rGas, rBrake, rDrift, rFire, rBack, rCycle, rPause;
+        // dokunmatik: TouchLayout tuslari (HUD cizer, burasi okur) + istege bagli kaydirmali direksiyon
+        public readonly bool[] pressed = new bool[TouchLayout.Count];
+        public int slideFinger = -1; public Vector2 slideOrigin, slideCur;
         bool prevFire, prevBack, prevCycle, prevPause;
-
-        public void LayoutTouch()
-        {
-            float s = Mathf.Min(Screen.width, Screen.height) / 1080f * 1.15f;
-            float b = 128 * s, m = 26 * s;
-            float H = Screen.height, W = Screen.width;
-            rLeft = new Rect(m, H - b - m, b, b);
-            rRight = new Rect(m * 2 + b, H - b - m, b, b);
-            rGas = new Rect(W - b - m, H - b * 1.25f - m, b, b * 1.25f);
-            rBrake = new Rect(W - b * 2 - m * 2, H - b * 0.8f - m, b, b * 0.8f);
-            rDrift = new Rect(W - b * 2 - m * 2, H - b * 1.65f - m * 2, b, b * 0.75f);
-            rFire = new Rect(W - b - m, H - b * 2.25f - m * 2, b, b * 0.9f);
-            rBack = new Rect(W - b * 2 - m * 2, H - b * 2.5f - m * 3, b * 0.9f, b * 0.7f);
-            rCycle = new Rect(W * 0.5f - 300 * s, H - 110 * s, 84 * s, 84 * s);
-            rPause = new Rect(W * 0.5f - 36 * s, 205 * s, 72 * s, 50 * s);
-        }
+        public void LayoutTouch() { TouchLayout.Load(); }
 
         public void Read(float dt)
         {
@@ -63,29 +49,55 @@ namespace CeyoRush
 
             // dokunmatik
             if (Input.touchCount > 0) touchActive = true;
+            for (int k = 0; k < pressed.Length; k++) pressed[k] = false;
+            float touchSteer = 0f; bool touchSteerSet = false;
             if (touchActive)
             {
-                LayoutTouch();
+                TouchLayout.Load();
+                bool slideAlive = false;
+                float S = Mathf.Min(Screen.width / 1920f * 1.15f, Screen.height / 1080f);
                 for (int i = 0; i < Input.touchCount; i++)
                 {
                     var t = Input.GetTouch(i);
-                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
                     Vector2 p = new Vector2(t.position.x, Screen.height - t.position.y);
-                    if (rLeft.Contains(p)) kSteer = -1;
-                    else if (rRight.Contains(p)) kSteer = 1;
-                    else if (rGas.Contains(p)) kThr = 1;
-                    else if (rBrake.Contains(p)) kThr = -1;
-                    else if (rDrift.Contains(p)) { kHb = true; if (kThr == 0) kThr = 1; }
-                    else if (rFire.Contains(p)) kFire = true;
-                    else if (rBack.Contains(p)) kBack = true;
-                    else if (rCycle.Contains(p)) kCycle = true;
-                    else if (rPause.Contains(p)) kPause = true;
+                    if (TouchLayout.slideSteer && t.fingerId == slideFinger)
+                    {
+                        if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
+                        slideAlive = true; slideCur = p;
+                        touchSteer = Mathf.Clamp((p.x - slideOrigin.x) / (110f * S), -1f, 1f); touchSteerSet = true;
+                        continue;
+                    }
+                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
+                    int h = TouchLayout.Hit(p);
+                    if (h < 0)
+                    {
+                        // kaydirmali direksiyon: ekranin sol yarisinda tustan bagimsiz parmak
+                        if (TouchLayout.slideSteer && slideFinger < 0 && t.phase == TouchPhase.Began && p.x < Screen.width * 0.45f && p.y > Screen.height * 0.3f)
+                        { slideFinger = t.fingerId; slideOrigin = p; slideCur = p; slideAlive = true; }
+                        continue;
+                    }
+                    pressed[h] = true;
+                    switch ((TouchLayout.B)h)
+                    {
+                        case TouchLayout.B.Left: touchSteer = -1; touchSteerSet = true; break;
+                        case TouchLayout.B.Right: touchSteer = 1; touchSteerSet = true; break;
+                        case TouchLayout.B.Gas: kThr = 1; break;
+                        case TouchLayout.B.Brake: kThr = -1; break;
+                        case TouchLayout.B.Drift: kHb = true; break;
+                        case TouchLayout.B.Fire: kFire = true; break;
+                        case TouchLayout.B.Back: kBack = true; break;
+                        case TouchLayout.B.Cycle: kCycle = true; break;
+                        case TouchLayout.B.Pause: kPause = true; break;
+                    }
                 }
+                if (!slideAlive) slideFinger = -1;
+                if (pressed[(int)TouchLayout.B.Gas] && pressed[(int)TouchLayout.B.Brake]) kThr = -1;
             }
+            if (touchSteerSet) kSteer = touchSteer;
 
             // direksiyon yumusatma (klavye icin)
             float rate = Mathf.Abs(kSteer) > Mathf.Abs(steerSmooth) ? 6f : 9f;
-            steerSmooth = Mathf.MoveTowards(steerSmooth, kSteer, rate * dt);
+            steerSmooth = slideFinger >= 0 ? kSteer : Mathf.MoveTowards(steerSmooth, kSteer, rate * dt);
             steer = steerSmooth;
             throttle = kThr;
             handbrake = kHb;

@@ -83,7 +83,7 @@ namespace CeyoRush
                 Vector3 c = showcase.position;
                 Vector3 sp = c + new Vector3(5.5f, 2.0f, -6.5f);
                 transform.position = Vector3.Lerp(transform.position, sp, 1f - Mathf.Exp(-3f * dt));
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(c + Vector3.up * 0.6f + Vector3.right * 1.4f - transform.position), 1f - Mathf.Exp(-4f * dt));
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(c + Vector3.up * 0.6f - Vector3.right * 1.9f - transform.position), 1f - Mathf.Exp(-4f * dt));
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, dt * 2f);
                 return;
             }
