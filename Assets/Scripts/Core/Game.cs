@@ -16,6 +16,8 @@ namespace CeyoRush
         public CityBuilder city;
         public Combat combat;
         public readonly FanRun fanRun = new FanRun();
+        public readonly FanDemands demands = new FanDemands();
+        public Music music;
         public readonly Score score = new Score();
         public HUD hud;
         public ChaseCamera cam;
@@ -98,6 +100,8 @@ namespace CeyoRush
             Career.Load();
             FX.Init(transform);
             Sfx.Init(transform);
+            music = Music.Create(transform);
+            music.Play(false);
             LoadTrack(Mathf.Clamp(PlayerPrefs.GetInt("track", 0), 0, TrackDef.All.Length - 1), false);
 
             var camGo = new GameObject("Kamera");
@@ -297,6 +301,7 @@ namespace CeyoRush
         public void StartRace(RaceConfig c0)
         {
             cfg = c0 ?? new RaceConfig();
+            if (music != null) music.Play(true);
             careerResult = null;
             TotalLaps = Mathf.Clamp(cfg.laps, 1, 9);
             LoadTrack(cfg.track, cfg.reverse);
@@ -308,7 +313,7 @@ namespace CeyoRush
             foreach (var c in cars) Destroy(c.gameObject);
             bossCar = null;
             cars.Clear(); standings.Clear();
-            combat.ResetAll(); fanRun.Clear();
+            combat.ResetAll(); fanRun.Clear(); demands.Clear();
             FX.ClearAll();
             score.Reset();
             finishCount = 0;
@@ -383,9 +388,10 @@ namespace CeyoRush
             SetPaused(false);
             foreach (var c in cars) Destroy(c.gameObject);
             cars.Clear(); standings.Clear(); player = null;
-            combat.ResetAll(); fanRun.Clear();
+            combat.ResetAll(); fanRun.Clear(); demands.Clear();
             FX.ClearAll();
             state = State.Menu;
+            if (music != null) music.Play(false);
             cam.target = null;
             cam.mode = ChaseCamera.Mode.Flyby;
         }
@@ -449,6 +455,7 @@ namespace CeyoRush
 
             combat.Update(dt, raceActive);
             fanRun.Tick(dt, state == State.Race, this);
+            demands.Tick(dt, state == State.Race, this);
             foreach (var c in cars) c.UpdateVisuals(dt);
             score.Update(dt);
             UpdateAlerts(dt);

@@ -175,14 +175,16 @@ namespace CeyoRush
             MenuBackdrop(false);
             Color c = new Color(0.72f, 0.5f, 1f);
             ScreenTitle("AYARLAR", "Grafik, ses ve görünüm", c);
-            float x = 60 * s, y = 300 * s, w = 760 * s, rh = 80 * s, gap = 14 * s;
+            float x = 60 * s, y = 280 * s, w = 760 * s, rh = 72 * s, gap = 12 * s;
             int gd = OptionRow(new Rect(x, y, w, rh), "GRAFİK", Game.QualityNames[g.quality], c);
             if (gd != 0) { g.quality = (g.quality + gd + 4) % 4; g.ApplyQuality(); }
             if (OptionRow(new Rect(x, y + (rh + gap), w, rh), "HAREKET BULANIKLIĞI", g.blurOn ? "AÇIK" : "KAPALI", c) != 0) { g.blurOn = !g.blurOn; g.ApplyQuality(); }
             if (OptionRow(new Rect(x, y + (rh + gap) * 2, w, rh), "DİKİZ AYNASI", showMirror ? "AÇIK" : "KAPALI", c) != 0) showMirror = !showMirror;
             int d = OptionRow(new Rect(x, y + (rh + gap) * 3, w, rh), "SES", Mathf.RoundToInt(Sfx.master * 100) + "%", c);
             if (d != 0) { Sfx.master = Mathf.Clamp01(Mathf.Round((Sfx.master + d * 0.1f) * 10f) / 10f); PlayerPrefs.SetFloat("vol", Sfx.master); }
-            float by = y + (rh + gap) * 4 + 10 * s;
+            int md = OptionRow(new Rect(x, y + (rh + gap) * 4, w, rh), "MÜZİK", Mathf.RoundToInt(Music.volume * 100) + "%", c);
+            if (md != 0) { Music.volume = Mathf.Clamp01(Mathf.Round((Music.volume + md * 0.1f) * 10f) / 10f); PlayerPrefs.SetFloat("mus", Music.volume); }
+            float by = y + (rh + gap) * 5 + 10 * s;
             if (Button(new Rect(x, by, w, 76 * s), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
             if (Button(new Rect(x, by + 92 * s, w * 0.4f, 76 * s), "GERİ")) menuScreen = Screen2.Main;
             Footer("SATIRA DOKUN: DEĞİŞTİR        ESC  GERİ");

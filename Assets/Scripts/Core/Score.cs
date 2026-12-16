@@ -53,6 +53,12 @@ namespace CeyoRush
             Game.I.hud.Feed(text + "  +" + gained, col, f);
         }
 
+        public void FanDemandDone(string what, int pts)
+        {
+            Award("İSTEK TAMAM: " + what, pts, new Color(1f, 0.85f, 0.3f));
+            Game.I.hud.BigText("TARAFTARLAR ÇILDIRDI!", new Color(1f, 0.85f, 0.3f));
+        }
+
         public void FanGate(int k, int total) { Award("TARAFTAR KAPISI " + k + "/" + total, 30 + k * 15, new Color(1f, 0.45f, 0.8f)); }
         public void FanRunDone(int total) { Award("TARAFTAR KOŞUSU TAMAM!", 260, new Color(1f, 0.6f, 0.9f)); }
 
@@ -60,6 +66,7 @@ namespace CeyoRush
         {
             stats.overtakes++;
             Award("SOLLAMA", 50, new Color(0.9f, 0.9f, 1f));
+            Game.I.demands.OnOvertake();
         }
 
         public void Drift(float t)
@@ -68,11 +75,14 @@ namespace CeyoRush
             int pts = Mathf.RoundToInt(t * 45f);
             string label = t > 3f ? "SÜPER DRİFT" : (t > 1.8f ? "UZUN DRİFT" : "DRİFT");
             Award(label + " " + t.ToString("0.0") + "s", pts, new Color(1f, 0.85f, 0.3f));
+            Game.I.demands.OnDrift(t);
         }
 
         public void Hit(DamageKind kind, Car victim)
         {
             stats.hits++;
+            if (kind == DamageKind.Missile || kind == DamageKind.Mine || kind == DamageKind.Bolt || kind == DamageKind.Shock || kind == DamageKind.Wave)
+                Game.I.demands.OnHit(KindToPower(kind));
             int pts; string label;
             switch (kind)
             {
@@ -102,6 +112,12 @@ namespace CeyoRush
         {
             stats.takedowns++;
             Award("İMHA! " + victim.driverName, 300, new Color(1f, 0.35f, 0.25f));
+            Game.I.demands.OnTakedown();
+            if (victim == Game.I.demands.nemesis)
+            {
+                Award("EZELİ RAKİBİ İNTİKAM!", 400, new Color(1f, 0.15f, 0.2f));
+                Game.I.demands.nemesis = null;
+            }
             Game.I.hud.BigText("İMHA!", new Color(1f, 0.35f, 0.25f));
             Sfx.Play2D(Sfx.Fanfare, 0.5f, 1.3f);
         }
@@ -110,6 +126,7 @@ namespace CeyoRush
         {
             stats.knockoffs++;
             Award("PİSTTEN SAVURDUN", 150, new Color(1f, 0.6f, 0.2f));
+            Game.I.demands.OnKnockOff();
         }
 
         public void Blocked()

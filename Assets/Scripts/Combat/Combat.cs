@@ -515,6 +515,7 @@ namespace CeyoRush
                             Sfx.Play2D(Sfx.Pickup, 0.9f, 1f);
                             Game.I.hud.ItemGained(p.type);
                             Game.I.score.stats.pickups++;
+                            Game.I.demands.OnPickup();
                         }
                         break;
                     }

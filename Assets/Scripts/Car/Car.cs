@@ -742,6 +742,7 @@ namespace CeyoRush
             if (isPlayer)
             {
                 Game.I.score.stats.damageTaken += dmg;
+                Game.I.demands.OnPlayerDamaged(source, weapon);
                 if (dmg > 4f) Game.I.hud.DamageFlash(Mathf.Clamp01(dmg / 30f));
                 if (dmg > 9f && health > 0) Game.I.hud.Warn("HASAR ALDIN!", new Color(1f, 0.35f, 0.25f), 1.0f);
             }

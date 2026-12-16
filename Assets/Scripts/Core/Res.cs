@@ -378,7 +378,7 @@ namespace CeyoRush
         // Cephe dokusu: 4x4 pencere. Emisyon haritasi rastgele yanan pencereler.
         static void MakeFacade(int variant, out Texture2D albedo, out Texture2D emis)
         {
-            int s = 256;
+            int s = 512; int K = s / 256;   // 512 piksel: daha net pencereler
             albedo = NewTex(s, s);
             emis = NewTex(s, s);
             var pa = new Color32[s * s];
@@ -404,19 +404,19 @@ namespace CeyoRush
                     bool glassArea, frameArea;
                     if (variant == 2)
                     {
-                        glassArea = lx > 2 && ly > 6;
+                        glassArea = lx > 2 * K && ly > 6 * K;
                         frameArea = !glassArea;
                     }
                     else
                     {
-                        glassArea = lx > 12 && lx < cell - 12 && ly > 14 && ly < cell - 10;
-                        frameArea = !glassArea && lx > 9 && lx < cell - 9 && ly > 11 && ly < cell - 7;
-                        if (variant == 0 && !glassArea && !frameArea && ((y / 4 + ((x / 8) % 2) * 0) % 4 == 0)) c *= 0.85f; // tugla derzleri
+                        glassArea = lx > 12 * K && lx < cell - 12 * K && ly > 14 * K && ly < cell - 10 * K;
+                        frameArea = !glassArea && lx > 9 * K && lx < cell - 9 * K && ly > 11 * K && ly < cell - 7 * K;
+                        if (variant == 0 && !glassArea && !frameArea && ((y / (4 * K)) % 4 == 0 && (y % (4 * K)) < K * 2)) c *= 0.85f; // tugla derzleri
                     }
                     if (frameArea) { c = frame; smooth = 0.3f; }
                     if (glassArea)
                     {
-                        c = glass * (0.9f + n * 2);
+                        c = glass * (0.9f + n * 2) * (0.8f + 0.35f * (ly / (float)cell));   // gokyuzu yansimasi: ustu acik
                         smooth = 0.9f;
                         float r = Hash(cx, cy, variant * 13 + 1);
                         if (r > 0.55f)

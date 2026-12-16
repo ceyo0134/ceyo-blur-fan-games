@@ -338,6 +338,7 @@ namespace CeyoRush
             DrawTrackMap(p);
             DrawSpeedo(p);
             DrawScore();
+            DrawDemand();
             DrawItems(p);
             DrawWarnings();
             DrawBigText();
@@ -989,9 +990,47 @@ namespace CeyoRush
                         Tri(x - 8 * s, y - 6 * s, x + 8 * s, y - 6 * s, x, y + 6 * s, new Color(1f, 0.55f, 0.2f, a));
                         GEnd();
                     }
-                    Text(x - 100 * s, y - 34 * s, 200 * s, 26 * s, c.place + ". " + c.driverName, 16, new Color(1, 1, 1, a * 0.9f), TextAnchor.MiddleCenter);
+                    bool nem = c == g.demands.nemesis;
+                    Text(x - 100 * s, y - 34 * s, 200 * s, 26 * s, (nem ? "EZELİ RAKİP  " : "") + c.place + ". " + c.driverName, 16, nem ? new Color(1f, 0.25f, 0.25f, a) : new Color(1, 1, 1, a * 0.9f), TextAnchor.MiddleCenter);
+                    if (nem && rep)
+                    {
+                        GBegin();
+                        float pr = (10f + Mathf.Sin(Time.unscaledTime * 8f) * 2f) * s;
+                        Ring(x, y - 52 * s, pr, pr + 3 * s, new Color(1f, 0.15f, 0.2f, a), 20);
+                        GEnd();
+                    }
                 }
             }
+        }
+
+        // TARAFTAR ISTEGI karti (sol orta): gorev, ilerleme ve kalan sure
+        void DrawDemand()
+        {
+            var d = g.demands;
+            if (!d.active && d.doneFlash <= 0 && d.failFlash <= 0) return;
+            float w = 430 * s, h = 92 * s, x = 24 * s, y = H * 0.34f;
+            Color c = d.active ? d.col : (d.doneFlash > 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 0.4f, 0.35f));
+            float a = d.active ? 1f : Mathf.Clamp01(Mathf.Max(d.doneFlash, d.failFlash));
+            if (rep)
+            {
+                GBegin();
+                FadePanel(x, y, w, h, 16 * s, true);
+                Box(x, y, 6 * s, h, new Color(c.r, c.g, c.b, a));
+                if (d.active)
+                {
+                    float k = Mathf.Clamp01(d.timeLeft / d.duration);
+                    Box(x + 18 * s, y + h - 14 * s, (w - 60 * s), 6 * s, new Color(0, 0, 0, 0.5f));
+                    Box(x + 18 * s, y + h - 14 * s, (w - 60 * s) * k, 6 * s, k < 0.25f && Mathf.Sin(Time.unscaledTime * 14f) > 0 ? new Color(1f, 0.3f, 0.2f) : c);
+                }
+                GEnd();
+            }
+            Italic(true);
+            Text(x + 18 * s, y + 4 * s, w, 24 * s, "TARAFTAR İSTEĞİ", 15, new Color(c.r, c.g, c.b, a));
+            Italic(false);
+            string body = d.active ? d.text : (d.doneFlash > 0 ? "TAMAMLANDI!" : "KAÇIRILDI");
+            Text(x + 18 * s, y + 26 * s, w - 120 * s, 40 * s, body, 22, new Color(1, 1, 1, a));
+            if (d.active)
+                Text(x + w - 130 * s, y + 26 * s, 90 * s, 40 * s, d.progress + "/" + d.target + "   " + Mathf.CeilToInt(d.timeLeft), 20, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleRight);
         }
 
         // ============================================================ DURAKLATMA
