@@ -59,6 +59,10 @@ namespace CeyoRush
                     if (ok) GarageConfirm();
                     if (back) GarageBack();
                     break;
+                case Screen2.Career:
+                case Screen2.League:
+                    CareerKeys(left, right, ok, back);
+                    break;
                 default:
                     if (back) menuScreen = Screen2.Main;
                     break;
@@ -325,7 +329,7 @@ namespace CeyoRush
         void GarageBack()
         {
             bool careerMode = pending != null && pending.Career;
-            menuScreen = pending == null ? Screen2.Main : (careerMode ? Screen2.Career : Screen2.Quick);
+            menuScreen = pending == null ? Screen2.Main : (careerMode ? Screen2.League : Screen2.Quick);
         }
 
         void GarageConfirm()

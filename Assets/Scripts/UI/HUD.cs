@@ -24,7 +24,7 @@ namespace CeyoRush
         float comboLostT = 99;
         int displayedPoints, displayedFans;
 
-        enum Screen2 { Main, Garage, Controls, Settings, Career, Quick }
+        enum Screen2 { Main, Garage, Controls, Settings, Career, Quick, League }
         RaceConfig pending = new RaceConfig();
         int careerTier;
         int quickTrack; bool quickReverse; int quickLaps = 3;
@@ -968,6 +968,8 @@ namespace CeyoRush
         {
             if (menuScreen == Screen2.Main) { DrawMainCarousel(); return; }
             if (menuScreen == Screen2.Garage) { DrawGarage(); return; }
+            if (menuScreen == Screen2.Career) { DrawCareerCarousel(); return; }
+            if (menuScreen == Screen2.League) { DrawLeague(); return; }
             if (rep)
             {
                 GBegin();
@@ -991,7 +993,6 @@ namespace CeyoRush
             {
                 case Screen2.Controls: DrawControls(x, y); break;
                 case Screen2.Settings: DrawSettings(x, y, bw, bh, gap); break;
-                case Screen2.Career: DrawCareer(x, y); break;
                 case Screen2.Quick: DrawQuick(x, y, bw, bh, gap); break;
             }
         }
@@ -1010,48 +1011,6 @@ namespace CeyoRush
                 Circle(cx, cy, sz * 0.5f, lit ? on[k] : new Color(1, 1, 1, 0.12f), 20);
             }
             GEnd();
-        }
-
-        void DrawCareer(float x, float y)
-        {
-            int nT = Career.Tiers.Length;
-            careerTier = Mathf.Clamp(careerTier, 0, nT - 1);
-            var tier = Career.Tiers[careerTier];
-            bool open = careerTier <= Career.unlockedTier;
-            float bw = 820 * s, bh = 64 * s;
-            if (Button(new Rect(x, y, 80 * s, 70 * s), "<")) careerTier = (careerTier + nT - 1) % nT;
-            Text(x + 90 * s, y, bw - 180 * s, 70 * s, (careerTier + 1) + ". " + tier.name, 40, open ? Color.white : new Color(1, 1, 1, 0.35f), TextAnchor.MiddleCenter);
-            if (Button(new Rect(x + bw - 80 * s, y, 80 * s, 70 * s), ">")) careerTier = (careerTier + 1) % nT;
-            Text(x, y + 74 * s, bw, 32 * s, "IŞIKLAR:  ● İLK 3    ● TARAFTAR HEDEFİ    ● BİRİNCİLİK         LİG IŞIĞI " + Career.TierLights(careerTier) + "/12", 19, new Color(1, 1, 1, 0.65f));
-            float ry = y + 116 * s;
-            if (!open)
-            {
-                Text(x, ry, bw, 60 * s, "KİLİTLİ  -  önce " + Career.Tiers[careerTier - 1].boss.name + " adlı lideri yen", 28, new Color(1f, 0.45f, 0.4f));
-                if (Button(new Rect(x, ry + 80 * s, 300 * s, 70 * s), "GERİ")) menuScreen = Screen2.Main;
-                return;
-            }
-            for (int e = 0; e < 5; e++)
-            {
-                var ev = tier.events[e];
-                bool boss = e == 4;
-                bool evOpen = !boss || Career.BossOpen(careerTier);
-                var td = TrackDef.All[ev.track];
-                Rect r = new Rect(x, ry, bw - 190 * s, bh);
-                string label = ev.name;
-                if (boss && !evOpen) label = "LİDER: ???   (" + tier.lightsToBoss + " IŞIK GEREKLİ)";
-                if (evOpen && Button(r, "")) { pending = Career.MakeConfig(careerTier, e); menuScreen = Screen2.Garage; if (!Career.CarUnlocked(g.selectedModel)) g.selectedModel = FirstUnlocked(); RefreshPreview(); }
-                if (!evOpen && rep) { GBegin(); Box(r.x, r.y, r.width, r.height, new Color(0.04f, 0.06f, 0.1f, 0.7f)); GEnd(); }
-                Color tc = boss ? new Color(1f, 0.4f, 0.6f) : Color.white;
-                if (!evOpen) tc = new Color(1, 1, 1, 0.35f);
-                Text(r.x + 18 * s, r.y, r.width, bh * 0.62f, label, 25, tc);
-                string info = td.name + (ev.reverse ? " TERS" : "") + "  •  " + ev.laps + " TUR" + (ev.fanTarget > 0 ? "  •  HEDEF " + ev.fanTarget.ToString("N0") + " TARAFTAR" : "  •  " + tier.boss.title + "'ı geç");
-                Text(r.x + 18 * s, r.y + bh * 0.5f, r.width, bh * 0.5f, info, 17, new Color(0.75f, 0.85f, 1f, evOpen ? 0.85f : 0.3f));
-                Lights(x + bw - 170 * s, ry + bh * 0.5f - 18 * s, 36 * s, Career.Lights(careerTier, e), boss);
-                ry += bh + 10 * s;
-            }
-            if (Career.BossBeaten(careerTier))
-                Text(x, ry + 4 * s, bw, 34 * s, "LİDER YENİLDİ  -  " + CarModel.All[tier.boss.car].name + " AÇILDI", 22, new Color(0.4f, 1f, 0.5f));
-            if (Button(new Rect(x, ry + 44 * s, 300 * s, 70 * s), "GERİ")) menuScreen = Screen2.Main;
         }
 
         int FirstUnlocked()
@@ -1238,7 +1197,7 @@ namespace CeyoRush
             if (Button(new Rect(W - bw * 2 - 80 * s, by, bw, bh), "TEKRAR YARIŞ", true)) g.StartRace(g.cfg);
             if (g.cfg.Career)
             {
-                if (Button(new Rect(W - bw - 60 * s, by, bw, bh), "KARİYER")) { g.ToMenu(); menuScreen = Screen2.Career; careerTier = Mathf.Min(Career.unlockedTier, Career.Tiers.Length - 1); RefreshPreview(); }
+                if (Button(new Rect(W - bw - 60 * s, by, bw, bh), "KARİYER")) { g.ToMenu(); menuScreen = Screen2.League; careerTier = Mathf.Clamp(g.cfg != null && g.cfg.Career ? g.cfg.tier : Career.unlockedTier, 0, Career.Tiers.Length - 1); RefreshPreview(); }
             }
             else if (Button(new Rect(W - bw - 60 * s, by, bw, bh), "ANA MENÜ")) { g.ToMenu(); menuScreen = Screen2.Main; RefreshPreview(); }
         }

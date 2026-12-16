@@ -95,6 +95,54 @@ namespace CeyoRush
             12000, 20000, 15000, 10000, 5000, 25000,
         };
 
+        // Her ligin neon rengi (kart ve baslik)
+        public static readonly Color[] Neon =
+        {
+            new Color(0.35f, 0.95f, 1f), new Color(1f, 0.35f, 0.75f), new Color(1f, 0.62f, 0.2f),
+            new Color(1f, 0.28f, 0.25f), new Color(0.7f, 0.45f, 1f), new Color(1f, 0.85f, 0.3f)
+        };
+
+        // Liderin sartlari: lider yarisini acmak icin isiklara ek olarak tamamlanmasi gereken gorevler.
+        // tur: 0 saldiri isabeti, 1 taraftar, 2 farkli arac, 3 drift (sn), 4 imha
+        public const int DemandCount = 4;
+        static readonly int[] DHits = { 8, 14, 20, 28, 36, 45 };
+        static readonly int[] DFans = { 2500, 4500, 7000, 10000, 14000, 18000 };
+        static readonly int[] DCars = { 2, 3, 3, 4, 4, 5 };
+        static readonly int[] DDrift = { 20, 0, 45, 0, 80, 0 };
+        static readonly int[] DTake = { 0, 3, 0, 6, 0, 10 };
+
+        public static int DemandKind(int t, int k) { return k < 3 ? k : (t % 2 == 0 ? 3 : 4); }
+        public static int DemandTarget(int t, int k)
+        {
+            switch (DemandKind(t, k)) { case 0: return DHits[t]; case 1: return DFans[t]; case 2: return DCars[t]; case 3: return DDrift[t]; default: return DTake[t]; }
+        }
+        public static int DemandValue(int t, int k)
+        {
+            Load();
+            int kind = DemandKind(t, k);
+            if (kind == 2) { int m = carsUsed[t], n = 0; while (m != 0) { n += m & 1; m >>= 1; } return n; }
+            int v = dprog[t * 5 + kind];
+            return kind == 3 ? v / 10 : v;
+        }
+        public static string DemandText(int t, int k)
+        {
+            int n = DemandTarget(t, k);
+            switch (DemandKind(t, k))
+            {
+                case 0: return n + " saldırı gücüyle isabet et";
+                case 1: return n.ToString("N0") + " taraftar kazan";
+                case 2: return n + " farklı araçla etap bitir";
+                case 3: return "Toplam " + n + " sn drift at";
+                default: return n + " rakibi imha et";
+            }
+        }
+        public static bool DemandsMet(int t) { for (int k = 0; k < DemandCount; k++) if (DemandValue(t, k) < DemandTarget(t, k)) return false; return true; }
+        public static int MaxTierLights { get { return 15; } }
+        public static int TierLightsAll(int t) { int n = 0; for (int e = 0; e < 5; e++) n += Count(Lights(t, e)); return n; }
+
+        static int[] dprog;    // [lig*5 + tur]
+        static int[] carsUsed; // lig basina arac bit maskesi
+
         public static int fans;          // kariyer boyunca toplam taraftar
         public static int unlockedTier;  // acik en yuksek lig
         public static int bossesBeaten;  // yenilen lider sayisi (bit maskesi)
@@ -110,6 +158,10 @@ namespace CeyoRush
             bossesBeaten = PlayerPrefs.GetInt("c_boss", 0);
             lights = new int[Tiers.Length * 5];
             for (int i = 0; i < lights.Length; i++) lights[i] = PlayerPrefs.GetInt("c_l" + i, 0);
+            dprog = new int[Tiers.Length * 5];
+            for (int i = 0; i < dprog.Length; i++) dprog[i] = PlayerPrefs.GetInt("c_d" + i, 0);
+            carsUsed = new int[Tiers.Length];
+            for (int i = 0; i < carsUsed.Length; i++) carsUsed[i] = PlayerPrefs.GetInt("c_cu" + i, 0);
         }
 
         static void Save()
@@ -118,6 +170,8 @@ namespace CeyoRush
             PlayerPrefs.SetInt("c_tier", unlockedTier);
             PlayerPrefs.SetInt("c_boss", bossesBeaten);
             for (int i = 0; i < lights.Length; i++) PlayerPrefs.SetInt("c_l" + i, lights[i]);
+            for (int i = 0; i < dprog.Length; i++) PlayerPrefs.SetInt("c_d" + i, dprog[i]);
+            for (int i = 0; i < carsUsed.Length; i++) PlayerPrefs.SetInt("c_cu" + i, carsUsed[i]);
             PlayerPrefs.Save();
         }
 
@@ -126,6 +180,8 @@ namespace CeyoRush
             Load();
             fans = 0; unlockedTier = 0; bossesBeaten = 0;
             for (int i = 0; i < lights.Length; i++) lights[i] = 0;
+            for (int i = 0; i < dprog.Length; i++) dprog[i] = 0;
+            for (int i = 0; i < carsUsed.Length; i++) carsUsed[i] = 0;
             Save();
         }
 
@@ -133,7 +189,7 @@ namespace CeyoRush
         public static int Count(int mask) { int n = 0; if ((mask & 1) != 0) n++; if ((mask & 2) != 0) n++; if ((mask & 4) != 0) n++; return n; }
         public static int TierLights(int t) { int n = 0; for (int e = 0; e < 4; e++) n += Count(Lights(t, e)); return n; }
         public static int TotalLights() { int n = 0; for (int t = 0; t < Tiers.Length; t++) for (int e = 0; e < 5; e++) n += Count(Lights(t, e)); return n; }
-        public static bool BossOpen(int t) { return TierLights(t) >= Tiers[t].lightsToBoss; }
+        public static bool BossOpen(int t) { return TierLights(t) >= Tiers[t].lightsToBoss && DemandsMet(t); }
         public static bool BossBeaten(int t) { Load(); return (bossesBeaten & (1 << t)) != 0; }
 
         // Fan seviyesi: her seviye bir oncekinden %25 daha fazla taraftar ister.
@@ -173,7 +229,7 @@ namespace CeyoRush
         // Yaris sonucu: kazanilan isiklari ve acilanlari dondurur.
         public class Result { public int gained, newMask; public bool bossWon, tierUnlocked; public string unlockedCars = ""; public int fansEarned; }
 
-        public static Result Finish(RaceConfig cfg, int place, int raceFans, bool beatBoss)
+        public static Result Finish(RaceConfig cfg, int place, int raceFans, bool beatBoss, int hits, int takedowns, float driftSec, int car)
         {
             Load();
             var r = new Result();
@@ -181,6 +237,10 @@ namespace CeyoRush
             for (int i = 0; i < CarModel.All.Length; i++) if (CarUnlocked(i)) before |= 1 << i;
             r.fansEarned = raceFans;
             fans += raceFans;
+            // liderin sartlari ilerlemesi
+            int b = cfg.tier * 5;
+            dprog[b] += hits; dprog[b + 1] += raceFans; dprog[b + 3] += Mathf.RoundToInt(driftSec * 10f); dprog[b + 4] += takedowns;
+            if (car >= 0 && car < 31) carsUsed[cfg.tier] |= 1 << car;
             int mask = 0;
             if (place <= 3) mask |= LightPodium;
             if (cfg.fanTarget > 0 && raceFans >= cfg.fanTarget) mask |= LightFans;

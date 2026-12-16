@@ -575,7 +575,7 @@ namespace CeyoRush
             if (cfg.Career)
             {
                 bool beatBoss = bossCar != null && (!bossCar.finished || bossCar.finishTime > player.finishTime || player.place < bossCar.place);
-                careerResult = Career.Finish(cfg, player.place, score.fans, beatBoss);
+                careerResult = Career.Finish(cfg, player.place, score.fans, beatBoss, score.stats.hits, score.stats.takedowns, score.stats.driftTime, selectedModel);
             }
             state = State.Finished;
             resultsTimer = 3.5f;
