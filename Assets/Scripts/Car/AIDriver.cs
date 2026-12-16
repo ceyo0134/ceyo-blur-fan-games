@@ -169,6 +169,12 @@ namespace CeyoRush
             {
                 if (near != null && (near.pos - car.pos).magnitude < 20f && car.UseType(PowerType.Wave, false)) return;
                 if (car.UseType(PowerType.Shield, false)) return;
+                // arkaya fuze ya da mayin: gelen fuzeyi havada patlatir
+                if (near != null && (near.pos - car.pos).magnitude < 45f)
+                {
+                    if (car.UseType(PowerType.Mine, true)) return;
+                    if (car.UseType(PowerType.Missile, true)) return;
+                }
             }
             if (car.Health01 < 0.45f && car.UseType(PowerType.Repair, false)) return;
             if (pers == Personality.Savunmaci && car.Health01 < 0.7f && car.UseType(PowerType.Repair, false)) return;

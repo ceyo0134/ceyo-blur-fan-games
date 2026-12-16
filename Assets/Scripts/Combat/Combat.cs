@@ -309,7 +309,7 @@ namespace CeyoRush
             Sfx.Play(Sfx.MissileLaunch, m.pos, 1f, Random.Range(0.95f, 1.05f));
             FX.Smoke(m.pos - d, -d * 4f, 1.2f);
             if (target != null && target.isPlayer)
-                Game.I.hud.Warn("FÜZE KİLİTLENDİ!", new Color(1f, 0.25f, 0.2f), 1.2f);
+                Game.I.hud.Warn("FÜZE KİLİTLENDİ!  ARKAYA FÜZE / MAYIN AT", new Color(1f, 0.25f, 0.2f), 1.6f);
         }
 
         void FireBolt(Car c, bool rear, int k)
@@ -566,8 +566,31 @@ namespace CeyoRush
                     m.go.transform.rotation = Quaternion.LookRotation(m.dir);
                     if (Random.value < 0.6f) FX.Fire(m.pos - m.dir * 0.8f, -m.dir * 6f, 0.6f);
 
+                    // savunma: fuze, baska bir fuzeye ya da mayina carparsa araca degmeden havada patlar
+                    for (int j = 0; j < missiles.Count && !m.dead; j++)
+                    {
+                        var o2 = missiles[j];
+                        if (o2 == m || o2.dead || o2.owner == m.owner) continue;
+                        if ((o2.pos - m.pos).sqrMagnitude < 3.2f * 3.2f)
+                        {
+                            m.dead = true; o2.dead = true;
+                            Explode((m.pos + o2.pos) * 0.5f, null, 1f);
+                            Blocked(m, o2.owner);
+                        }
+                    }
+                    for (int j = 0; j < mines.Count && !m.dead; j++)
+                    {
+                        var mn = mines[j];
+                        if (mn.dead || mn.owner == m.owner) continue;
+                        if ((mn.pos - m.pos).sqrMagnitude < 3.4f * 3.4f)
+                        {
+                            m.dead = true; mn.dead = true;
+                            Explode(mn.pos + Vector3.up * 0.6f, null, 1.1f);
+                            Blocked(m, mn.owner);
+                        }
+                    }
                     // carpisma
-                    foreach (var o in Game.I.cars)
+                    if (!m.dead) foreach (var o in Game.I.cars)
                     {
                         if (o.wrecked) continue;
                         if (o == m.owner && m.age < 1.5f) continue;
@@ -594,6 +617,17 @@ namespace CeyoRush
                     m.go.GetComponent<MeshRenderer>().enabled = false;
                     missiles.RemoveAt(i);
                 }
+            }
+        }
+
+        // gelen fuze engellendi: engelleyen oyuncuysa bildirim ve taraftar
+        void Blocked(Missile m, Car by)
+        {
+            Sfx.Play(Sfx.MissileLaunch, m.pos, 0.6f, 0.6f);
+            if (by != null && by.isPlayer)
+            {
+                Game.I.hud.Warn("FÜZE ENGELLENDİ!", new Color(0.4f, 1f, 0.5f), 1.2f);
+                Game.I.score.Blocked();
             }
         }
 
