@@ -93,10 +93,14 @@ namespace CeyoRush
                 if (!slideAlive) slideFinger = -1;
                 if (pressed[(int)TouchLayout.B.Gas] && pressed[(int)TouchLayout.B.Brake]) kThr = -1;
             }
+            bool digitalTouch = touchSteerSet && slideFinger < 0;
             if (touchSteerSet) kSteer = touchSteer;
+            // dokunmatik tuslarda: hizli giderken tam kilit yok, direksiyon yavasca artar (ince ayar)
+            if (digitalTouch && Game.I != null && Game.I.player != null)
+                kSteer *= Mathf.Lerp(1f, 0.62f, Mathf.Clamp01(Game.I.player.Speed / 55f));
 
-            // direksiyon yumusatma (klavye icin)
-            float rate = Mathf.Abs(kSteer) > Mathf.Abs(steerSmooth) ? 6f : 9f;
+            // direksiyon yumusatma (klavye / tus icin)
+            float rate = Mathf.Abs(kSteer) > Mathf.Abs(steerSmooth) ? (digitalTouch ? 3.2f : 5f) : 9f;
             steerSmooth = slideFinger >= 0 ? kSteer : Mathf.MoveTowards(steerSmooth, kSteer, rate * dt);
             steer = steerSmooth;
             throttle = kThr;

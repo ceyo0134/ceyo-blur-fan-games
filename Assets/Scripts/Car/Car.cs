@@ -248,7 +248,7 @@ namespace CeyoRush
             damperC = 2f * Mathf.Sqrt(springK * rb.mass * 0.25f) * 0.38f;
             preload = rb.mass * 9.81f * 0.25f;
             // arac ozellikleri -> Ceyo City birimleri (her aracin hissi farkli)
-            gripK = Mathf.Lerp(1.22f, 1.6f, Mathf.InverseLerp(6.2f, 9.2f, model.grip));
+            gripK = Mathf.Lerp(1.5f, 1.9f, Mathf.InverseLerp(6.2f, 9.2f, model.grip));
             steerDeg = Mathf.Lerp(30f, 38f, Mathf.InverseLerp(1.85f, 2.4f, model.steer));
         }
 
@@ -421,7 +421,8 @@ namespace CeyoRush
             float accel = model.accel * 0.82f * (nitroTimer > 0 ? (Mods.On(this, Mods.Mod.NitroPlus) ? 2.0f : 1.7f) : (driftBoostTimer > 0 ? 1.35f : 1f));
 
             // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
-            float maxSteer = steerDeg * Mathf.Max(0.1f, 1f / (1f + (speedAbs / 15f) * (speedAbs / 15f)));
+            // pist icin: yuksek hizda da viraj alinabilsin (sehir oyununa gore daha az azalir)
+            float maxSteer = Mathf.Max(4.5f, steerDeg / (1f + (speedAbs / 24f) * (speedAbs / 24f)));
             if (!isPlayer) maxSteer = Mathf.Lerp(steerDeg, steerDeg * 0.3f, Mathf.Clamp01(speedAbs / 50f));
             float want = alive ? Mathf.Clamp(steer, -1f, 1f) : 0f;
             if (isPlayer)
@@ -531,14 +532,21 @@ namespace CeyoRush
             groundedWheels = g;
 
             if (arcadeDrift) DriftTick(dt, g, th, brake);
-            else if (isPlayer && alive && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 8f && ab > 4f)
+            else if (isPlayer && alive && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 8f && ab > 2f)
             {
                 // denge kontrolu: istemeden kaymayi sonumle (duz gidebilsin)
                 float yaw = Vector3.Dot(rb.angularVelocity, up);
-                float k2 = Mathf.SmoothStep(0f, 1f, (ab - 4f) / 12f);
-                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * 0.9f * k2);
+                float k2 = Mathf.SmoothStep(0f, 1f, (ab - 2f) / 8f);
+                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * 1.2f * k2);
                 Vector3 latV = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
-                rb.AddForce(-latV * mass * 1.2f * k2);
+                rb.AddForce(-latV * mass * 2.2f * k2);
+            }
+            // arcade donus yardimi: direksiyona gore istenen donus hizina yaklastir (cevik ve kaymayan surus)
+            if (isPlayer && alive && !arcadeDrift && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 3f)
+            {
+                float yawNow = Vector3.Dot(rb.angularVelocity, up);
+                float wantYaw = steerIn * Mathf.Lerp(1.7f, 0.85f, Mathf.Clamp01(speedAbs / 55f)) * Mathf.Sign(vf) * Mathf.Clamp01(speedAbs / 8f);
+                rb.AddTorque(up * (wantYaw - yawNow) * 5f, ForceMode.Acceleration);
             }
             if (g >= 2 && !arcadeDrift && !spinning && alive && ab > 35f)
             {
@@ -603,10 +611,10 @@ namespace CeyoRush
             else dSwitch = 0f;
             float tgt;
             if (Mathf.Abs(st) < 0.15f) { dExit += dt; tgt = 10f; }
-            else { dExit = 0f; tgt = Mathf.Lerp(25f, 45f, Mathf.Clamp01(same)); }
-            if (brake > 0.4f) tgt = Mathf.Min(tgt + 6f, 50f);
+            else { dExit = 0f; tgt = Mathf.Lerp(20f, 40f, Mathf.Clamp01(same)); }
+            if (brake > 0.4f) tgt = Mathf.Min(tgt + 8f, 48f);
             driftAng = Mathf.MoveTowards(driftAng, tgt, dt * Mathf.Lerp(28f, 55f, Mathf.Clamp01(dIn / 0.8f)));
-            float turn = (Mathf.Abs(st) < 0.15f ? 0.12f : 0.3f + 0.45f * Mathf.Clamp01(same)) * Mathf.Clamp(s / 25f, 0.55f, 1.1f);
+            float turn = (Mathf.Abs(st) < 0.15f ? 0.15f : 0.38f + 0.55f * Mathf.Clamp01(same)) * Mathf.Clamp(s / 25f, 0.55f, 1.1f);
             vd = Quaternion.AngleAxis(dDir * turn * Mathf.Rad2Deg * dt, Vector3.up) * vd;
             float acc = th > 0.1f ? model.accel * 0.5f * th * Mathf.Max(0f, 1f - s / Mathf.Max(10f, model.maxSpeed)) : -1.5f;
             if (nitroTimer > 0) acc += model.accel * 0.45f;
@@ -622,7 +630,8 @@ namespace CeyoRush
             float err = Vector3.SignedAngle(ff, wantDir, Vector3.up);
             float yawRate = dDir * turn + Mathf.Clamp(err * 0.07f, -2f, 2f);
             Vector3 av = rb.angularVelocity; av.y = yawRate; rb.angularVelocity = av;
-            if (dExit > 0.45f && Mathf.Abs(err) < 8f && driftAng < 13f) EndDrift();
+            if (dExit > 0.25f && Mathf.Abs(err) < 10f && driftAng < 14f) EndDrift();
+            if (!handbrake && Mathf.Abs(st) < 0.15f && dExit > 0.6f) EndDrift();   // birakinca kesin biter
         }
 
         // ---------------------------------------------------------------- CARPISMALAR
@@ -652,6 +661,10 @@ namespace CeyoRush
                     float dmg = impact * 0.55f * (other.rb.mass / rb.mass);
                     TakeDamage(dmg, other, point, DamageKind.Collision);
                     knockedBy = other; knockTime = Time.time;
+                    // arac arasi carpismada asiri donme / firlama olmasin
+                    Vector3 av2 = rb.angularVelocity;
+                    av2.y = Mathf.Clamp(av2.y, -2.5f, 2.5f); av2.x = Mathf.Clamp(av2.x, -1.5f, 1.5f); av2.z = Mathf.Clamp(av2.z, -1.5f, 1.5f);
+                    rb.angularVelocity = av2;
                     if (rack != null) rack.Jolt(Mathf.Clamp01(impact / 15f));
                     if (isPlayer) Game.I.cam.Shake(Mathf.Clamp01(impact / 25f) * 0.5f);
                 }
@@ -670,6 +683,12 @@ namespace CeyoRush
                 }
                 else if (!enter && Speed > 10f && Random.value < 0.35f)
                     FX.Sparks(point, -Forward + Vector3.up * 0.2f, 1);
+                // duvara takilmasin: duvara dogru hizi sil, boyunca kaydir, savrulmayi sonumle
+                Vector3 nh = new Vector3(n.x, 0, n.z).normalized;
+                Vector3 vv = rb.velocity;
+                float into = Vector3.Dot(vv, nh);
+                if (into < 0f) rb.velocity = vv - nh * into * 1.15f;
+                Vector3 av = rb.angularVelocity; av.y *= 0.85f; av.x *= 0.8f; av.z *= 0.8f; rb.angularVelocity = av;
             }
             else if (enter && impact > 6f)
             {
