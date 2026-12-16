@@ -1,0 +1,2 @@
+Rajdhani - Copyright 2014 The Rajdhani Project Authors (https://github.com/itfoundry/rajdhani)
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org)

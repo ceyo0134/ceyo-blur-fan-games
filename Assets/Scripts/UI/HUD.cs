@@ -104,9 +104,12 @@ namespace CeyoRush
         {
             if (lbl == null)
             {
-                lbl = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
+                uiFont = Resources.Load<Font>("Fonts/Rajdhani-Bold");   // yarisa yakisan, kosegen hatli kalin font (SIL OFL)
+                lbl = new GUIStyle(GUI.skin.label) { fontStyle = uiFont != null ? FontStyle.Normal : FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
+                if (uiFont != null) lbl.font = uiFont;
                 lbl.normal.textColor = Color.white;
-                btn = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
+                btn = new GUIStyle(GUI.skin.button) { fontStyle = uiFont != null ? FontStyle.Normal : FontStyle.Bold };
+                if (uiFont != null) btn.font = uiFont;
                 btn.normal.background = texBtn; btn.hover.background = texBtnHover; btn.active.background = texBtnActive;
                 btn.focused.background = texBtn;
                 btn.normal.textColor = Color.white; btn.hover.textColor = Color.white; btn.active.textColor = Color.white;
@@ -386,7 +389,8 @@ namespace CeyoRush
             Para(x, y, w, h, skew, Edge);
         }
 
-        void Italic(bool on) { lbl.fontStyle = on ? FontStyle.BoldAndItalic : FontStyle.Bold; }
+        Font uiFont;
+        void Italic(bool on) { lbl.fontStyle = on ? (uiFont != null ? FontStyle.Italic : FontStyle.BoldAndItalic) : (uiFont != null ? FontStyle.Normal : FontStyle.Bold); }
 
         // parlayan yazi
         void GlowText(float x, float y, float w, float h, string t, float size, Color c, TextAnchor a)

@@ -239,6 +239,7 @@ namespace CeyoRush
                 paintMat.SetFloat("_Glossiness", 1f);
                 paintMat.SetFloat("_Metallic", 0.35f);
             }
+            if (full) { paintMat.SetColor("_RimColor", new Color(0.55f, 0.7f, 1f, 0.55f)); paintMat.SetFloat("_RimPower", 3.2f); }
             p.paint = paintMat;
 
             int wi = 0;
