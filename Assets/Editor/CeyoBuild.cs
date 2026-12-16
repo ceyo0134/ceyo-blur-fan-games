@@ -121,4 +121,41 @@ public static class CeyoBuild
             EditorApplication.Exit(1);
         }
     }
+
+    // Reklam videosu icin Linux surumu (GitHub Actions'ta sanal ekranda calisir, MP4 cikarir)
+    public static void Linux()
+    {
+        SahneHazirla();
+        AyarYaz("ProjectSettings/ProjectSettings.asset", "activeInputHandler", 0);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogStripping", 1);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepLinear", true);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepExp", true);
+        AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepExp2", true);
+        PlayerSettings.companyName = "ceyo0134";
+        PlayerSettings.productName = "Ceyo Rush";
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.defaultScreenWidth = 1920;
+        PlayerSettings.defaultScreenHeight = 1080;
+        PlayerSettings.resizableWindow = true;
+        PlayerSettings.runInBackground = true;
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLCore });
+
+        string yol = Arg("-customBuildPath", "build/StandaloneLinux64/CeyoRush");
+        if (Directory.Exists(yol) || !Path.HasExtension(yol) && yol.EndsWith("/")) yol = Path.Combine(yol, "CeyoRush");
+        Directory.CreateDirectory(Path.GetDirectoryName(yol));
+        var rapor = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { SahnePath },
+            locationPathName = yol,
+            target = BuildTarget.StandaloneLinux64,
+            options = BuildOptions.None
+        });
+        if (rapor.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError("Derleme basarisiz: " + rapor.summary.result);
+            EditorApplication.Exit(1);
+        }
+    }
 }

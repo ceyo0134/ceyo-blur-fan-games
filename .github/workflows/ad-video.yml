@@ -1,0 +1,129 @@
+name: Reklam Videosu (MP4)
+
+# Oyunun Linux surumunu derler, sanal ekranda 2 dakikalik sinematik reklami oynatir,
+# her kareyi kaydeder ve sessiz/yazisiz bir MP4 olarak Releases'e yukler.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ccr-4feacadd-dkq9fo]
+    paths:
+      - '.github/workflows/ad-video.yml'
+      - 'Assets/Scripts/Core/AdFilm.cs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reklam-videosu
+  cancel-in-progress: true
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Disk alani ac
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          tool-cache: false
+
+      - uses: actions/checkout@v4
+
+      - name: Unity 6 surumunu sec
+        id: ver
+        run: |
+          V=$(curl -s "https://hub.docker.com/v2/repositories/unityci/editor/tags?page_size=100&name=ubuntu-6000.0" | jq -r '.results[].name' | grep -E '^ubuntu-6000\.0\.[0-9]+f[0-9]+-linux-il2cpp-3$' | sed -E 's/^ubuntu-(.*)-linux-il2cpp-3$/\1/' | sort -V | tail -1)
+          [ -n "$V" ] || V=6000.0.32f1
+          echo "Secilen Unity: $V"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          printf 'm_EditorVersion: %s\n' "$V" > ProjectSettings/ProjectVersion.txt
+
+      - name: Hazir lisans var mi?
+        run: |
+          if [ -n "${{ secrets.UNITY_LICENSE }}" ]; then echo "HAVE_ULF=1" >> "$GITHUB_ENV"; fi
+
+      - name: Unity Hub kur
+        if: env.HAVE_ULF != '1'
+        run: |
+          wget -qO - https://hub.unity3d.com/linux/keys/public | gpg --dearmor | sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] https://hub.unity3d.com/linux/repos/deb stable main" | sudo tee /etc/apt/sources.list.d/unityhub.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unityhub
+
+      - name: Unity lisansini al (ULF)
+        if: env.HAVE_ULF != '1'
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then echo "UNITY_EMAIL / UNITY_PASSWORD secret'lari eksik"; exit 1; fi
+          L=$(dpkg -L unityhub | grep -E '/Unity\.Licensing\.Client$' | head -1)
+          echo "Licensing Client: $L"
+          set +e
+          "$L" --activate-ulf --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1 | cat
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then
+            echo "activate-ulf basarisiz ($rc), --activate-all --include-personal deneniyor"
+            "$L" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1 | cat
+          fi
+          set -e
+          ULF=$(find "$HOME/.local/share/unity3d" /usr/share/unity3d -name 'Unity_lic.ulf' 2>/dev/null | head -1)
+          echo "ULF: ${ULF:-YOK}"
+          tail -40 "$HOME/.config/unity3d/Unity/Unity.Licensing.Client.log" 2>/dev/null || true
+          [ -n "$ULF" ] || { echo "Lisans dosyasi olusmadi"; exit 1; }
+          { echo 'UNITY_LICENSE<<ULF_EOF'; cat "$ULF"; echo; echo 'ULF_EOF'; } >> "$GITHUB_ENV"
+
+      - name: Library onbellegi
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library6-Linux-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library6-Linux-
+
+      - name: Unity ile Linux surumunu derle
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE || secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ steps.ver.outputs.v }}
+          targetPlatform: StandaloneLinux64
+          buildName: CeyoRush
+          buildMethod: CeyoBuild.Linux
+          versioning: None
+
+      - name: Sanal ekran ve ffmpeg kur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri libglu1-mesa mesa-utils
+
+      - name: Reklami cek (kare kare)
+        timeout-minutes: 280
+        run: |
+          sudo chown -R "$USER" build
+          ls -la build/StandaloneLinux64
+          EXE=$(find build/StandaloneLinux64 -maxdepth 1 -type f -name 'CeyoRush*' ! -name '*.so' | head -1)
+          chmod +x "$EXE"
+          mkdir -p frames
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$EXE" -adfilm -adout "$PWD/frames" -adw 1920 -adh 1080 \
+            -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -force-glcore -logFile - 2>&1 | grep -E "ADFILM|Exception|Error|error" | head -400 || true
+          echo "Kare sayisi: $(ls frames | wc -l)"
+
+      - name: MP4 olustur ve yayinla
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(ls frames 2>/dev/null | wc -l)
+          [ "$N" -gt 30 ] || { echo "Kare yok"; exit 1; }
+          ffmpeg -y -loglevel error -framerate 30 -i frames/%05d.jpg -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -movflags +faststart CeyoRush_Reklam.mp4
+          ls -la CeyoRush_Reklam.mp4
+          TAG="reklam-${{ github.run_number }}"
+          gh release create "$TAG" CeyoRush_Reklam.mp4 --repo "${{ github.repository }}" --title "Ceyo Rush Reklam #${{ github.run_number }}" --notes "2 dakikalik sessiz, yazisiz reklam videosu ($N kare, 1080p 30fps)." --latest=false
+          echo "Indirme: https://github.com/${{ github.repository }}/releases/download/$TAG/CeyoRush_Reklam.mp4"

@@ -235,6 +235,7 @@ namespace CeyoRush
         void Start()
         {
             if (probe != null) probe.RenderProbe();
+            if (AdFilm.Requested()) StartCoroutine(adFilm.Record());
         }
 
         void SetupLighting()
@@ -427,7 +428,7 @@ namespace CeyoRush
         {
             input.Read(Time.unscaledDeltaTime);
             adFilm.Tick(Time.unscaledDeltaTime);
-            if (adFilm.active) input.pause = false;
+            if (adFilm.active) { input.pause = false; AudioListener.volume = 0f; }
             if (input.pause)
             {
                 if (state == State.Race || state == State.Countdown || state == State.Finished) SetPaused(!paused);
