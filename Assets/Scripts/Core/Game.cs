@@ -404,6 +404,7 @@ namespace CeyoRush
                 if (raceActive)
                 {
                     if (input.cycle) { player.CycleSlot(); Sfx.Play2D(Sfx.Click, 0.6f, 1.2f); }
+                    if (input.selectSlot >= 0 && player.SelectSlot(input.selectSlot)) Sfx.Play2D(Sfx.Click, 0.6f, 1.35f);
                     if (input.fireFwd) player.UseItem(false);
                     if (input.fireBack) player.UseItem(true);
                 }

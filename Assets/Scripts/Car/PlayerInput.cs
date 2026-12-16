@@ -8,6 +8,9 @@ namespace CeyoRush
         public float steer, throttle;
         public bool handbrake, fireFwd, fireBack, cycle, pause, lookBack;
         public bool touchActive;
+        public int selectSlot = -1;   // guc secme: 0..2 (1/2/3 tuslari, ok yukari/asagi d-pad, HUD yuvalarina dokunma)
+        public static Rect[] slotRects = new Rect[3];   // HUD her karede doldurur (ekran koordinati, ust-sol)
+        public static int slotRectCount;
         float steerSmooth;
 
         // dokunmatik: TouchLayout tuslari (HUD cizer, burasi okur) + istege bagli kaydirmali direksiyon
@@ -32,6 +35,10 @@ namespace CeyoRush
             kCycle = Input.GetKey(KeyCode.Tab) || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.X);
             kPause = Input.GetKey(KeyCode.Escape) || Input.GetKey(KeyCode.P);
             lookBack = Input.GetKey(KeyCode.C);
+            selectSlot = -1;
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) selectSlot = 0;
+            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) selectSlot = 1;
+            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) selectSlot = 2;
 
             // oyun kolu (varsayilan Input Manager eksenleri + butonlar)
             float jx = 0, jy = 0;
@@ -68,6 +75,13 @@ namespace CeyoRush
                         continue;
                     }
                     if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
+                    if (t.phase == TouchPhase.Began)
+                    {
+                        bool onSlot = false;
+                        for (int si = 0; si < slotRectCount; si++)
+                            if (slotRects[si].Contains(p)) { selectSlot = si; onSlot = true; break; }
+                        if (onSlot) continue;
+                    }
                     int h = TouchLayout.Hit(p);
                     if (h < 0)
                     {

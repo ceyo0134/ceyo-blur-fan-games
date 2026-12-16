@@ -46,6 +46,37 @@ namespace CeyoRush
             return r;
         }
 
+        // aracin gercek modelinden (govde altindaki tum mesh'ler) arka tamponun yerini hesapla
+        static Vector3 RearMount(Car c)
+        {
+            Transform body = c.parts.body;
+            bool any = false;
+            Vector3 mn = Vector3.zero, mx = Vector3.zero;
+            foreach (var mf in body.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mr == null || !mr.enabled) continue;
+                string n = mf.name.ToLowerInvariant();
+                if (n.Contains("glow") || n.Contains("parilti") || n.Contains("kalkan") || n.Contains("far") || n.Contains("raf")) continue;
+                Bounds b = mf.sharedMesh.bounds;
+                Matrix4x4 m = body.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 cpt = b.center + Vector3.Scale(b.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
+                    Vector3 q = m.MultiplyPoint3x4(cpt);
+                    if (!any) { mn = mx = q; any = true; }
+                    else { mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q); }
+                }
+            }
+            if (!any || mx.z - mn.z < 1f)
+                return new Vector3(0, Mathf.Clamp(c.parts.height * 0.6f, 0.8f, 1.45f), -(c.parts.length * 0.5f + 0.45f));
+            float hgt = mx.y - mn.y;
+            // tamponun 0.5 m arkasi, govde yuksekliginin ~%62'si (bagaj/spoyler hizasi), yatayda aracin ortasi
+            float y = Mathf.Clamp(mn.y + hgt * 0.62f, mn.y + 0.55f, mn.y + 1.6f);
+            return new Vector3((mn.x + mx.x) * 0.5f, y, mn.z - 0.5f);
+        }
+
         static void BuildMeshes()
         {
             if (panelMesh != null) return;
@@ -91,7 +122,7 @@ namespace CeyoRush
             BuildMeshes();
             // arka tamponun hemen arkasi ve biraz ustu; kameraya (arkaya-yukari) bakacak sekilde egik
             // her aracin kendi olcusune gore: tamponun arkasi, govde yuksekliginin ~%60'i
-            basePos = new Vector3(0, Mathf.Clamp(c.parts.height * 0.6f, 0.8f, 1.45f), -(c.parts.length * 0.5f + 0.45f));
+            basePos = RearMount(c);
             baseRot = Quaternion.Euler(22f, 0, 0);
             transform.localPosition = basePos;
             transform.localRotation = baseRot;

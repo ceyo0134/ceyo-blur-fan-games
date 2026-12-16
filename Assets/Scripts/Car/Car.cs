@@ -336,7 +336,7 @@ namespace CeyoRush
             bool control = HasControl;
 
             // drift durumu: oyuncu icin FixedUpdate'teki arcade drift belirler; rakipler el freniyle kayar
-            bool nowDrift = isPlayer ? arcadeDrift : (control && handbrake && slip > 4f && Mathf.Abs(vf) > 12f);
+            bool nowDrift = control && Mathf.Abs(vf) > 12f && (isPlayer ? (slip > 8f || (handbrake && slip > 4f)) : (handbrake && slip > 4f));
             if (nowDrift && !drifting) { drifting = true; driftTime = 0; }
             if (drifting)
             {
@@ -446,13 +446,13 @@ namespace CeyoRush
                 float w = Mathf.SmoothStep(0f, 1f, (ab - 6f) / 20f) * 0.65f;
                 steerTarget = Mathf.Lerp(steerTarget, Mathf.Clamp(beta, -maxSteer, maxSteer), w);
             }
-            if (isPlayer && active && !spinning) DriftEnter(vf, beta); else if (arcadeDrift) EndDrift();
-            if (arcadeDrift) steerTarget = -dDir * Mathf.Min(driftAng * 0.7f, 32f);
+            if (arcadeDrift) EndDrift();   // eski 50 derecelik arcade drift kaldirildi
             steerAngle = Mathf.MoveTowards(steerAngle, steerTarget, 150f * dt);
             if (isPlayer)
             {
-                float rt = (hbIn > 0.5f && speedAbs > 6f) ? 0.45f : 1f;
-                rearK = Mathf.MoveTowards(rearK, rt, dt * (rt < rearK ? 5f : 2.5f));
+                // el freni: arka tutus duser -> kontrollu kayma; birakinca hizla geri gelir
+                float rt = (hbIn > 0.5f && speedAbs > 12f) ? 0.6f : 1f;
+                rearK = Mathf.MoveTowards(rearK, rt, dt * (rt < rearK ? 4f : 4f));
             }
             else rearK = 1f;
 
@@ -542,13 +542,37 @@ namespace CeyoRush
                 rb.AddForce(-latV * mass * 2.2f * k2);
             }
             // arcade donus yardimi: direksiyona gore istenen donus hizina yaklastir (cevik ve kaymayan surus)
-            if (isPlayer && alive && !arcadeDrift && !spinning && g >= 3 && hbIn < 0.5f && speedAbs > 3f)
+            if (isPlayer && alive && !spinning && g >= 3 && speedAbs > 3f)
             {
                 float yawNow = Vector3.Dot(rb.angularVelocity, up);
+                bool hbDrift = hbIn > 0.5f && speedAbs > 12f;
                 float wantYaw = steerIn * Mathf.Lerp(1.7f, 0.85f, Mathf.Clamp01(speedAbs / 55f)) * Mathf.Sign(vf) * Mathf.Clamp01(speedAbs / 8f);
-                rb.AddTorque(up * (wantYaw - yawNow) * 5f, ForceMode.Acceleration);
+                if (hbDrift)
+                {
+                    // drift: biraz daha fazla donus, ama donus hizi sinirli (araba kendi etrafinda donmez)
+                    wantYaw = Mathf.Clamp(wantYaw * 1.35f, -2.0f, 2.0f);
+                    rb.AddTorque(up * (wantYaw - yawNow) * 2.2f, ForceMode.Acceleration);
+                    // kayma acisi ~32 dereceyi gecmesin
+                    if (ab > 32f)
+                    {
+                        Vector3 latV = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
+                        rb.AddForce(-latV * mass * 1.5f * Mathf.Clamp01((ab - 32f) / 10f));
+                    }
+                }
+                else rb.AddTorque(up * (wantYaw - yawNow) * 5f, ForceMode.Acceleration);
             }
-            if (g >= 2 && !arcadeDrift && !spinning && alive && ab > 35f)
+            // nitro: gaza basmasan da duz ileri itis, yana kayma ve donme bastirilir
+            if (nitroTimer > 0 && alive && g >= 2 && vf > -1f)
+            {
+                float nk = Mods.On(this, Mods.Mod.NitroPlus) ? 1.2f : 1f;
+                if (vf < maxS) rb.AddForce(fwd * model.accel * 0.9f * nk * (1f - Mathf.Clamp01(vf / maxS) * 0.6f), ForceMode.Acceleration);
+                Vector3 latN = Vector3.Project(Vector3.ProjectOnPlane(v, up), t.right);
+                rb.AddForce(-latN * 1.8f, ForceMode.Acceleration);
+                float yawN = Vector3.Dot(rb.angularVelocity, up);
+                float lim = 1.3f;
+                if (Mathf.Abs(yawN) > lim) rb.AddTorque(-up * (yawN - Mathf.Sign(yawN) * lim) * 6f, ForceMode.Acceleration);
+            }
+            if (g >= 2 && !spinning && alive && ab > 35f)
             {
                 float yaw = Vector3.Dot(rb.angularVelocity, up);
                 rb.AddTorque(-up * yaw * mass * Mathf.SmoothStep(0f, 1f, (ab - 35f) / 35f));
@@ -963,6 +987,12 @@ namespace CeyoRush
             if (items.Count == 1) slot = 0;
             if (OnItemGained != null) OnItemGained(items.Count - 1, t);
             return true;
+        }
+
+        public bool SelectSlot(int i)
+        {
+            if (i < 0 || i >= items.Count || i == slot) return false;
+            slot = i; return true;
         }
 
         public void CycleSlot()

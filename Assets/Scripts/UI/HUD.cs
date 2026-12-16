@@ -751,6 +751,8 @@ namespace CeyoRush
             else if (p.shieldTimer > 0) Text(x0, ey - 4 * s, total, 26 * s, "KALKAN", 18, Color.white, TextAnchor.MiddleCenter);
             else if (p.driftBoostTimer > 0) Text(x0, ey - 4 * s, total, 26 * s, "DRİFT GÜCÜ", 18, Color.white, TextAnchor.MiddleCenter);
 
+            DrawSlotPicker(p);
+
             // kullanim animasyonu 3D rafta oynar; ekranda sadece gucun adi kisaca gorunur
             if (itemUsedT < 0.8f)
             {
@@ -762,7 +764,51 @@ namespace CeyoRush
             if (p.items.Count > 0 && !g.input.touchActive)
             {
                 var it = p.CurrentItem.Value;
-                Text(0, y + size + 4 * s, W, 30 * s, PowerInfo.Desc(it) + "   [E] İleri  [Q] Geri  [TAB] Değiştir", 18, new Color(1, 1, 1, 0.6f), TextAnchor.MiddleCenter);
+                Text(0, y + size + 4 * s, W, 30 * s, PowerInfo.Desc(it) + "   [E] İleri  [Q] Geri  [1-2-3 / TAB] Seç", 18, new Color(1, 1, 1, 0.6f), TextAnchor.MiddleCenter);
+            }
+        }
+
+        // GUC SECME: 3 yuva (aynanin altinda). Dokun / 1-2-3 tuslari / TAB ile secilir; secili olan ATES ile kullanilir
+        void DrawSlotPicker(Car p)
+        {
+            float sz = 62 * s, gp = 12 * s;
+            float tw = sz * 3 + gp * 2;
+            float x0 = (W - tw) * 0.5f, y0 = (showMirror ? 218 : 20) * s;
+            PlayerInput.slotRectCount = 3;
+            for (int i = 0; i < 3; i++)
+            {
+                float x = x0 + i * (sz + gp);
+                PlayerInput.slotRects[i] = new Rect(x - 6 * s, y0 - 6 * s, sz + 12 * s, sz + 12 * s);
+                bool has = i < p.items.Count;
+                bool sel = has && i == p.slot;
+                if (rep)
+                {
+                    GBegin();
+                    Color baseC = has ? PowerInfo.Col(p.items[i]) : new Color(0.5f, 0.55f, 0.65f);
+                    Box(x, y0, sz, sz, new Color(0.02f, 0.03f, 0.06f, has ? 0.82f : 0.45f));
+                    if (sel)
+                    {
+                        float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 6f);
+                        Frame(x - 4 * s, y0 - 4 * s, sz + 8 * s, sz + 8 * s, 4 * s, new Color(baseC.r, baseC.g, baseC.b, pulse));
+                        Box(x, y0 + sz - 5 * s, sz, 5 * s, baseC);
+                    }
+                    else Frame(x, y0, sz, sz, 2 * s, new Color(baseC.r, baseC.g, baseC.b, has ? 0.55f : 0.25f));
+                    GEnd();
+                }
+                if (has)
+                {
+                    var tex = PowerInfo.Tex(p.items[i]);
+                    float a = sel ? 1f : 0.55f;
+                    if (rep && tex != null)
+                    {
+                        var old = GUI.color; GUI.color = new Color(1, 1, 1, a);
+                        float iw = sz - 8 * s;
+                        GUI.DrawTexture(new Rect(x + 4 * s + ox, y0 + 4 * s + oy, iw, iw), tex, ScaleMode.ScaleToFit, true);
+                        GUI.color = old;
+                    }
+                    else if (rep) { GBegin(); DrawIcon(p.items[i], x + sz * 0.5f, y0 + sz * 0.5f, sz * 0.7f, new Color(1, 1, 1, a)); GEnd(); }
+                }
+                if (!g.input.touchActive) Text(x, y0 + sz + 1 * s, sz, 20 * s, (i + 1).ToString(), 15, new Color(1, 1, 1, has ? 0.7f : 0.3f), TextAnchor.MiddleCenter);
             }
         }
 
@@ -843,7 +889,7 @@ namespace CeyoRush
 
         void DrawWarnings()
         {
-            float y = (showMirror ? 230 : 60) * s;
+            float y = (showMirror ? 300 : 140) * s;
             var list = new List<KeyValuePair<string, Color>>();
             if (alertWrongWay) list.Add(new KeyValuePair<string, Color>("TERS YÖN!", new Color(1f, 0.2f, 0.2f)));
             if (alertMissile) list.Add(new KeyValuePair<string, Color>("FÜZE GELİYOR!", new Color(1f, 0.2f, 0.15f)));
