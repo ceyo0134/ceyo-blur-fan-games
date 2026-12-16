@@ -10,6 +10,34 @@ namespace CeyoRush
         const string AdminPass = "1210enver";
         public bool adminOpen, adminAsk, hudHidden;
         string adminInput = "";
+        TouchScreenKeyboard adminKb;
+
+        // telefon klavyesi buyuk harf / bosluk / Turkce karakter ekleyebilir: hepsini yok say
+        static string NormPass(string t)
+        {
+            if (t == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (char ch in t)
+            {
+                if (char.IsWhiteSpace(ch)) continue;
+                char c = ch;
+                if (c == 'İ' || c == 'I' || c == 'ı') c = 'i';
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+
+        void TryAdminPass()
+        {
+            if (NormPass(adminInput) == AdminPass)
+            {
+                PlayerPrefs.SetInt("adm", 1);
+                adminAsk = false; adminOpen = true;
+                if (adminKb != null) { adminKb.active = false; adminKb = null; }
+                Sfx.Play2D(Sfx.Fanfare, 0.5f, 1.3f);
+            }
+            else { adminWrongT = 2f; adminInput = ""; if (adminKb != null) adminKb.text = ""; Sfx.Play2D(Sfx.Warning, 0.5f, 1f); }
+        }
         float adminWrongT;
         int cornerTaps; float cornerTapT;
 
@@ -58,26 +86,43 @@ namespace CeyoRush
             Text(x + 30 * s, y + 24 * s, w, 50 * s, "YÖNETİCİ PANELİ", 34, c);
             Italic(false);
             Text(x + 30 * s, y + 78 * s, w, 30 * s, "Şifreyi gir", 18, new Color(1, 1, 1, 0.7f));
-            var fs = new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(30 * s), alignment = TextAnchor.MiddleLeft };
-            GUI.SetNextControlName("admpw");
-            adminInput = GUI.PasswordField(new Rect(x + 30 * s, y + 120 * s, w - 60 * s, 70 * s), adminInput, '*', 32, fs);
-            GUI.FocusControl("admpw");
+            Rect fr = new Rect(x + 30 * s, y + 120 * s, w - 60 * s, 70 * s);
+            if (Application.isMobilePlatform)
+            {
+                // telefon: sistem klavyesini kendimiz acip metni her karede okuyoruz
+                if (adminKb == null)
+                    adminKb = TouchScreenKeyboard.Open(adminInput, TouchScreenKeyboardType.Default, false, false, false, false, "Şifre");
+                if (adminKb != null)
+                {
+                    adminInput = adminKb.text ?? "";
+                    if (adminKb.status == TouchScreenKeyboard.Status.Done && rep) { TryAdminPass(); adminKb = null; }
+                }
+                if (rep) { GBegin(); Box(fr.x, fr.y, fr.width, fr.height, new Color(1, 1, 1, 0.08f)); GEnd(); }
+                Text(fr.x + 16 * s, fr.y, fr.width, fr.height, new string('*', adminInput.Length) + (Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f ? "|" : ""), 30, Color.white);
+                if (GUI.Button(fr, GUIContent.none, GUIStyle.none)) adminKb = TouchScreenKeyboard.Open(adminInput, TouchScreenKeyboardType.Default, false, false, false, false, "Şifre");
+            }
+            else
+            {
+                var fs = new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(30 * s), alignment = TextAnchor.MiddleLeft };
+                GUI.SetNextControlName("admpw");
+                adminInput = GUI.PasswordField(fr, adminInput, '*', 32, fs);
+                GUI.FocusControl("admpw");
+            }
+            Text(x + 30 * s, y + 226 * s, w - 60 * s, 26 * s, adminInput.Length + " karakter", 15, new Color(1, 1, 1, 0.45f));
             if (adminWrongT > 0)
             {
                 adminWrongT -= Time.unscaledDeltaTime;
                 Text(x + 30 * s, y + 194 * s, w, 30 * s, "Yanlış şifre", 18, new Color(1f, 0.35f, 0.3f));
             }
             bool enter = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
-            if (Button(new Rect(x + 30 * s, y + h - 96 * s, (w - 80 * s) * 0.45f, 70 * s), "İPTAL")) adminAsk = false;
+            if (Button(new Rect(x + 30 * s, y + h - 96 * s, (w - 80 * s) * 0.45f, 70 * s), "İPTAL"))
+            {
+                adminAsk = false;
+                if (adminKb != null) { adminKb.active = false; adminKb = null; }
+            }
             if (Button(new Rect(x + w - 30 * s - (w - 80 * s) * 0.55f, y + h - 96 * s, (w - 80 * s) * 0.55f, 70 * s), "GİR", true) || enter)
             {
-                if (adminInput == AdminPass)
-                {
-                    PlayerPrefs.SetInt("adm", 1);
-                    adminAsk = false; adminOpen = true;
-                    Sfx.Play2D(Sfx.Fanfare, 0.5f, 1.3f);
-                }
-                else { adminWrongT = 2f; adminInput = ""; Sfx.Play2D(Sfx.Warning, 0.5f, 1f); }
+                TryAdminPass();
             }
         }
 
