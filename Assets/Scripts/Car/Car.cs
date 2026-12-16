@@ -603,13 +603,13 @@ namespace CeyoRush
             else dSwitch = 0f;
             float tgt;
             if (Mathf.Abs(st) < 0.15f) { dExit += dt; tgt = 10f; }
-            else { dExit = 0f; tgt = Mathf.Lerp(22f, 40f, Mathf.Clamp01(same)); }
-            if (brake > 0.4f) tgt = Mathf.Min(tgt + 6f, 46f);
+            else { dExit = 0f; tgt = Mathf.Lerp(25f, 45f, Mathf.Clamp01(same)); }
+            if (brake > 0.4f) tgt = Mathf.Min(tgt + 6f, 50f);
             driftAng = Mathf.MoveTowards(driftAng, tgt, dt * Mathf.Lerp(28f, 55f, Mathf.Clamp01(dIn / 0.8f)));
             float turn = (Mathf.Abs(st) < 0.15f ? 0.12f : 0.3f + 0.45f * Mathf.Clamp01(same)) * Mathf.Clamp(s / 25f, 0.55f, 1.1f);
             vd = Quaternion.AngleAxis(dDir * turn * Mathf.Rad2Deg * dt, Vector3.up) * vd;
-            float acc = th > 0.1f ? model.accel * 0.45f * th * Mathf.Max(0f, 1f - s / Mathf.Max(10f, model.maxSpeed)) : -1.5f;
-            if (nitroTimer > 0) acc += model.accel * 0.4f;
+            float acc = th > 0.1f ? model.accel * 0.5f * th * Mathf.Max(0f, 1f - s / Mathf.Max(10f, model.maxSpeed)) : -1.5f;
+            if (nitroTimer > 0) acc += model.accel * 0.45f;
             acc -= s * 0.02f * (driftAng / 50f);
             if (brake > 0.4f) acc -= 6f;
             s = Mathf.Max(0f, s + acc * dt);
