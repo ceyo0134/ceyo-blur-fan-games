@@ -428,7 +428,7 @@ namespace CeyoRush
                 bool blocked = o.TakeDamage(10f + 10f * k, c, o.WorldPos + Vector3.up * 0.5f - n, DamageKind.Wave);
                 if (!blocked)
                 {
-                    o.Knock(n * Mathf.Lerp(8f, 26f, k) + c.vel * 0.0f, Random.Range(-5f, 5f) * k, 4f * k, 0.6f * k + 0.2f, c);
+                    o.Knock(n * Mathf.Lerp(9f, 22f, k), Random.Range(-2f, 2f) * k, 0f, 0.35f * k + 0.15f, c);   // kenara firlatir
                     hits++;
                 }
                 if (o.isPlayer) Game.I.cam.Shake(0.5f);
@@ -604,8 +604,9 @@ namespace CeyoRush
             bool blocked = o.TakeDamage(36f, m.owner, m.pos, DamageKind.Missile);
             if (!blocked)
             {
-                o.vel *= 0.35f;
-                o.Knock(m.dir * 7f, (Random.value < 0.5f ? -1 : 1) * Random.Range(7f, 10f), 8f, 1.3f, m.owner);
+                o.vel *= 0.5f;                                   // yavaslatir
+                o.Knock(m.dir * 2.5f, 0f, 0f, 0f, m.owner);       // hafif savurur
+                o.AirRoll(6.5f, m.owner);                         // havada 360 doner
             }
         }
 
@@ -643,8 +644,8 @@ namespace CeyoRush
                             bool blocked = o.TakeDamage(13f, b.owner, closest, DamageKind.Bolt);
                             if (!blocked)
                             {
-                                o.vel *= 0.84f;
-                                o.Knock(b.dir * 3f, (Random.value < 0.5f ? -1 : 1) * 3.5f, 0f, 0.4f, b.owner);
+                                o.vel *= 0.93f;
+                                o.Knock(b.dir * 1.2f, (Random.value < 0.5f ? -1 : 1) * 1.6f, 0f, 0.25f, b.owner);   // burnu hafif kayar
                             }
                             break;
                         }
@@ -697,8 +698,9 @@ namespace CeyoRush
                                 bool blocked = o.TakeDamage(32f, m.owner, m.pos + Vector3.up * 0.3f, DamageKind.Mine);
                                 if (!blocked)
                                 {
-                                    o.vel *= 0.45f;
-                                    o.Knock(Vector3.up * 0.1f, (Random.value < 0.5f ? -1 : 1) * Random.Range(5f, 8f), 9f, 1.4f, m.owner);
+                                    o.vel *= 0.75f;                              // hafif yavaslatir
+                                    Vector3 side = o.Right * (Vector3.Dot(o.pos - m.pos, o.Right) >= 0 ? 1f : -1f);
+                                    o.Knock(side * 10f, (Random.value < 0.5f ? -1 : 1) * 2f, 1.5f, 0.45f, m.owner);   // kenara atar
                                 }
                                 break;
                             }
@@ -776,7 +778,8 @@ namespace CeyoRush
                                 {
                                     z.hitOnce.Add(o);
                                     o.TakeDamage(12f, z.owner, o.WorldPos + Vector3.up * 0.6f, DamageKind.Shock);
-                                    o.Knock(Vector3.zero, Random.Range(-2f, 2f), 1.5f, 0.35f, z.owner);
+                                    o.slowTimer = 1.6f;   // sadece yavaslatir
+                                    o.vel *= 0.8f;
                                     Sfx.Play(Sfx.Zap, o.pos, 1f, 1.1f);
                                     if (o.isPlayer) Game.I.cam.Shake(0.4f);
                                 }

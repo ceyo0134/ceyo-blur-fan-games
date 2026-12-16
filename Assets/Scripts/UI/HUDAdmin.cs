@@ -63,7 +63,7 @@ namespace CeyoRush
                 if (t.phase == TouchPhase.Began) { tap = true; p = new Vector2(t.position.x, Screen.height - t.position.y); }
             }
             if (Input.touchCount == 0 && Input.GetMouseButtonDown(0)) { tap = true; p = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y); }
-            if (tap && g.state != Game.State.Menu && p.x < Screen.height * 0.12f && p.y < Screen.height * 0.12f)
+            if (tap && (g.state != Game.State.Menu || g.adFilm.active) && p.x < Screen.height * 0.12f && p.y < Screen.height * 0.12f)
             {
                 cornerTaps++; cornerTapT = 1f;
                 if (cornerTaps >= 3) { cornerTaps = 0; if (adminOpen) adminOpen = false; else OpenAdmin(); }
@@ -177,8 +177,14 @@ namespace CeyoRush
             d = OptionRow(new Rect(x, ry, w, rh), "RAKİPLER", g.aiFrozen ? "DURDURULDU" : "YARIŞIYOR", c);
             if (d != 0) g.aiFrozen = !g.aiFrozen;
             ry += rh + gap;
-            if (Button(new Rect(x, ry + 6 * s, w * 0.48f, 70 * s), "KAPAT", true)) adminOpen = false;
-            if (Button(new Rect(x + w * 0.52f, ry + 6 * s, w * 0.48f, 70 * s), "SIFIRLA"))
+            float bw3 = w * 0.32f;
+            if (Button(new Rect(x, ry + 6 * s, bw3, 70 * s), "KAPAT", true)) adminOpen = false;
+            if (Button(new Rect(x + w * 0.68f, ry + 6 * s, bw3, 70 * s), g.adFilm.active ? "FİLMİ DURDUR" : "REKLAM FİLMİ"))
+            {
+                adminOpen = false;
+                if (g.adFilm.active) g.adFilm.Stop(); else g.adFilm.Start();
+            }
+            if (Button(new Rect(x + w * 0.34f, ry + 6 * s, bw3, 70 * s), "SIFIRLA"))
             {
                 g.SetAutopilot(false); g.cam.cine = ChaseCamera.Cine.Normal; hudHidden = false; g.adminSpeed = 0; g.aiFrozen = false;
                 g.ApplyTimeScale(); if (g.player != null) g.cam.target = g.player;

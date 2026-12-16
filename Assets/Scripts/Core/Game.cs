@@ -53,6 +53,7 @@ namespace CeyoRush
         public const int CarCount = 6;   // sen + 5 rakip
         public float raceTime;
         public float countdown;
+        public readonly AdFilm adFilm = new AdFilm();
         public float resultsTimer;
         public int selectedModel;
         public int selectedColor;
@@ -425,6 +426,8 @@ namespace CeyoRush
         void Update()
         {
             input.Read(Time.unscaledDeltaTime);
+            adFilm.Tick(Time.unscaledDeltaTime);
+            if (adFilm.active) input.pause = false;
             if (input.pause)
             {
                 if (state == State.Race || state == State.Countdown || state == State.Finished) SetPaused(!paused);

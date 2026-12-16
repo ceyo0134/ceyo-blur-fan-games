@@ -734,7 +734,9 @@ namespace CeyoRush
             float dmg = amount * (100f / model.durability) * 0.9f;
             if (!weapon) dmg *= 0.6f;
             if (Mods.On(this, Mods.Mod.Zirh)) dmg *= 0.8f;
-            health -= dmg;
+            // Blur kurali: gucler araci asla patlatmaz (sadece yavaslatir / savurur / firlatir)
+            if (weapon) health = Mathf.Max(health - dmg, Mathf.Min(health, maxHealth * 0.12f));
+            else health -= dmg;
             if (source != null && source != this) { lastHitBy = source; lastHitTime = Time.time; }
             if (weapon && source != null && source != this) { lastAttackedBy = source; lastAttackTime = Time.time; }
             Dent(point, Mathf.Clamp(amount / 30f, 0.15f, 1.2f));
@@ -777,6 +779,21 @@ namespace CeyoRush
                 rb.AddTorque(axis * k, ForceMode.VelocityChange);
             }
             if (rack != null) rack.Jolt(Mathf.Clamp01(impulse.magnitude / 15f + spinTime * 0.4f + lift * 0.05f));
+            if (source != null && source != this) { knockedBy = source; knockTime = Time.time; }
+        }
+
+        // fuze: havaya kaldirip kendi ekseninde bir tam tur (360) dondurur
+        public void AirRoll(float lift, Car source)
+        {
+            if (wrecked || rb == null) return;
+            lastKnockTime = Time.time;
+            rb.AddForce(Vector3.up * lift, ForceMode.VelocityChange);
+            float air = 2f * lift / 9.81f;                       // havada kalma suresi
+            float roll = (2f * Mathf.PI) / Mathf.Max(0.6f, air * 0.9f);
+            rb.angularVelocity = transform.forward * roll * (Random.value < 0.5f ? -1f : 1f) + Vector3.up * Random.Range(-1.2f, 1.2f);
+            spinTimer = Mathf.Max(spinTimer, air + 0.3f);
+            drifting = false; EndDrift();
+            if (rack != null) rack.Jolt(1f);
             if (source != null && source != this) { knockedBy = source; knockTime = Time.time; }
         }
 

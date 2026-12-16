@@ -107,10 +107,10 @@ namespace CeyoRush
         static readonly int[] DHits = { 6, 10, 14, 20, 26, 32 };
         static readonly int[] DFans = { 1800, 3200, 5000, 7000, 9800, 12600 };
         static readonly int[] DCars = { 2, 3, 3, 4, 4, 5 };
-        static readonly int[] DDrift = { 20, 0, 45, 0, 80, 0 };
+        static readonly int[] DDrift = { 20, 30, 45, 60, 80, 100 };
         static readonly int[] DTake = { 0, 2, 0, 4, 0, 7 };
 
-        public static int DemandKind(int t, int k) { return k < 3 ? k : (t % 2 == 0 ? 3 : 4); }
+        public static int DemandKind(int t, int k) { return k < 3 ? k : 3; }   // gucler araci patlatmadigi icin imha sarti yok
         public static int DemandTarget(int t, int k)
         {
             switch (DemandKind(t, k)) { case 0: return DHits[t]; case 1: return DFans[t]; case 2: return DCars[t]; case 3: return DDrift[t]; default: return DTake[t]; }

@@ -163,6 +163,8 @@ namespace CeyoRush
             if (g.cam != null) g.cam.showcase = (g.state == Game.State.Menu && menuScreen == Screen2.Garage && preview != null) ? preview.transform : null;
         }
 
+        public void BackToMainMenu() { g.ToMenu(); menuScreen = Screen2.Main; RefreshPreview(); }
+
         public void RefreshPreview()
         {
             if (preview != null) Destroy(preview);
@@ -306,6 +308,12 @@ namespace CeyoRush
                     if (g.paused) DrawPauseNew();
                     break;
                 case Game.State.Results: DrawResultsNew(); break;
+            }
+            if (g.adFilm.active && rep && g.adFilm.fade > 0.001f)
+            {
+                GUI.color = new Color(0, 0, 0, g.adFilm.fade);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
             }
             if (adminAsk) DrawAdminPassword();
             else if (adminOpen && !g.paused) DrawAdminPanel();

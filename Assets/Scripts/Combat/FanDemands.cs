@@ -59,6 +59,7 @@ namespace CeyoRush
         void Start(Game g)
         {
             int r = Random.Range(0, 7);
+            if (r == (int)Kind.Takedown) r = (int)Kind.HitWith;   // gucler patlatmaz: imha istegi yok
             kind = (Kind)r; progress = 0; cleanT = 0;
             switch (kind)
             {
