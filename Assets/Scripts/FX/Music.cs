@@ -9,7 +9,7 @@ namespace CeyoRush
         const int SR = 22050;
         public static float volume = 0.7f;
         AudioSource a, b;          // iki kaynak: parcalar arasi yumusak gecis
-        AudioClip menuClip, raceClip;
+        AudioClip menuClip, raceClip, garageClip, finishClip;   // 0 menu, 1 yaris, 2 garaj, 3 bitis
         int want = -1, playing = -1;
         float fade = 1f;
 
@@ -21,12 +21,20 @@ namespace CeyoRush
             m.a = go.AddComponent<AudioSource>(); m.b = go.AddComponent<AudioSource>();
             foreach (var s in new[] { m.a, m.b }) { s.loop = true; s.playOnAwake = false; s.spatialBlend = 0; s.volume = 0; s.priority = 0; }
             volume = PlayerPrefs.GetFloat("mus", 0.7f);
-            m.menuClip = Build("MenuMuzik", 100f, 16, false, 3);
+            // Oyuncunun sarkilari (Resources/Music); yoksa kodla uretilen muzik
+            m.menuClip = Resources.Load<AudioClip>("Music/menu");
+            m.garageClip = Resources.Load<AudioClip>("Music/garaj");
+            m.finishClip = Resources.Load<AudioClip>("Music/bitis");
+            var gen = Build("MenuMuzik", 100f, 16, false, 3);
+            if (m.menuClip == null) m.menuClip = gen;
+            if (m.garageClip == null) m.garageClip = m.menuClip;
             m.raceClip = Build("YarisMuzik", 128f, 32, true, 11);
+            if (m.finishClip == null) m.finishClip = m.menuClip;
             return m;
         }
 
         public void Play(bool race) { want = race ? 1 : 0; }
+        public void PlayTrack(int i) { want = i; }
 
         void Update()
         {
@@ -35,7 +43,8 @@ namespace CeyoRush
             {
                 // eski kaynak soner, yenisi baslar
                 var t = a; a = b; b = t;
-                a.clip = want == 1 ? raceClip : menuClip;
+                a.clip = want == 1 ? raceClip : want == 2 ? garageClip : want == 3 ? finishClip : menuClip;
+                if (b.clip == a.clip && b.isPlaying) { var t2 = a; a = b; b = t2; playing = want; fade = 1f; return; }
                 a.time = 0; a.Play();
                 playing = want; fade = 0f;
             }

@@ -160,6 +160,7 @@ namespace CeyoRush
                 if (!preview.activeSelf) preview.SetActive(true);
                 UpdateOrbit(dt);
             }
+            if (g.music != null && g.state == Game.State.Menu) g.music.PlayTrack(menuScreen == Screen2.Garage ? 2 : 0);
             if (g.cam != null) g.cam.showcase = (g.state == Game.State.Menu && menuScreen == Screen2.Garage && preview != null) ? preview.transform : null;
         }
 

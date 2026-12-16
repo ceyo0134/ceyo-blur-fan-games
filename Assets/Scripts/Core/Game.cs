@@ -637,6 +637,7 @@ namespace CeyoRush
                 careerResult = Career.Finish(cfg, player.place, score.fans, beatBoss, score.stats.hits, score.stats.takedowns, score.stats.driftTime, selectedModel);
             }
             state = State.Finished;
+            if (music != null) music.PlayTrack(3);
             resultsTimer = 3.5f;
             player.ai = new AIDriver(player, Personality.Dengeli, 0.8f);
             cam.mode = ChaseCamera.Mode.Orbit;
