@@ -48,9 +48,13 @@ namespace CeyoRush
             int gained = pts * combo;
             points += gained;
             int f = Mathf.RoundToInt(pts * 0.25f * combo * (1f + (combo - 1) * 0.15f));
+            if (Mods.On(Game.I.player, Mods.Mod.TaraftarPlus)) f = Mathf.RoundToInt(f * 1.15f);
             fans += f;
             Game.I.hud.Feed(text + "  +" + gained, col, f);
         }
+
+        public void FanGate(int k, int total) { Award("TARAFTAR KAPISI " + k + "/" + total, 30 + k * 15, new Color(1f, 0.45f, 0.8f)); }
+        public void FanRunDone(int total) { Award("TARAFTAR KOŞUSU TAMAM!", 260, new Color(1f, 0.6f, 0.9f)); }
 
         public void Overtake(Car who)
         {

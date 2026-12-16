@@ -565,7 +565,7 @@ namespace CeyoRush
             // nitro (guclendirme) ve nitro sonrasi yaw dengeleme
             if (nitroTimer > 0 && alive && g > 0)
             {
-                rb.AddForce(fwd * mass * 6.5f * (vf < model.maxSpeed * 1.3f ? 1f : 0f));
+                rb.AddForce(fwd * mass * 6.5f * (Mods.On(this, Mods.Mod.NitroPlus) ? 1.25f : 1f) * (vf < model.maxSpeed * 1.3f ? 1f : 0f));
                 nitroStab = 0.55f;
             }
             else if (driftBoostTimer > 0 && alive && g > 0 && vf < model.maxSpeed * 1.08f) rb.AddForce(fwd * mass * 3f);
@@ -681,6 +681,7 @@ namespace CeyoRush
             if (invulnTimer > 0) return false;
             float dmg = amount * (100f / model.durability) * 0.9f;
             if (!weapon) dmg *= 0.6f;
+            if (Mods.On(this, Mods.Mod.Zirh)) dmg *= 0.8f;
             health -= dmg;
             if (source != null && source != this) { lastHitBy = source; lastHitTime = Time.time; }
             if (weapon && source != null && source != this) { lastAttackedBy = source; lastAttackTime = Time.time; }

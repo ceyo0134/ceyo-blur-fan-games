@@ -15,6 +15,7 @@ namespace CeyoRush
         public Track track;
         public CityBuilder city;
         public Combat combat;
+        public readonly FanRun fanRun = new FanRun();
         public readonly Score score = new Score();
         public HUD hud;
         public ChaseCamera cam;
@@ -288,7 +289,7 @@ namespace CeyoRush
             foreach (var c in cars) Destroy(c.gameObject);
             bossCar = null;
             cars.Clear(); standings.Clear();
-            combat.ResetAll();
+            combat.ResetAll(); fanRun.Clear();
             FX.ClearAll();
             score.Reset();
             finishCount = 0;
@@ -363,7 +364,7 @@ namespace CeyoRush
             SetPaused(false);
             foreach (var c in cars) Destroy(c.gameObject);
             cars.Clear(); standings.Clear(); player = null;
-            combat.ResetAll();
+            combat.ResetAll(); fanRun.Clear();
             FX.ClearAll();
             state = State.Menu;
             cam.target = null;
@@ -427,6 +428,7 @@ namespace CeyoRush
             }
 
             combat.Update(dt, raceActive);
+            fanRun.Tick(dt, state == State.Race, this);
             foreach (var c in cars) c.UpdateVisuals(dt);
             score.Update(dt);
             UpdateAlerts(dt);

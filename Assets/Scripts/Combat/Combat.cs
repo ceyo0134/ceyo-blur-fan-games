@@ -262,13 +262,13 @@ namespace CeyoRush
                     }
                     break;
                 case PowerType.Nitro:
-                    c.nitroTimer = 3.2f;
+                    c.nitroTimer = Mods.On(c, Mods.Mod.NitroPlus) ? 4.3f : 3.2f;
                     FX.Energy(c.WorldPos + Vector3.up * 0.6f - c.Forward * 2f, new Color(0.6f, 0.85f, 1f), 30, 10f);
                     Sfx.Play(Sfx.Nitro, c.pos, 1f, 1f);
                     if (c.isPlayer) Game.I.cam.Kick(0.35f);
                     break;
                 case PowerType.Shield:
-                    c.shieldTimer = 8f;
+                    c.shieldTimer = Mods.On(c, Mods.Mod.UzunKalkan) ? 11f : 8f;
                     FX.Energy(c.WorldPos + Vector3.up * 0.7f, new Color(0.3f, 0.6f, 1f), 30, 6f);
                     AddRing(c.WorldPos + Vector3.up * 0.4f, 0.5f, 4f, 0.4f, new Color(0.3f, 0.6f, 1f), c.transform);
                     Sfx.Play(Sfx.Shield, c.pos, 1f, 1f);
@@ -498,7 +498,8 @@ namespace CeyoRush
                 {
                     if (c.wrecked || c.items.Count >= 3) continue;
                     Vector3 d = c.pos - p.pos; d.y = 0;
-                    if (d.sqrMagnitude < 3.6f * 3.6f)
+                    float pr = Mods.On(c, Mods.Mod.Miknatis) ? 5.6f : 3.6f;
+                    if (d.sqrMagnitude < pr * pr)
                     {
                         c.GiveItem(p.type);
                         p.active = false; p.respawn = 6f; p.go.SetActive(false);

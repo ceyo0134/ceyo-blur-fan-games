@@ -537,6 +537,15 @@ namespace CeyoRush
             float ay = H * 0.55f, asz = 84 * s;
             if (ArrowBtn(new Rect(W * 0.43f, ay - asz * 0.5f, asz * 0.7f, asz), -1)) StepCar(-1);
             if (ArrowBtn(new Rect(W - 60 * s - asz * 0.7f, ay - asz * 0.5f, asz * 0.7f, asz), 1)) StepCar(1);
+            // mod secimi (sag alt)
+            Rect modR = new Rect(W - 60 * s - 640 * s, H - 230 * s, 640 * s, 80 * s);
+            Color mc = new Color(0.4f, 1f, 0.6f);
+            int md = OptionRow(modR, "MOD", Mods.Names[(int)Mods.Current], mc);
+            if (md != 0) Mods.Step(md);
+            Text(modR.x + 30 * s, modR.yMax + 4 * s, modR.width, 30 * s, Mods.Desc[(int)Mods.Current], 19, new Color(0.8f, 1f, 0.85f));
+            string nl = Mods.NextLockedText();
+            if (nl.Length > 0) Text(modR.x + 30 * s, modR.yMax + 32 * s, modR.width, 28 * s, nl, 16, new Color(1, 1, 1, 0.5f));
+
             GarageCameraDrag(new Rect(0, 0, W, sy + th + 20 * s), new Rect(0, 0, px + pw + 140 * s, H));
             Footer("SOL / SAĞ  ARAÇ      Q / E  SINIF      EKRANI SÜRÜKLE  KAMERAYI DÖNDÜR      ENTER  " + (pending == null ? "TAMAM" : "YARIŞ") + "      ESC  GERİ");
         }
