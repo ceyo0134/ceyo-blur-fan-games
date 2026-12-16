@@ -80,7 +80,7 @@ namespace CeyoRush
                 Screen.SetResolution(Mathf.RoundToInt(Screen.width * 1080f / Screen.height), 1080, true);
             highQuality = PlayerPrefs.GetInt("hq", Application.isMobilePlatform ? 0 : 1) == 1;
             blurOn = PlayerPrefs.GetInt("blur", 1) == 1;
-            selectedModel = PlayerPrefs.GetInt("model", 0);
+            selectedModel = Mathf.Clamp(PlayerPrefs.GetInt("model", 0), 0, CarModel.All.Length - 1);
             selectedColor = PlayerPrefs.GetInt("color", 0);
             Sfx.master = PlayerPrefs.GetFloat("vol", 1f);
 

@@ -90,9 +90,8 @@ namespace CeyoRush
         // Taraftar seviyesi ile acilan araclar (CarModel.All indeksi -> gereken toplam taraftar). 0 = bastan acik.
         public static readonly int[] CarFans =
         {
-            -1, -1, -1, -1, -1, 9000,     // ilk 5: ilgili lider yenilince acilir; LODOS 9000
+            -1, 18000, -1, -1, -1, 9000,  // liderlerin araclari lider yenilince acilir
             0, 0, 0, 2500, 4000, 6000, 7500, 3000,
-            12000, 20000, 15000, 10000, 5000, 25000,
         };
 
         // Her ligin neon rengi (kart ve baslik)

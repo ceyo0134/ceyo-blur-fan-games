@@ -157,7 +157,7 @@ namespace CeyoRush
             if (g.state == Game.State.Menu && preview != null)
             {
                 if (!preview.activeSelf) preview.SetActive(true);
-                preview.transform.Rotate(0, 18f * dt, 0);
+                UpdateOrbit(dt);
             }
             if (g.cam != null) g.cam.showcase = (g.state == Game.State.Menu && menuScreen == Screen2.Garage && preview != null) ? preview.transform : null;
         }
@@ -170,6 +170,7 @@ namespace CeyoRush
             preview = new GameObject("Vitrin");
             preview.transform.position = tr.P[i] + tr.R[i] * 4f;
             CarBuilder.Build(preview, CarModel.All[g.selectedModel], Game.PlayerColors[g.selectedColor], true, 0);
+            Turntable(preview.transform);
             preview.SetActive(g.state == Game.State.Menu);
         }
 

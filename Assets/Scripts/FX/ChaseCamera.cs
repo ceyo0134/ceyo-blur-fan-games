@@ -10,6 +10,8 @@ namespace CeyoRush
         public RenderTexture mirrorRT;
         public Car target;
         public Transform showcase;
+        // garaj vitrini: oyuncu parmakla / fareyle kamerayi aracin etrafinda dondurur
+        public float orbitYaw = 35f, orbitPitch = 12f, orbitDist = 8.2f;
         public bool lookBack;
         public enum Mode { Chase, Orbit, Flyby }
         public Mode mode = Mode.Flyby;
@@ -80,10 +82,14 @@ namespace CeyoRush
 
             if (mode == Mode.Flyby && showcase != null)
             {
-                Vector3 c = showcase.position;
-                Vector3 sp = c + new Vector3(5.5f, 2.0f, -6.5f);
-                transform.position = Vector3.Lerp(transform.position, sp, 1f - Mathf.Exp(-3f * dt));
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(c + Vector3.up * 0.6f - Vector3.right * 1.9f - transform.position), 1f - Mathf.Exp(-4f * dt));
+                Vector3 c = showcase.position + Vector3.up * 0.6f;
+                Quaternion oq = showcase.rotation * Quaternion.Euler(orbitPitch, 180f + orbitYaw, 0);
+                Vector3 sp = c + oq * new Vector3(0, 0, -orbitDist);
+                Vector3 right = oq * Vector3.right;
+                // arac ekranin sagina yakin dursun (solda bilgi paneli var)
+                Vector3 orbLook = c - right * (orbitDist * 0.22f);
+                transform.position = Vector3.Lerp(transform.position, sp - right * (orbitDist * 0.22f), 1f - Mathf.Exp(-6f * dt));
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(orbLook - transform.position), 1f - Mathf.Exp(-8f * dt));
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, dt * 2f);
                 return;
             }

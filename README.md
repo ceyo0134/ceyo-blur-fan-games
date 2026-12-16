@@ -100,6 +100,6 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 | Bozkır Pikap | Doutrive '78 - Low poly model | DanielZhabotinsky |
 | Aile Van | 2003 Chevrolet Express GMC Savana 2500 Cargo Van | ddiaz-design |
 
-- **Kenney araçları** (Kuzgun R, Fırtına S, Gölge X, Tank V8, Neon Z, Kasırga RS): [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
+- **Kenney araç modelleri** (yalnızca yedek model olarak): [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
 - **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).
 - **Dönüştürücü:** `tools/kcar_export.py` (Ceyo City `CarData` → `Resources/KCars`).

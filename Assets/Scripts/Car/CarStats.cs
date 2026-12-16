@@ -23,6 +23,11 @@ namespace CeyoRush
             name = n; maxSpeed = kmh / 3.6f; accel = acc; this.grip = grip; this.steer = steer; durability = dur; this.mass = mass;
         }
 
+        // Sinif: 0=A (super), 1=B (spor), 2=C (sehir), 3=D (agir)
+        public int Class { get { float k = maxSpeed * 3.6f; if (durability >= 145) return 3; if (k >= 228) return 0; if (k >= 215) return 1; return 2; } }
+        public static readonly string[] ClassNames = { "A", "B", "C", "D" };
+        public static readonly string[] ClassDesc = { "SÜPER", "SPOR", "ŞEHİR", "AĞIR" };
+
         // HUD icin 0..1 olcekler
         public float SpeedStat { get { return Mathf.InverseLerp(190f, 242f, maxSpeed * 3.6f); } }
         public float AccelStat { get { return Mathf.InverseLerp(9.5f, 14f, accel); } }
@@ -30,7 +35,7 @@ namespace CeyoRush
         public float DurStat { get { return Mathf.InverseLerp(80f, 170f, durability); } }
 
         // grip: yanal tutus (7.6 ~ 1.75g), steer: direksiyon carpani, mass: agirlik carpani (1 = 1250 kg)
-        // 14 Ceyo City araci (Sketchfab CC-BY) + 6 Kenney Car Kit araci (CC0)
+        // 14 Ceyo City araci (Sketchfab CC-BY), 4 sinif (A-D)
         public static readonly CarModel[] All =
         {
             // super / spor
@@ -49,13 +54,6 @@ namespace CeyoRush
             new CarModel("DAGCI 4X4",      198, 10.8f, 6.4f, 1.95f, 155, 1.35f) { kcar = "t_arazi",        asset = "suv-luxury",       length = 4.3f },
             new CarModel("BOZKIR PIKAP",   199, 10.5f,   6.5f, 1.9f,  160, 1.4f)  { kcar = "t_pikap",        asset = "suv-luxury",       length = 5.2f },
             new CarModel("AILE VAN",       195, 10.2f, 6.2f, 1.85f, 170, 1.5f)  { kcar = "t_minivan",      asset = "suv-luxury",       length = 5.3f },
-            // Kenney Car Kit
-            new CarModel("KUZGUN R",       225, 12.2f, 7.8f, 2.15f, 110, 1.0f)  { asset = "sedan-sports",     length = 4.6f },
-            new CarModel("FIRTINA S",      238, 11.0f, 6.8f, 2.0f,  90,  0.95f) { asset = "race-future",      length = 4.8f },
-            new CarModel("GOLGE X",        222, 11.6f, 9.2f, 2.35f, 95,  0.9f)  { asset = "race",             length = 4.5f },
-            new CarModel("TANK V8",        212, 10.4f, 7.0f, 1.95f, 150, 1.4f)  { asset = "suv-luxury",       length = 4.9f },
-            new CarModel("NEON Z",         218, 13.8f, 7.6f, 2.2f,  85,  0.9f)  { asset = "hatchback-sports", length = 4.3f },
-            new CarModel("KASIRGA RS",     232, 12.5f,   8.2f, 2.15f, 105, 1.05f) { asset = "sedan",            length = 4.7f },
         };
     }
 

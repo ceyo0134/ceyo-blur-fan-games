@@ -58,6 +58,8 @@ namespace CeyoRush
                     if (right) StepCar(1);
                     if (ok) GarageConfirm();
                     if (back) GarageBack();
+                    if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.JoystickButton4)) SelectClass((CarModel.All[g.selectedModel].Class + 3) % 4);
+                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton5)) SelectClass((CarModel.All[g.selectedModel].Class + 1) % 4);
                     break;
                 case Screen2.Career:
                 case Screen2.League:
@@ -299,13 +301,68 @@ namespace CeyoRush
         }
 
         // ============================================================ ARAC SECME EKRANI
+        static readonly Color[] ClassCol =
+        {
+            new Color(1f, 0.3f, 0.42f), new Color(1f, 0.68f, 0.2f), new Color(0.3f, 0.82f, 1f), new Color(0.6f, 1f, 0.45f)
+        };
         static string CarClass(CarModel m, out Color c)
         {
-            float k = m.maxSpeed * 3.6f;
-            if (m.durability >= 145) { c = new Color(0.75f, 0.78f, 0.85f); return "AĞIR"; }
-            if (k >= 230) { c = new Color(1f, 0.3f, 0.42f); return "SÜPER"; }
-            if (k >= 218) { c = new Color(1f, 0.7f, 0.2f); return "SPOR"; }
-            c = new Color(0.3f, 0.82f, 1f); return "ŞEHİR";
+            int k = m.Class; c = ClassCol[k];
+            return CarModel.ClassNames[k] + " SINIFI  •  " + CarModel.ClassDesc[k];
+        }
+
+        // ------------------------------------------------------------ garaj kamerasi (surukle = dondur, iki parmak / tekerlek = yakinlas)
+        bool camDrag; float camIdle = 9f; float pinchPrev;
+        void UpdateOrbit(float dt)
+        {
+            if (g.cam == null) return;
+            camIdle += dt;
+            if (camIdle > 3.5f && !camDrag) g.cam.orbitYaw += 10f * dt;
+            if (menuScreen != Screen2.Garage) return;
+            if (Input.touchCount == 2)
+            {
+                float d = (Input.GetTouch(0).position - Input.GetTouch(1).position).magnitude;
+                if (pinchPrev > 0) g.cam.orbitDist = Mathf.Clamp(g.cam.orbitDist - (d - pinchPrev) * 0.012f, 5.5f, 12f);
+                pinchPrev = d; camIdle = 0; camDrag = false;
+            }
+            else pinchPrev = 0;
+            float wh = Input.mouseScrollDelta.y;
+            if (wh != 0) { g.cam.orbitDist = Mathf.Clamp(g.cam.orbitDist - wh * 0.6f, 5.5f, 12f); camIdle = 0; }
+            // oyun kolu sag cubuk yoksa klavye: , . ile dondur
+            if (Input.GetKey(KeyCode.Comma)) { g.cam.orbitYaw -= 90f * dt; camIdle = 0; }
+            if (Input.GetKey(KeyCode.Period)) { g.cam.orbitYaw += 90f * dt; camIdle = 0; }
+        }
+
+        void GarageCameraDrag(Rect noGo1, Rect noGo2)
+        {
+            if (g.cam == null) return;
+            var e = Event.current;
+            if (e.type == EventType.MouseDown && !noGo1.Contains(e.mousePosition) && !noGo2.Contains(e.mousePosition) && e.mousePosition.y < H - 70 * s)
+            { camDrag = true; camIdle = 0; e.Use(); }
+            else if (e.type == EventType.MouseDrag && camDrag && Input.touchCount < 2)
+            {
+                g.cam.orbitYaw += e.delta.x * 0.35f / Mathf.Max(0.5f, s);
+                g.cam.orbitPitch = Mathf.Clamp(g.cam.orbitPitch + e.delta.y * 0.2f / Mathf.Max(0.5f, s), 2f, 45f);
+                camIdle = 0; e.Use();
+            }
+            else if (e.type == EventType.MouseUp) camDrag = false;
+        }
+
+        // vitrin araci altinda parlak doner platform
+        void Turntable(Transform car)
+        {
+            var glow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.Destroy(glow.GetComponent<Collider>());
+            glow.transform.SetParent(car, false);
+            glow.transform.localPosition = new Vector3(0, 0.005f, 0);
+            glow.transform.localScale = new Vector3(7.4f, 0.004f, 7.4f);
+            glow.GetComponent<Renderer>().sharedMaterial = Res.Cached("tt_glow", () => Res.Add(new Color(0.15f, 0.55f, 1f, 0.9f)));
+            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.Destroy(disc.GetComponent<Collider>());
+            disc.transform.SetParent(car, false);
+            disc.transform.localPosition = new Vector3(0, 0.012f, 0);
+            disc.transform.localScale = new Vector3(7f, 0.006f, 7f);
+            disc.GetComponent<Renderer>().sharedMaterial = Res.Cached("tt_disc", () => Res.Lit(new Color(0.02f, 0.025f, 0.035f), 0.95f, 0.6f));
         }
 
         static float CarDifficulty(CarModel m)
@@ -319,6 +376,15 @@ namespace CeyoRush
             g.selectedModel = (g.selectedModel + d + n) % n;
             RefreshPreview();
             Sfx.Play2D(Sfx.Click, 0.5f, 1.15f);
+        }
+
+        void SelectClass(int c)
+        {
+            var all = CarModel.All;
+            if (all[g.selectedModel].Class == c) return;
+            for (int i = 0; i < all.Length; i++) if (all[i].Class == c) { g.selectedModel = i; break; }
+            RefreshPreview();
+            Sfx.Play2D(Sfx.Click, 0.6f, 1.05f);
         }
 
         bool GarageLocked()
@@ -350,37 +416,59 @@ namespace CeyoRush
             bool locked = GarageLocked();
             string head = pending == null ? "GARAJ" : (careerMode ? Career.Tiers[pending.tier].events[pending.ev].name : TrackDef.All[pending.track].name + (pending.reverse ? " (TERS)" : ""));
 
-            // ust arac seridi
-            float sx = 60 * s, sy = 150 * s, sw = W - 120 * s, gap = 6 * s;
-            float tw = (sw - gap * (n - 1)) / n, th = 58 * s, sk = 10 * s;
+            // ust: sinif sekmeleri + o sinifin araclari
+            int curCls = m.Class;
+            float sx = 60 * s, sy = 150 * s, sw = W - 120 * s, gap = 8 * s;
             Italic(true);
-            Text(sx, sy - 6 * s - 30 * s, sw, 30 * s, head.ToUpper() + "   •   ARAÇ SEÇ", 20, Accent);
+            Text(sx, sy - 36 * s, sw, 30 * s, head.ToUpper() + "   •   ARAÇ SEÇ", 20, Accent);
             Italic(false);
             var e = Event.current;
-            for (int i = 0; i < n; i++)
+            float tabW = 96 * s, th = 66 * s, sk = 12 * s;
+            for (int c = 0; c < 4; c++)
             {
-                Color cc; CarClass(all[i], out cc);
+                Rect tr2 = new Rect(sx + c * (tabW + gap), sy, tabW, th);
+                bool on = c == curCls;
+                if (rep)
+                {
+                    GBegin();
+                    if (on) Para(tr2.x - 4 * s, tr2.y - 4 * s, tr2.width + 8 * s, tr2.height + 8 * s, sk, A(ClassCol[c], 0.3f));
+                    Para(tr2.x, tr2.y, tr2.width, tr2.height, sk, on ? ClassCol[c] : new Color(0.04f, 0.08f, 0.15f, 0.88f));
+                    if (!on) Para(tr2.x, tr2.yMax - 4 * s, tr2.width, 4 * s, 0, A(ClassCol[c], 0.7f));
+                    GEnd();
+                }
+                Italic(true);
+                Text(tr2.x + sk * 0.5f, tr2.y, tr2.width, tr2.height, CarModel.ClassNames[c], 38, on ? new Color(0.02f, 0.03f, 0.06f) : Color.white, TextAnchor.MiddleCenter, false);
+                Italic(false);
+                if (e.type == EventType.MouseDown && tr2.Contains(e.mousePosition)) { SelectClass(c); e.Use(); }
+            }
+            // sinifin araclari
+            System.Collections.Generic.List<int> list = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < n; i++) if (all[i].Class == curCls) list.Add(i);
+            float lx = sx + 4 * (tabW + gap) + 30 * s, lw = sw - (lx - sx);
+            float tw = Mathf.Min(300 * s, (lw - gap * (list.Count - 1)) / Mathf.Max(1, list.Count));
+            for (int j = 0; j < list.Count; j++)
+            {
+                int i = list[j];
+                Color cc = ClassCol[curCls];
                 bool sel = i == g.selectedModel;
                 bool lk = careerMode && !Career.CarUnlocked(i);
-                float x = sx + i * (tw + gap), y = sy, h = th;
+                float x = lx + j * (tw + gap), y = sy, h = th;
                 if (sel) { y -= 6 * s; h += 12 * s; }
                 if (rep)
                 {
                     GBegin();
                     if (sel) Para(x - 5 * s, y - 5 * s, tw + 10 * s, h + 10 * s, sk, A(cc, 0.3f));
-                    Color top = lk ? new Color(0.06f, 0.06f, 0.08f, 0.9f) : (sel ? new Color(cc.r * 0.55f, cc.g * 0.55f, cc.b * 0.55f, 0.95f) : new Color(0.04f, 0.08f, 0.15f, 0.88f));
+                    Color top = lk ? new Color(0.06f, 0.06f, 0.08f, 0.9f) : (sel ? new Color(cc.r * 0.5f, cc.g * 0.5f, cc.b * 0.5f, 0.95f) : new Color(0.04f, 0.08f, 0.15f, 0.88f));
                     Color bot = new Color(0.01f, 0.02f, 0.04f, 0.92f);
                     QuadC(x + sk, y, top, x + tw + sk, y, top, x + tw, y + h, bot, x, y + h, bot);
-                    Para(x, y + h - 5 * s, tw, 5 * s, 0, lk ? new Color(1, 1, 1, 0.15f) : A(cc, sel ? 1f : 0.7f));
-                    if (sel)
-                    {
-                        Line(x + sk, y, x + tw + sk, y, 2.5f * s, Color.white);
-                        Line(x, y + h, x + tw, y + h, 2.5f * s, Color.white);
-                    }
+                    Para(x, y + h - 5 * s, tw, 5 * s, 0, lk ? new Color(1, 1, 1, 0.15f) : A(cc, sel ? 1f : 0.6f));
+                    if (sel) { Line(x + sk, y, x + tw + sk, y, 2.5f * s, Color.white); Line(x, y + h, x + tw, y + h, 2.5f * s, Color.white); }
+                    if (lk) LockIcon(x + 14 * s, y + h * 0.42f, 10 * s, new Color(1f, 0.3f, 0.35f, 0.9f));
                     GEnd();
                 }
-                string nm = lk ? "?" : all[i].name.Split(' ')[0];
-                Text(x + sk * 0.5f, y, tw, h - 5 * s, nm, lk ? 26 : 13, sel ? Color.white : new Color(1, 1, 1, lk ? 0.35f : 0.75f), TextAnchor.MiddleCenter, false);
+                Italic(true);
+                Text(x + sk * 0.5f + (lk ? 26 * s : 0), y, tw - (lk ? 26 * s : 0), h - 5 * s, all[i].name, 17, sel ? Color.white : new Color(1, 1, 1, lk ? 0.4f : 0.8f), TextAnchor.MiddleCenter, false);
+                Italic(false);
                 if (e.type == EventType.MouseDown && new Rect(x, y, tw + sk, h).Contains(e.mousePosition))
                 {
                     g.selectedModel = i; RefreshPreview(); Sfx.Play2D(Sfx.Click, 0.5f, 1.15f); e.Use();
@@ -391,10 +479,9 @@ namespace CeyoRush
             float px = 60 * s, py = sy + th + 34 * s, pw = 600 * s;
             if (rep) { GBegin(); FadePanel(px - 20 * s, py - 10 * s, pw + 160 * s, H - py - 70 * s, 0, true); GEnd(); }
             Color clsCol; string cls = CarClass(m, out clsCol);
-            if (rep) { GBegin(); Para(px, py, 150 * s, 34 * s, 10 * s, clsCol); GEnd(); }
+            if (rep) { GBegin(); Para(px, py, 300 * s, 34 * s, 10 * s, clsCol); GEnd(); }
             Italic(true);
-            Text(px + 5 * s, py, 150 * s, 34 * s, cls, 20, new Color(0.02f, 0.03f, 0.06f), TextAnchor.MiddleCenter, false);
-            Text(px + 170 * s, py, 300 * s, 34 * s, (g.selectedModel + 1) + " / " + n, 20, new Color(1, 1, 1, 0.55f));
+            Text(px + 5 * s, py, 300 * s, 34 * s, cls, 19, new Color(0.02f, 0.03f, 0.06f), TextAnchor.MiddleCenter, false);
             Text(px, py + 38 * s, pw, 66 * s, m.name, 52, locked ? new Color(1, 1, 1, 0.45f) : Color.white);
             Italic(false);
             float ry = py + 118 * s;
@@ -452,7 +539,8 @@ namespace CeyoRush
             float ay = H * 0.55f, asz = 84 * s;
             if (ArrowBtn(new Rect(W * 0.43f, ay - asz * 0.5f, asz * 0.7f, asz), -1)) StepCar(-1);
             if (ArrowBtn(new Rect(W - 60 * s - asz * 0.7f, ay - asz * 0.5f, asz * 0.7f, asz), 1)) StepCar(1);
-            Footer("◄ ►  ARAÇ        ENTER  " + (pending == null ? "TAMAM" : "YARIŞ") + "        ESC  GERİ");
+            GarageCameraDrag(new Rect(0, 0, W, sy + th + 20 * s), new Rect(0, 0, px + pw + 140 * s, H));
+            Footer("◄ ►  ARAÇ      Q / E  SINIF      EKRANI SÜRÜKLE  KAMERAYI DÖNDÜR      ENTER  " + (pending == null ? "TAMAM" : "YARIŞ") + "      ESC  GERİ");
         }
 
         bool ArrowBtn(Rect r, int dir)
