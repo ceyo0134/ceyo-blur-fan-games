@@ -122,14 +122,16 @@ namespace CeyoRush
                     p.go.transform.position = p.pos;
                     p.orbMat = Res.Add(Color.white, Res.Glow);
                     var orb = MeshBuilder.Make("Kure", orbMesh, p.orbMat, p.go.transform, false, false);
-                    orb.transform.localScale = Vector3.one * 1.25f;
+                    orb.transform.localScale = Vector3.one * 0.9f;
                     // zemin isigi
                     var glow = MeshBuilder.Make("ZeminIsik", ringMesh, Res.Cached("pickupGround", () => Res.Add(new Color(1, 1, 1, 0.5f))), p.go.transform, false, false);
                     glow.transform.localPosition = new Vector3(0, -1.05f, 0);
                     glow.transform.localScale = Vector3.one * 1.3f;
                     glow.GetComponent<MeshRenderer>().sharedMaterial = p.orbMat;
-                    p.iconMat = Res.Emissive(Color.white, Color.white, 0.8f);
-                    var icon = MeshBuilder.Make("Ikon", PowerInfo.Icon(p.type), p.iconMat, p.go.transform, false, false);
+                    // yoldaki guc: oyuncunun tasarladigi kart (kameraya donuk, suzulen)
+                    p.iconMat = Res.Alpha(Color.white, PowerInfo.Tex(p.type));
+                    var icon = MeshBuilder.Make("Ikon", PowerInfo.CardMesh(), p.iconMat, p.go.transform, false, false);
+                    icon.transform.localScale = Vector3.one * 2.4f;
                     p.icon = icon.transform;
                     p.iconFilter = icon.GetComponent<MeshFilter>();
                     ApplyPickupLook(p);
@@ -141,10 +143,8 @@ namespace CeyoRush
         void ApplyPickupLook(Pickup p)
         {
             Color c = PowerInfo.Col(p.type);
-            p.iconFilter.sharedMesh = PowerInfo.Icon(p.type);
-            p.iconMat.SetColor("_Color", c * 0.6f);
-            p.iconMat.SetColor("_EmissionColor", c * 2.2f);
-            p.orbMat.SetColor("_Color", new Color(c.r, c.g, c.b, 0.55f));
+            p.iconMat.mainTexture = PowerInfo.Tex(p.type);
+            p.orbMat.SetColor("_Color", new Color(c.r, c.g, c.b, 0.35f));
         }
 
         public void ResetAll()
@@ -491,7 +491,13 @@ namespace CeyoRush
                     }
                     continue;
                 }
-                p.icon.localRotation = Quaternion.Euler(Mathf.Sin(t + p.phase) * 20f, t * 120f + p.phase * 30f, 0);
+                {
+                    var cam = Camera.main;
+                    Vector3 dir = cam != null ? p.pos - cam.transform.position : Vector3.forward;
+                    dir.y = 0;
+                    if (dir.sqrMagnitude < 0.01f) dir = Vector3.forward;
+                    p.icon.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, Mathf.Sin(t * 1.7f + p.phase) * 18f, Mathf.Sin(t * 1.3f + p.phase) * 5f);
+                }
                 p.icon.localPosition = new Vector3(0, Mathf.Sin(t * 2.4f + p.phase) * 0.15f, 0);
                 if (!raceActive) continue;
                 foreach (var c in Game.I.cars)

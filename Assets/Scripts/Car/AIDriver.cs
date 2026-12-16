@@ -8,6 +8,7 @@ namespace CeyoRush
         readonly Car car;
         readonly Personality pers;
         public float skill;
+        float mulNow = 1f;
         float laneOffset;
         float avoidOffset;
         float dodgeOffset, dodgeTimer;
@@ -43,9 +44,10 @@ namespace CeyoRush
             if (player != null && !player.finished)
             {
                 float diff = player.progress - car.progress; // + ise oyuncu onde
-                mul = 1f + Mathf.Clamp(diff / 600f, -0.1f, 0.04f);
+                mul = 1f + Mathf.Clamp(diff / 450f, -0.07f, 0.08f);   // oyuncuyla orantili: geride kalan yetisir, onde olan biraz yavaslar
             }
             float sk = skill * mul;
+            mulNow = mul;
 
             // kacinma: onumuzdeki arac
             float desiredAvoid = 0f;
@@ -131,9 +133,9 @@ namespace CeyoRush
             // viraj hizi
             int brakeLook = Mathf.RoundToInt((18f + speed * 1.55f) / Track.Spacing);
             float maxCurv = tr.MaxCurvAhead(car.idx, 2, brakeLook);
-            float latAcc = car.GripAcc * 0.9f * Mathf.Clamp(sk, 0.7f, 1f);
+            float latAcc = car.GripAcc * 0.95f * Mathf.Clamp(sk, 0.75f, 1f);
             float vTarget = maxCurv > 1e-4f ? Mathf.Sqrt(latAcc / maxCurv) : 999f;
-            vTarget = Mathf.Min(vTarget, car.model.maxSpeed * (car.nitroTimer > 0 ? 1.3f : 1f) * Mathf.Lerp(0.88f, 0.97f, Mathf.Clamp01(sk)));
+            vTarget = Mathf.Min(vTarget, car.model.maxSpeed * (car.nitroTimer > 0 ? 1.25f : 1f) * Mathf.Lerp(0.94f, 1.0f, Mathf.Clamp01(sk)) * Mathf.Clamp(mulNow, 0.95f, 1.03f));
             float vf = car.ForwardSpeed;
             if (vf < vTarget - 1f) car.throttle = 1f;
             else if (vf > vTarget + 4f) car.throttle = -1f;

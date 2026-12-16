@@ -57,14 +57,15 @@ namespace CeyoRush
         {
             switch (t)
             {
-                case PowerType.Missile: return new Color(1f, 0.18f, 0.15f);
-                case PowerType.Wave: return new Color(0.62f, 0.3f, 1f);
-                case PowerType.Mine: return new Color(1f, 0.55f, 0.1f);
-                case PowerType.Shock: return new Color(0.3f, 0.85f, 1f);
-                case PowerType.Bolt: return new Color(0.3f, 1f, 0.25f);
-                case PowerType.Nitro: return new Color(0.6f, 0.85f, 1f);
-                case PowerType.Shield: return new Color(0.2f, 0.45f, 1f);
-                default: return new Color(0.75f, 1f, 0.2f);
+                // renkler guc kartlarinin (PowerIcons) renkleriyle ayni
+                case PowerType.Missile: return new Color(1f, 0.22f, 0.15f);   // kirmizi
+                case PowerType.Wave: return new Color(0.66f, 0.3f, 1f);       // mor
+                case PowerType.Mine: return new Color(1f, 0.62f, 0.1f);       // turuncu
+                case PowerType.Shock: return new Color(0.1f, 0.7f, 1f);       // mavi
+                case PowerType.Bolt: return new Color(1f, 0.2f, 0.95f);       // pembe
+                case PowerType.Nitro: return new Color(0.2f, 1f, 0.15f);      // yesil
+                case PowerType.Shield: return new Color(0.92f, 0.72f, 0.74f); // gumus
+                default: return new Color(1f, 0.92f, 0.12f);                  // sari
             }
         }
 
