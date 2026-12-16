@@ -1,4 +1,4 @@
-# Ceyo Rush — 3D Araç Savaşı Yarışı
+# Bclur — 3D Araç Savaşı Yarışı
 
 Unity ile yazılmış, yüksek tempolu, arcade tarzı, araç savaşlı bir yarış oyunu. Sahne, pist, şehir,
 araç modelleri, dokular, sesler ve arayüzün **tamamı koddan** üretilir (hazır model/doku/ses dosyası yok).

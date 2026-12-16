@@ -1,4 +1,4 @@
-# Ceyo Rush — Lisans / License
+# Bclur — Lisans / License
 
 **Telif hakkı © 2026 Ceyo Studio (ceyo0134). Tüm hakları saklıdır.**
 **Copyright © 2026 Ceyo Studio (ceyo0134). All rights reserved.**
@@ -8,7 +8,7 @@
 ## Türkçe
 
 ### 1. Kapsam
-Bu lisans, bu depodaki Ceyo Rush oyununun kaynak kodunu, shader'larını, araçlarını (tools), tasarımlarını, arayüzünü, metinlerini, güç ikonlarını, derlenmiş APK dosyalarını ve diğer tüm içeriğini ("Yazılım") kapsar. Aşağıdaki 4. maddede sayılan üçüncü taraf içerikler bunun dışındadır.
+Bu lisans, bu depodaki Bclur oyununun kaynak kodunu, shader'larını, araçlarını (tools), tasarımlarını, arayüzünü, metinlerini, güç ikonlarını, derlenmiş APK dosyalarını ve diğer tüm içeriğini ("Yazılım") kapsar. Aşağıdaki 4. maddede sayılan üçüncü taraf içerikler bunun dışındadır.
 
 ### 2. Yasaklar
 Telif hakkı sahibinin önceden verilmiş **yazılı izni olmadan** aşağıdakilerin hiçbiri yapılamaz:
@@ -43,7 +43,7 @@ Bu lisansın ihlali, telif hakkı sahibinin tüm yasal haklarını saklı tutar.
 ## English
 
 ### 1. Scope
-This license covers the source code, shaders, tools, designs, user interface, text, power-up icons, compiled APK files and all other content of the Ceyo Rush game in this repository (the "Software"). The third-party content listed in Section 4 is excluded.
+This license covers the source code, shaders, tools, designs, user interface, text, power-up icons, compiled APK files and all other content of the Bclur game in this repository (the "Software"). The third-party content listed in Section 4 is excluded.
 
 ### 2. Restrictions
 Without the copyright holder's **prior written permission**, you may not:

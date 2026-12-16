@@ -112,7 +112,7 @@ namespace CeyoRush
             Box(0, H - 3 * s, W, 3 * s, new Color(Accent2.r, Accent2.g, Accent2.b, 0.55f));
             GEnd();
             Text(px - 40 * s, py - 40 * s, 80 * s, 80 * s, lvl.ToString(), 34, Color.white, TextAnchor.MiddleCenter);
-            Italic(true); Text(130 * s, 20 * s, 700 * s, 70 * s, "CEYO RUSH", 54, Color.white); Italic(false);
+            Italic(true); Text(130 * s, 20 * s, 700 * s, 70 * s, "BCLUR", 54, Color.white); Italic(false);
             Text(W - 900 * s, 22 * s, 840 * s, 40 * s, Career.fans.ToString("N0") + " TARAFTAR    " + Career.TotalLights() + " IŞIK", 24, Accent, TextAnchor.MiddleRight);
             Text(W - 900 * s, 58 * s, 840 * s, 34 * s, "TARAFTAR SEVİYESİ " + lvl, 19, new Color(1, 1, 1, 0.6f), TextAnchor.MiddleRight);
         }
