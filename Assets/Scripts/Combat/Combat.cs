@@ -309,7 +309,7 @@ namespace CeyoRush
             Sfx.Play(Sfx.MissileLaunch, m.pos, 1f, Random.Range(0.95f, 1.05f));
             FX.Smoke(m.pos - d, -d * 4f, 1.2f);
             if (target != null && target.isPlayer)
-                Game.I.hud.Warn("FÜZE KİLİTLENDİ!  ARKAYA FÜZE / MAYIN AT", new Color(1f, 0.25f, 0.2f), 1.6f);
+                Game.I.hud.Warn("FÜZE KİLİTLENDİ!", new Color(1f, 0.25f, 0.2f), 1.2f);
         }
 
         void FireBolt(Car c, bool rear, int k)
