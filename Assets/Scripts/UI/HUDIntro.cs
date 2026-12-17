@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CeyoRush
 {
-    // Oyunun kendi acilis ekrani: siyahtan neon logo, hiz cizgileri, studyo adi. Dokununca atlanir.
+    // Oyunun kendi acilis ekrani: siyahtan neon logo, hiz cizgileri, studyo adi. Atlanamaz.
     public partial class HUD
     {
         const float IntroDur = 3.6f;
@@ -53,7 +53,6 @@ namespace CeyoRush
             if (introStart < 0) introStart = Time.unscaledTime;
             float t = Time.unscaledTime - introStart;
             var e = Event.current;
-            if (t > 0.5f && (e.type == EventType.MouseDown || (e.type == EventType.KeyDown && e.keyCode != KeyCode.None))) t = IntroDur;
             if (t >= IntroDur) { introDone = true; return false; }
 
             float fadeIn = Mathf.Clamp01(t / 0.5f), fadeOut = Mathf.Clamp01((IntroDur - t) / 0.6f);
