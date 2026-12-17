@@ -75,6 +75,8 @@ public static class CeyoBuild
 
         PlayerSettings.companyName = "ceyo0134";
         PlayerSettings.productName = "Bclur";
+        PlayerSettings.SplashScreen.show = false;            // Unity acilis ekrani kapali: kendi acilisimiz var
+        PlayerSettings.SplashScreen.showUnitySplashLogo = false;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ceyo0134.studio");
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -133,6 +135,8 @@ public static class CeyoBuild
         AyarYaz("ProjectSettings/GraphicsSettings.asset", "m_FogKeepExp2", true);
         PlayerSettings.companyName = "ceyo0134";
         PlayerSettings.productName = "Bclur";
+        PlayerSettings.SplashScreen.show = false;            // Unity acilis ekrani kapali: kendi acilisimiz var
+        PlayerSettings.SplashScreen.showUnitySplashLogo = false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth = 1920;

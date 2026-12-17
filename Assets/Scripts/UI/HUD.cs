@@ -299,6 +299,7 @@ namespace CeyoRush
             InitStyles();
             rep = Event.current.type == EventType.Repaint;
             GUI.depth = 0;
+            if (DrawIntro()) { DrawError(); return; }
             if (touchEdit) { DrawTouchEditor(); DrawError(); return; }
 
             switch (g.state)
