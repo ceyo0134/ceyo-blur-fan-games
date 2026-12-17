@@ -174,6 +174,7 @@ namespace CeyoRush
             for (int i = 0; i < dprog.Length; i++) PlayerPrefs.SetInt("c_d" + i, dprog[i]);
             for (int i = 0; i < carsUsed.Length; i++) PlayerPrefs.SetInt("c_cu" + i, carsUsed[i]);
             PlayerPrefs.Save();
+            SaveBackup.WriteFile();
         }
 
         public static void ResetAll()

@@ -101,6 +101,7 @@ namespace CeyoRush
         void Awake()
         {
             I = this;
+            SaveBackup.RestoreIfEmpty();
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             nativeW = Screen.width; nativeH = Screen.height;
@@ -562,6 +563,9 @@ namespace CeyoRush
                 if (resultsTimer <= 0) { state = State.Results; hud.OnResults(); }
             }
         }
+
+        void OnApplicationPause(bool p) { if (p) SaveBackup.WriteFile(); }
+        void OnApplicationQuit() { SaveBackup.WriteFile(); }
 
         void LateUpdate()
         {

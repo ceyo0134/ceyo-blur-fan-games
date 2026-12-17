@@ -189,8 +189,24 @@ namespace CeyoRush
             if (Button(new Rect(x, by, w, 76 * s), "DOKUNMATİK TUŞ DÜZENİ")) OpenTouchEditor();
             if (Button(new Rect(x, by + 92 * s, w * 0.4f, 76 * s), "GERİ")) menuScreen = Screen2.Main;
             if (Button(new Rect(x + w * 0.44f, by + 92 * s, w * 0.56f, 76 * s), "YÖNETİCİ")) OpenAdmin();
+            // kayit: kod olarak kopyala / panodan yukle (uygulama silinse bile ilerleme geri gelir)
+            float sy = by + 184 * s;
+            if (Button(new Rect(x, sy, w * 0.48f, 76 * s), "KAYDI KOPYALA"))
+            {
+                SaveBackup.WriteFile(); GUIUtility.systemCopyBuffer = SaveBackup.Export();
+                saveMsg = "KAYIT KODU PANOYA KOPYALANDI"; saveMsgT = Time.unscaledTime + 4f;
+            }
+            if (Button(new Rect(x + w * 0.52f, sy, w * 0.48f, 76 * s), "KAYDI YÜKLE"))
+            {
+                if (SaveBackup.Import(GUIUtility.systemCopyBuffer)) { saveMsg = "KAYIT YÜKLENDİ  -  OYUNU YENİDEN AÇ"; }
+                else saveMsg = "PANODA GEÇERLİ KAYIT KODU YOK";
+                saveMsgT = Time.unscaledTime + 5f;
+            }
+            if (Time.unscaledTime < saveMsgT) Text(x, sy + 80 * s, w, 36 * s, saveMsg, 22, new Color(1f, 0.9f, 0.4f), TextAnchor.MiddleCenter);
             Footer("SATIRA DOKUN: DEĞİŞTİR        ESC  GERİ");
         }
+
+        string saveMsg = ""; float saveMsgT;
 
         // ============================================================ KONTROLLER
         void DrawControlsNew()
