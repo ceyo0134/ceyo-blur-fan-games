@@ -36,7 +36,7 @@ namespace CeyoRush
         float steerIn, rearK = 1f, driftAng, dExit, dSwitch, dIn;
         int dDir;
         bool arcadeDrift;
-        float airTime, upsideTimer;
+        float airTime, upsideTimer, jamTimer;
         float lastKnockTime = -10f;
         public const int CarLayer = 8, GhostLayer = 9;
         static int worldMask = 1;
@@ -365,8 +365,13 @@ namespace CeyoRush
 
             // ters kalma: birkac saniye sonra piste geri koy
             bool upsideDown = transform.up.y < 0.35f;
-            if (upsideDown && Speed < 5f) upsideTimer += dt; else upsideTimer = 0;
-            if (upsideTimer > 1.6f) { upsideTimer = 0; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 8f); }
+            // Blur gibi: devrilince / bariyere sikisip kalinca cok gecikmeden piste geri koy
+            bool flipped = transform.up.y < 0.5f;
+            if (flipped && Speed < 9f) upsideTimer += dt; else upsideTimer = 0;
+            if (upsideTimer > 0.75f) { upsideTimer = 0; jamTimer = 0; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
+            // gaz basili ama ilerleyemiyor (bariyer / duvar / cisim): kisa sure sonra piste al
+            if (!wrecked && throttle > 0.3f && Speed < 3.5f && Game.I.state == Game.State.Race) jamTimer += dt; else jamTimer = Mathf.Max(0f, jamTimer - dt * 2f);
+            if (jamTimer > 1.1f) { jamTimer = 0; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
 
             // pistten savurma bonusu
             if (knockedBy != null && Time.time - knockTime < 1.6f && offroad)
