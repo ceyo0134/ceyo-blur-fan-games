@@ -220,8 +220,8 @@ namespace CeyoRush
             Color[] cols = { Accent, Accent2, new Color(1f, 0.75f, 0.25f) };
             string[][] keys =
             {
-                new[] { "W", "GAZ", "S", "FREN / GERİ", "A D", "DİREKSİYON", "SPACE", "EL FRENİ / DRİFT", "E", "GÜÇ (İLERİ)", "Q", "GÜÇ (GERİ)", "TAB", "GÜÇ SEÇ", "ESC", "DURAKLAT" },
-                new[] { "SOL ÇUBUK", "DİREKSİYON", "A", "GAZ", "B", "FREN", "X", "DRİFT", "RB", "GÜÇ (İLERİ)", "LB", "GÜÇ (GERİ)", "Y", "GÜÇ SEÇ", "START", "DURAKLAT" },
+                new[] { "W S", "GAZ / FREN", "A D", "DİREKSİYON", "SPACE", "EL FRENİ / DRİFT", "YUKARI OK", "GÜCÜ KULLAN", "AŞAĞI OK", "ARKAYA KULLAN", "SOL OK", "GÜÇ SEÇ", "SAĞ OK", "GÜCÜ YOLA AT", "ESC", "DURAKLAT" },
+                new[] { "SOL ÇUBUK / OK", "DİREKSİYON", "R2 / L2", "GAZ / FREN", "X (ÇAPRAZ) / A", "GÜCÜ KULLAN", "X + GERİ", "ARKAYA KULLAN", "KARE / X", "GÜÇ SEÇ", "YUVARLAK / B", "EL FRENİ", "ÜÇGEN / Y", "GÜCÜ YOLA AT", "OPTIONS / START", "DURAKLAT" },
                 new[] { "GAZ", "SAĞ ALT", "FREN", "GAZIN SOLU", "DRİFT", "FRENİN ÜSTÜ", "ATEŞ", "SAĞ ORTA", "GERİ", "ATEŞİN SOLU", "SEÇ", "ALT ORTA", "II", "DURAKLAT", "SOL / SAĞ", "veya KAYDIRMA" },
             };
             for (int p = 0; p < 3; p++)

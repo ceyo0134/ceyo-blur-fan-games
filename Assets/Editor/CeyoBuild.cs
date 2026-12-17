@@ -61,9 +61,51 @@ public static class CeyoBuild
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // Oyun kolu eksenleri: CA1..CA11 = kolun 1..11. eksenleri (klavye ok tuslarindan bagimsiz okunsun diye).
+    static void InputEksenleriYaz()
+    {
+        try
+        {
+            var nesneler = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/InputManager.asset");
+            if (nesneler == null || nesneler.Length == 0) { Debug.Log("InputManager bulunamadi"); return; }
+            var so = new SerializedObject(nesneler[0]);
+            var axes = so.FindProperty("m_Axes");
+            if (axes == null) { Debug.Log("m_Axes bulunamadi"); return; }
+            for (int k = 1; k <= 11; k++)
+            {
+                string ad = "CA" + k;
+                bool bulundu = false;
+                for (int i = 0; i < axes.arraySize; i++)
+                    if (axes.GetArrayElementAtIndex(i).FindPropertyRelative("m_Name").stringValue == ad) { bulundu = true; break; }
+                if (bulundu) continue;
+                axes.arraySize++;
+                var a = axes.GetArrayElementAtIndex(axes.arraySize - 1);
+                a.FindPropertyRelative("m_Name").stringValue = ad;
+                a.FindPropertyRelative("descriptiveName").stringValue = "";
+                a.FindPropertyRelative("descriptiveNegativeName").stringValue = "";
+                a.FindPropertyRelative("negativeButton").stringValue = "";
+                a.FindPropertyRelative("positiveButton").stringValue = "";
+                a.FindPropertyRelative("altNegativeButton").stringValue = "";
+                a.FindPropertyRelative("altPositiveButton").stringValue = "";
+                a.FindPropertyRelative("gravity").floatValue = 0f;
+                a.FindPropertyRelative("dead").floatValue = 0.1f;
+                a.FindPropertyRelative("sensitivity").floatValue = 1f;
+                a.FindPropertyRelative("snap").boolValue = false;
+                a.FindPropertyRelative("invert").boolValue = false;
+                a.FindPropertyRelative("type").intValue = 2;      // joystick ekseni
+                a.FindPropertyRelative("axis").intValue = k - 1;
+                a.FindPropertyRelative("joyNum").intValue = 0;    // tum kollar
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+        }
+        catch (Exception e) { Debug.Log("Input eksenleri yazilamadi: " + e.Message); }
+    }
+
     public static void Android()
     {
         SahneHazirla();
+        InputEksenleriYaz();
 
         // Eski Input Manager (klavye, oyun kolu ve dokunmatik icin UnityEngine.Input kullaniliyor)
         AyarYaz("ProjectSettings/ProjectSettings.asset", "activeInputHandler", 0);

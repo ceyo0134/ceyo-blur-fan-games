@@ -1031,6 +1031,18 @@ namespace CeyoRush
             return true;
         }
 
+        // gucu kullanmadan yuvadan at (yola birakir, etkisi yok)
+        public bool DropItem()
+        {
+            if (items.Count == 0 || wrecked) return false;
+            slot = Mathf.Clamp(slot, 0, items.Count - 1);
+            var t = items[slot];
+            if (OnItemUsed != null) OnItemUsed(slot, t);
+            items.RemoveAt(slot);
+            if (slot >= items.Count) slot = Mathf.Max(0, items.Count - 1);
+            return true;
+        }
+
         public int IndexOf(PowerType t) { return items.IndexOf(t); }
 
         public bool UseType(PowerType t, bool rear)
