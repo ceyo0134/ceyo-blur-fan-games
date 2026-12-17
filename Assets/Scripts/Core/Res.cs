@@ -6,7 +6,7 @@ namespace CeyoRush
     // Shader, materyal ve prosedurel doku fabrikasi.
     public static class Res
     {
-        public static Shader SurfaceVCSh, SurfaceSh, AdditiveSh, AlphaSh, UISh, ShieldSh, SkySh, PostSh;
+        public static Shader SurfaceVCSh, SurfaceSh, AdditiveSh, AlphaSh, UISh, ShieldSh, SkySh, PostSh, PanoSh;
         public static Texture2D SoftDot, Glow, Road, Grass, Concrete, Curb, Chevron, Checker, Ground, Sidewalk, Barrier, Crowd, Streak, Ad;
         public static Texture2D[] Facades;
         public static Texture2D RoadN, ConcreteN, SidewalkN, BarrierN;   // yuksek cozunurluklu normal haritalari (Resources/Tex)
@@ -23,6 +23,7 @@ namespace CeyoRush
             UISh = Load("CeyoUI", "Hidden/Internal-Colored");
             ShieldSh = Load("CeyoShield", "Legacy Shaders/Particles/Additive");
             SkySh = Load("CeyoSky", "Skybox/Procedural");
+            PanoSh = Load("CeyoSkyPano", null);
             PostSh = Load("CeyoPost", null);
 
             SoftDot = MakeSoftDot(64, 2.2f);

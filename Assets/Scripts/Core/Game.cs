@@ -161,7 +161,41 @@ namespace CeyoRush
                 c /= Mathf.Max(1, (track.N + 9) / 10);
                 probe.transform.position = c + Vector3.up * 30f;
             }
+            curTrackId = id;
             if (hud != null) { hud.OnTrackChanged(); ApplyTheme(track.def.theme); }
+        }
+
+        int curTrackId;
+        // Gercek HDRI gokyuzu fotograflari (Poly Haven, CC0): pist x {gunduz, gece}
+        static readonly string[][] Panos =
+        {
+            new[] { "wide_street_01", "rooftop_night" },                    // Merkez
+            new[] { "small_harbour_sunset", "shanghai_bund" },              // Liman
+            new[] { "overcast_industrial_courtyard", "cobblestone_street_night" }, // Sanayi
+            new[] { "the_sky_is_on_fire", "blue_lagoon_night" },            // Sahil
+            new[] { "derelict_highway_midday", "narrow_moonlit_road" },     // Otoban
+        };
+        readonly Dictionary<string, Material> panoMats = new Dictionary<string, Material>();
+
+        void ApplyPano(Theme t)
+        {
+            if (Res.PanoSh == null || !Res.PanoSh.isSupported) return;
+            if (curTrackId < 0 || curTrackId >= Panos.Length) return;
+            string name = Panos[curTrackId][t.night ? 1 : 0];
+            Material m;
+            if (!panoMats.TryGetValue(name, out m))
+            {
+                var tex = Resources.Load<Texture2D>("Sky/" + name);
+                if (tex == null) { panoMats[name] = null; return; }
+                tex.wrapModeU = TextureWrapMode.Repeat; tex.wrapModeV = TextureWrapMode.Clamp;
+                m = new Material(Res.PanoSh);
+                m.SetTexture("_Tex", tex);
+                panoMats[name] = m;
+            }
+            if (m == null) return;
+            m.SetFloat("_Exposure", t.night ? 1.0f : 1.05f);
+            m.SetFloat("_Rotation", curTrackId * 0.13f);
+            RenderSettings.skybox = m;
         }
 
         void ApplyTheme(Theme t)
@@ -194,6 +228,7 @@ namespace CeyoRush
                 if (!t.rain) rain.Clear();
                 else rain.Play();
             }
+            ApplyPano(t);
             if (probe != null && Time.frameCount > 1) probe.RenderProbe();
         }
 
