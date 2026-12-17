@@ -152,12 +152,23 @@ namespace CeyoRush
             // (rakipler el freniyle savrulmaz: temiz surus)
         }
 
+        float giftTimer = 6f;
+
         void Think(float dt)
         {
             thinkTimer -= dt;
             if (thinkTimer > 0) return;
-            thinkTimer = Random.Range(0.3f, 0.8f) / Mathf.Lerp(0.8f, 1.3f, aggression);
-            if (car.items.Count == 0 || !car.HasControl) return;
+            thinkTimer = Random.Range(0.3f, 0.7f) / Mathf.Lerp(0.8f, 1.3f, aggression);
+            if (!car.HasControl) return;
+            // rakipler de guc topluyor: yolda ugramasalar da belli araliklarla bir guc kazanirlar (gerideki daha sik)
+            giftTimer -= thinkTimer;
+            if (giftTimer <= 0 && car.items.Count < 2 && !Game.I.cfg.hardcore)
+            {
+                giftTimer = Random.Range(7f, 11f) * (car.place > 3 ? 0.7f : 1f);
+                var pt = PowerInfo.Random();
+                if (pt != PowerType.Nitro || car.place > 1) car.GiveItem(pt);
+            }
+            if (car.items.Count == 0) return;
             var cb = Game.I.combat;
             var tr = Game.I.track;
             Car player = Game.I.player;
@@ -180,15 +191,16 @@ namespace CeyoRush
             if (pers == Personality.Savunmaci && car.Health01 < 0.7f && car.UseType(PowerType.Repair, false)) return;
 
             Car prefer = pers == Personality.Agresif ? player : null;
-            Car ahead = cb.FindAhead(car, 160f, 30f, prefer);
+            Car ahead = cb.PickAhead(car, prefer);
             Car behind = cb.FindBehind(car, 50f);
             float aheadDist = ahead != null ? Vector3.Distance(ahead.pos, car.pos) : 999f;
 
             // saldiri
-            if (ahead != null && aheadDist < 150f && Random.value < 0.35f + aggression * 0.6f)
+            if (ahead != null && Random.value < 0.55f + aggression * 0.45f)
             {
-                if (aheadDist > 15f && car.UseType(PowerType.Missile, false)) return;
+                if (car.UseType(PowerType.Missile, false)) return;
                 if (aheadDist < 70f && Vector3.Angle(car.Forward, ahead.pos - car.pos) < 10f && car.UseType(PowerType.Bolt, false)) return;
+                if (aheadDist < 90f && car.UseType(PowerType.Shock, false)) return;
                 if (aheadDist > 20f && aheadDist < 42f && pers == Personality.Agresif && car.UseType(PowerType.Mine, false)) return;
             }
             // yakin cevre: dalga

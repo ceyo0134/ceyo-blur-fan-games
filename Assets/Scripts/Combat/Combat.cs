@@ -187,6 +187,22 @@ namespace CeyoRush
             return best;
         }
 
+        // Blur gibi: fuze, onundeki araclardan RASTGELE birine kilitlenir (mesafe fark etmez).
+        // Onunde kimse yoksa (birincisin) hedefsiz gider ve duvara carpar. Hedef sabit kalir (ayni fuze icin).
+        public Car PickAhead(Car c, Car prefer = null)
+        {
+            var list = new List<Car>();
+            foreach (var o in Game.I.cars)
+            {
+                if (o == c || o.wrecked || o.finished) continue;
+                if (o.progress <= c.progress) continue;
+                list.Add(o);
+            }
+            if (list.Count == 0) return null;
+            if (prefer != null && list.Contains(prefer) && Random.value < 0.45f) return prefer;
+            return list[Random.Range(0, list.Count)];
+        }
+
         public Car FindBehind(Car c, float maxDist)
         {
             Car best = null; float bestD = float.MaxValue;
@@ -268,10 +284,11 @@ namespace CeyoRush
                     }
                     break;
                 case PowerType.Nitro:
-                    c.nitroTimer = Mods.On(c, Mods.Mod.NitroPlus) ? 4.3f : 3.2f;
+                    c.nitroTimer = Mods.On(c, Mods.Mod.NitroPlus) ? 3.0f : 2.3f;   // kisa ama sert: ok gibi firlatir
+                    c.NitroKick();
                     FX.Energy(c.WorldPos + Vector3.up * 0.6f - c.Forward * 2f, new Color(0.6f, 0.85f, 1f), 30, 10f);
                     Sfx.Play(Sfx.Nitro, c.pos, 1f, 1f);
-                    if (c.isPlayer) Game.I.cam.Kick(0.35f);
+                    if (c.isPlayer) Game.I.cam.Kick(0.8f);
                     break;
                 case PowerType.Shield:
                     c.shieldTimer = Mods.On(c, Mods.Mod.UzunKalkan) ? 11f : 8f;
@@ -295,14 +312,14 @@ namespace CeyoRush
         void FireMissile(Car c, bool rear)
         {
             Car prefer = (c.ai != null && c.personality == Personality.Agresif) ? Game.I.player : null;
-            Car target = rear ? FindBehind(c, 150f) : FindAhead(c, 230f, 55f, prefer);
+            Car target = rear ? FindBehind(c, 150f) : PickAhead(c, prefer);
             var m = new Missile();
             m.owner = c; m.target = target;
             Vector3 d = rear ? -c.Forward : c.Forward;
             m.dir = d;
             m.pos = c.WorldPos + Vector3.up * 0.9f + d * (c.model.length * 0.5f + 1.2f);
-            m.speed = Mathf.Max(c.Speed * (rear ? 0f : 1f) + 22f, 60f);
-            m.life = 6f;
+            m.speed = rear ? 34f : Mathf.Max(c.Speed + 12f, 38f);   // arabadan biraz hizli: kacmaya / duvara vurdurmaya zaman var
+            m.life = 9f;
             m.idx = c.idx;
             m.go = MeshBuilder.Make("Fuze", PowerInfo.Icon(PowerType.Missile), missileMat, root, true, false);
             m.go.transform.localScale = Vector3.one * 1.4f;
@@ -543,18 +560,14 @@ namespace CeyoRush
                     {
                         Vector3 tp = m.target.WorldPos + Vector3.up * 0.6f + m.target.vel * 0.05f;
                         desired = (tp - m.pos).normalized;
-                        float turn = (m.age < 0.25f ? 1.5f : 3.6f) * dt;
+                        float turn = (m.age < 0.3f ? 1.2f : 2.5f) * dt;
                         m.dir = Vector3.RotateTowards(m.dir, desired, turn, 0f);
-                        m.speed = Mathf.Max(m.speed, m.target.Speed + 24f);
+                        m.speed = Mathf.MoveTowards(m.speed, Mathf.Max(m.target.Speed + 8.5f, 34f), 24f * dt);
                     }
                     else
                     {
-                        m.idx = track.Nearest(m.pos, m.idx);
-                        Vector3 ahead = track.P[track.Wrap(m.idx + 10)] + Vector3.up * 0.9f;
-                        if (Vector3.Dot(m.dir, track.F[m.idx]) < 0) ahead = track.P[track.Wrap(m.idx - 10)] + Vector3.up * 0.9f;
-                        desired = (ahead - m.pos).normalized;
-                        m.dir = Vector3.RotateTowards(m.dir, desired, 2.2f * dt, 0f);
-                        // yeni hedef ara
+                        // hedefsiz: duz gider (virajda duvara carpar); yolun uzerinde birine yaklasirsa takilir
+                        m.speed = Mathf.MoveTowards(m.speed, 52f, 20f * dt);
                         if (m.age > 0.4f)
                         {
                             foreach (var o in Game.I.cars)
@@ -565,7 +578,7 @@ namespace CeyoRush
                             }
                         }
                     }
-                    m.speed = Mathf.Min(m.speed + 40f * dt, 110f);
+                    m.speed = Mathf.Min(m.speed, 95f);
                     Vector3 np = m.pos + m.dir * m.speed * dt;
                     np.y = Mathf.Lerp(np.y, 0.9f + (m.target != null ? m.target.airY : 0f), 1f - Mathf.Exp(-4f * dt));
                     m.pos = np;

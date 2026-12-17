@@ -967,7 +967,7 @@ namespace CeyoRush
             Car target = null;
             var cur = p.CurrentItem;
             if (cur.HasValue && (cur.Value == PowerType.Missile || cur.Value == PowerType.Bolt) && g.state == Game.State.Race)
-                target = cur.Value == PowerType.Missile ? g.combat.FindAhead(p, 230f, 55f) : g.combat.FindAhead(p, 120f, 14f);
+                target = cur.Value == PowerType.Missile ? null : g.combat.FindAhead(p, 120f, 14f);
             foreach (var c in g.cars)
             {
                 if (c == p || c.wrecked) continue;

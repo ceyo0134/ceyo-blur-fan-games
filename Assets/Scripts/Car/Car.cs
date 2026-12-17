@@ -415,10 +415,10 @@ namespace CeyoRush
             float maxS = model.maxSpeed;
             if (offroad) maxS *= 0.65f;
             if (slowTimer > 0) maxS *= 0.45f;
-            if (nitroTimer > 0) maxS *= Mods.On(this, Mods.Mod.NitroPlus) ? 1.32f : 1.25f;
+            if (nitroTimer > 0) maxS *= Mods.On(this, Mods.Mod.NitroPlus) ? 1.5f : 1.4f;
             else if (driftBoostTimer > 0) maxS *= 1.06f;
             if (Health01 < 0.3f) maxS *= 0.94f;
-            float accel = model.accel * 0.82f * (nitroTimer > 0 ? (Mods.On(this, Mods.Mod.NitroPlus) ? 2.0f : 1.7f) : (driftBoostTimer > 0 ? 1.35f : 1f));
+            float accel = model.accel * 0.82f * (nitroTimer > 0 ? (Mods.On(this, Mods.Mod.NitroPlus) ? 3.4f : 3.0f) : (driftBoostTimer > 0 ? 1.35f : 1f));
 
             // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
             // pist icin: yuksek hizda da viraj alinabilsin (sehir oyununa gore daha az azalir)
@@ -554,7 +554,7 @@ namespace CeyoRush
             if (nitroTimer > 0 && alive && g >= 2 && vf > -1f)
             {
                 float nk = Mods.On(this, Mods.Mod.NitroPlus) ? 1.2f : 1f;
-                if (vf < maxS) rb.AddForce(fwd * model.accel * 0.9f * nk * (1f - Mathf.Clamp01(vf / maxS) * 0.6f), ForceMode.Acceleration);
+                if (vf < maxS) rb.AddForce(fwd * model.accel * 2.6f * nk * (1f - Mathf.Clamp01(vf / maxS) * 0.45f), ForceMode.Acceleration);
                 float yawN = Vector3.Dot(rb.angularVelocity, up);
                 float lim = 1.8f;
                 if (Mathf.Abs(yawN) > lim) rb.AddTorque(-up * (yawN - Mathf.Sign(yawN) * lim) * 6f, ForceMode.Acceleration);
@@ -985,6 +985,15 @@ namespace CeyoRush
         }
 
         // ---------------------------------------------------------------- GUCLENDIRME
+        // Nitro: seni ok gibi firlatir (Blur): ani hiz darbesi + guclu itis.
+        public void NitroKick()
+        {
+            if (rb == null || wrecked) return;
+            float dv = Mods.On(this, Mods.Mod.NitroPlus) ? 16f : 13f;
+            Vector3 f = transform.forward; f.y = 0; f.Normalize();
+            rb.AddForce(f * dv, ForceMode.VelocityChange);
+        }
+
         public bool GiveItem(PowerType t)
         {
             if (items.Count >= 3) return false;
