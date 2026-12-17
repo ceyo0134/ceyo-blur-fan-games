@@ -177,6 +177,22 @@ namespace CeyoRush
             SaveBackup.WriteFile();
         }
 
+        // Yonetici: butun ligleri, etaplari, isiklari, liderleri ve arabalari acar.
+        public static void UnlockAll()
+        {
+            Load();
+            unlockedTier = Tiers.Length - 1;
+            bossesBeaten = (1 << Tiers.Length) - 1;
+            fans = Mathf.Max(fans, 25000);
+            for (int i = 0; i < lights.Length; i++) lights[i] = LightPodium | LightFans | LightWin;
+            for (int t = 0; t < Tiers.Length; t++)
+            {
+                for (int k = 0; k < 5; k++) dprog[t * 5 + k] = 99999;
+                carsUsed[t] = (1 << 14) - 1;
+            }
+            Save();
+        }
+
         public static void ResetAll()
         {
             Load();

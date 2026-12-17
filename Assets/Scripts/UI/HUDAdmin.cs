@@ -135,7 +135,7 @@ namespace CeyoRush
             Color c = new Color(1f, 0.3f, 0.35f);
             float w = 640 * s, rh = 64 * s, gap = 8 * s;
             float x = W - w - 30 * s, y = 30 * s;
-            int rows = 7;
+            int rows = 8;
             float h = 70 * s + rows * (rh + gap) + 90 * s;
             if (rep)
             {
@@ -176,6 +176,8 @@ namespace CeyoRush
             ry += rh + gap;
             d = OptionRow(new Rect(x, ry, w, rh), "RAKİPLER", g.aiFrozen ? "DURDURULDU" : "YARIŞIYOR", c);
             if (d != 0) g.aiFrozen = !g.aiFrozen;
+            ry += rh + gap;
+            if (Button(new Rect(x, ry, w, rh), "HER ŞEYİ AÇ  (LİGLER, ETAPLAR, ARAÇLAR)")) { Career.UnlockAll(); Warn("HER ŞEY AÇILDI", new Color(0.4f, 1f, 0.5f), 2f); }
             ry += rh + gap;
             if (Button(new Rect(x, ry + 6 * s, w * 0.48f, 70 * s), "KAPAT", true)) adminOpen = false;
             if (Button(new Rect(x + w * 0.52f, ry + 6 * s, w * 0.48f, 70 * s), "SIFIRLA"))
