@@ -305,7 +305,18 @@ namespace CeyoRush
                 }
             }
             float wet = def != null && def.theme != null ? def.theme.wet : 0f;
-            road.Build("Yol", Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, Res.Road, Res.RoadN, Mathf.Lerp(1f, 0.45f, wet)), parent, false, true);
+            // her pistin kendi asfalt dokusu (Poly Haven CC0); yoksa ortak asfalt
+            Texture2D roadTex = Res.Road, roadNrm = Res.RoadN;
+            if (def != null)
+            {
+                string key = def.name == "LİMAN" ? "liman" : def.name == "SANAYİ" ? "sanayi" : def.name == "SAHİL YOLU" ? "sahil" : def.name == "OTOBAN GECE" ? "otoban" : null;
+                if (key != null)
+                {
+                    var rt = Resources.Load<Texture2D>("Tex/road_" + key);
+                    if (rt != null) { roadTex = rt; roadNrm = Resources.Load<Texture2D>("Tex/road_" + key + "_n"); }
+                }
+            }
+            road.Build("Yol", Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, roadTex, roadNrm, Mathf.Lerp(1f, 0.45f, wet)), parent, false, true);
             lane.Build("SeritCizgisi", Res.Lit(new Color(0.92f, 0.92f, 0.9f), 0.35f), parent, false, true);
             curb.Build("Bordur", Res.Lit(Color.white, 0.5f + wet * 0.35f, 0f, Res.Curb), parent, false, true);
             side.Build("Kaldirim", Res.LitN(new Color(0.9f, 0.9f, 0.9f), 0.35f + wet * 0.4f, Res.Sidewalk, Res.SidewalkN), parent, false, true);
