@@ -9,6 +9,43 @@ namespace CeyoRush
         float introStart = -1f;
         bool introDone;
 
+
+        // BCLUR "B" amblemi: egik, neon cizgilerden olusan B ve arkasinda hiz izi (Blur'un bulaniklik hissi). Kendi tasarimimiz.
+        // GBegin/GEnd icinde cagrilir. (cx,cy) merkez, h yukseklik.
+        static readonly float[][] BSeg =
+        {
+            new[]{0.10f,0.00f,0.10f,1.00f},
+            new[]{0.10f,0.00f,0.48f,0.00f}, new[]{0.48f,0.00f,0.62f,0.10f}, new[]{0.62f,0.10f,0.62f,0.38f}, new[]{0.62f,0.38f,0.50f,0.50f}, new[]{0.50f,0.50f,0.10f,0.50f},
+            new[]{0.50f,0.50f,0.68f,0.62f}, new[]{0.68f,0.62f,0.68f,0.88f}, new[]{0.68f,0.88f,0.54f,1.00f}, new[]{0.54f,1.00f,0.10f,1.00f},
+        };
+
+        void DrawLogoB(float cx, float cy, float h, float a)
+        {
+            Color top = new Color(0.25f, 0.9f, 1f), bot = new Color(1f, 0.3f, 0.72f);
+            float ox = cx - h * 0.40f, oy = cy - h * 0.5f, sh = 0.16f;
+            // hiz izi: soldan, sonuk
+            float[] ys = { 0.22f, 0.5f, 0.78f };
+            for (int i = 0; i < ys.Length; i++)
+            {
+                float yy = oy + ys[i] * h, x1 = ox + (0.10f + (1f - ys[i]) * sh - 0.04f) * h;
+                for (int k = 0; k < 5; k++)
+                {
+                    float x0 = x1 - h * (0.18f + k * 0.17f), x2 = x1 - h * k * 0.17f;
+                    Color c = Color.Lerp(top, bot, ys[i]); c.a = a * (0.75f - k * 0.15f);
+                    Line(x0, yy, x2, yy, h * (0.055f - k * 0.006f), c);
+                }
+            }
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var sg in BSeg)
+                {
+                    float x0 = ox + (sg[0] + (1f - sg[1]) * sh) * h, y0 = oy + sg[1] * h;
+                    float x1 = ox + (sg[2] + (1f - sg[3]) * sh) * h, y1 = oy + sg[3] * h;
+                    Color c = Color.Lerp(top, bot, (sg[1] + sg[3]) * 0.5f);
+                    if (pass == 0) { c.a = a * 0.2f; Line(x0, y0, x1, y1, h * 0.2f, c); }
+                    else { c = Color.Lerp(c, Color.white, 0.25f); c.a = a; Line(x0, y0, x1, y1, h * 0.115f, c); }
+                }
+        }
+
         // Acilis calisiyorsa cizer ve true doner.
         bool DrawIntro()
         {
@@ -42,15 +79,16 @@ namespace CeyoRush
                 // logo cizgileri
                 float reveal = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.3f) / 0.9f));
                 float bw = 760 * s * reveal;
-                Box(cx - bw * 0.5f, cy + 92 * s, bw, 5 * s, new Color(neon.r, neon.g, neon.b, a));
-                Box(cx - bw * 0.35f, cy + 104 * s, bw * 0.7f, 3 * s, new Color(pink.r, pink.g, pink.b, a * 0.9f));
+                Box(cx - bw * 0.5f, cy + 150 * s, bw, 5 * s, new Color(neon.r, neon.g, neon.b, a));
+                Box(cx - bw * 0.35f, cy + 162 * s, bw * 0.7f, 3 * s, new Color(pink.r, pink.g, pink.b, a * 0.9f));
+                DrawLogoB(cx, cy - 190 * s, 250 * s * (0.9f + 0.1f * reveal), a * reveal);
                 GEnd();
             }
             float pop = 1f + Mathf.Clamp01(1f - (t - 0.3f) / 0.5f) * 0.18f;
             Italic(true);
             Color white = new Color(1f, 1f, 1f, a);
-            GlowText(0, cy - 150 * s, W, 220 * s, "BCLUR", 150 * pop, white, TextAnchor.MiddleCenter);
-            Text(0, cy + 120 * s, W, 50 * s, "CEYO STUDIO", 34, new Color(neon.r, neon.g, neon.b, a * Mathf.Clamp01((t - 0.9f) / 0.5f)), TextAnchor.MiddleCenter);
+            GlowText(0, cy - 20 * s, W, 160 * s, "BCLUR", 104 * pop, white, TextAnchor.MiddleCenter);
+            Text(0, cy + 178 * s, W, 50 * s, "CEYO STUDIO", 34, new Color(neon.r, neon.g, neon.b, a * Mathf.Clamp01((t - 0.9f) / 0.5f)), TextAnchor.MiddleCenter);
             Text(0, H - 90 * s, W, 40 * s, "YÜKLENİYOR", 22, new Color(1f, 1f, 1f, a * 0.5f * (0.6f + 0.4f * Mathf.Sin(t * 6f))), TextAnchor.MiddleCenter);
             Italic(false);
             return true;

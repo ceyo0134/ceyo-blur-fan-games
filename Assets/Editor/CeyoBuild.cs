@@ -76,6 +76,7 @@ public static class CeyoBuild
         PlayerSettings.companyName = "ceyo0134";
         PlayerSettings.productName = "Bclur";
         PlayerSettings.SplashScreen.show = false;            // Unity acilis ekrani kapali: kendi acilisimiz var
+        { var ico = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/bclur_icon.png"); if (ico != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { ico }, IconKind.Any); }
         PlayerSettings.SplashScreen.showUnitySplashLogo = false;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ceyo0134.studio");
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -136,6 +137,7 @@ public static class CeyoBuild
         PlayerSettings.companyName = "ceyo0134";
         PlayerSettings.productName = "Bclur";
         PlayerSettings.SplashScreen.show = false;            // Unity acilis ekrani kapali: kendi acilisimiz var
+        { var ico = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/bclur_icon.png"); if (ico != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { ico }, IconKind.Any); }
         PlayerSettings.SplashScreen.showUnitySplashLogo = false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
