@@ -36,7 +36,7 @@ namespace CeyoRush
         float steerIn, rearK = 1f, driftAng, dExit, dSwitch, dIn;
         int dDir;
         bool arcadeDrift;
-        float airTime, upsideTimer, jamTimer;
+        float airTime, upsideTimer, jamTimer, stuckT; Vector3 stuckRef;
         float lastKnockTime = -10f;
         public const int CarLayer = 8, GhostLayer = 9;
         static int worldMask = 1;
@@ -367,11 +367,19 @@ namespace CeyoRush
             bool upsideDown = transform.up.y < 0.35f;
             // Blur gibi: devrilince / bariyere sikisip kalinca cok gecikmeden piste geri koy
             bool flipped = transform.up.y < 0.5f;
-            if (flipped && Speed < 9f) upsideTimer += dt; else upsideTimer = 0;
-            if (upsideTimer > 0.75f) { upsideTimer = 0; jamTimer = 0; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
+            if (flipped && Speed < 15f) upsideTimer += dt; else upsideTimer = 0;
+            if (upsideTimer > 0.6f) { upsideTimer = 0; jamTimer = 0; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
             // gaz basili ama ilerleyemiyor (bariyer / duvar / cisim): kisa sure sonra piste al
             if (!wrecked && throttle > 0.3f && Speed < 3.5f && Game.I.state == Game.State.Race) jamTimer += dt; else jamTimer = Mathf.Max(0f, jamTimer - dt * 2f);
             if (jamTimer > 1.1f) { jamTimer = 0; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
+            // yerinde sayma: duvara yapisip surunerek / titreyerek ilerleyemiyorsa (hizi olsa bile) piste al
+            if (wrecked || Game.I.state != Game.State.Race || (p - stuckRef).sqrMagnitude > 16f) { stuckRef = p; stuckT = 0; }
+            else
+            {
+                stuckT += dt;
+                if (stuckT > 1.8f && (throttle > 0.3f || flipped)) { stuckT = 0; stuckRef = p; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
+                else if (stuckT > 3.5f) { stuckT = 0; stuckRef = p; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
+            }
 
             // pistten savurma bonusu
             if (knockedBy != null && Time.time - knockTime < 1.6f && offroad)
