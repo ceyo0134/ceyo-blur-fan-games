@@ -349,6 +349,7 @@ namespace CeyoRush
             roll = hudRoll;
             DrawPosition(p);
             DrawLapPanel(p);
+            DrawEventHud(p);
             DrawMirror(p);
             DrawTrackMap(p);
             DrawSpeedo(p);
@@ -430,7 +431,7 @@ namespace CeyoRush
             float big = 104;
             GlowText(x + 82 * s, y + 34 * s, 260 * s, 120 * s, pl, big, Color.white, TextAnchor.MiddleLeft);
             float off = (pl.Length * 0.56f * big + 8) * s;
-            Text(x + 82 * s + off, y + 58 * s, 200 * s, 100 * s, "/" + Game.CarCount, 66, new Color(0.8f, 0.84f, 0.88f));
+            Text(x + 82 * s + off, y + 58 * s, 200 * s, 100 * s, "/" + g.cars.Count, 66, new Color(0.8f, 0.84f, 0.88f));
             Italic(false);
         }
 

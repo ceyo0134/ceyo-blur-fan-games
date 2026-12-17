@@ -60,6 +60,9 @@ namespace CeyoRush
         }
 
         public void FanGate(int k, int total) { Award("TARAFTAR KAPISI " + k + "/" + total, 30 + k * 15, new Color(1f, 0.45f, 0.8f)); }
+        public void FanIcon() { Award("TARAFTAR SİMGESİ", 60, new Color(1f, 0.4f, 0.8f)); }
+        public void CheckpointPassed(int k) { Award("KONTROL NOKTASI " + k, 40, new Color(0.3f, 0.9f, 1f)); }
+        public void TargetDestroyed(int k) { Award("HEDEF " + k, 80, new Color(1f, 0.55f, 0.15f)); }
         public void FanRunDone(int total) { Award("TARAFTAR KOŞUSU TAMAM!", 260, new Color(1f, 0.6f, 0.9f)); }
 
         public void Overtake(Car who)
@@ -82,7 +85,10 @@ namespace CeyoRush
         {
             stats.hits++;
             if (kind == DamageKind.Missile || kind == DamageKind.Mine || kind == DamageKind.Bolt || kind == DamageKind.Shock || kind == DamageKind.Wave)
+            {
                 Game.I.demands.OnHit(KindToPower(kind));
+                Game.I.ev.OnWeaponHit(Game.I);
+            }
             int pts; string label;
             switch (kind)
             {

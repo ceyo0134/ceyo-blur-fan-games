@@ -16,6 +16,8 @@ namespace CeyoRush
         public CityBuilder city;
         public Combat combat;
         public readonly FanRun fanRun = new FanRun();
+        public readonly EventMode ev = new EventMode();
+        public bool eventSuccess = true;
         public readonly FanDemands demands = new FanDemands();
         public Music music;
         // yonetici paneli
@@ -366,9 +368,10 @@ namespace CeyoRush
             foreach (var c in cars) Destroy(c.gameObject);
             bossCar = null;
             cars.Clear(); standings.Clear();
-            combat.ResetAll(); fanRun.Clear(); demands.Clear();
+            combat.ResetAll(); fanRun.Clear(); demands.Clear(); ev.Clear();
             FX.ClearAll();
             score.Reset();
+            eventSuccess = true;
             finishCount = 0;
             raceTime = 0;
             wrongWayTimer = 0;
@@ -393,6 +396,7 @@ namespace CeyoRush
                 float lat = col == 0 ? -4.8f : 4.8f;
                 Vector3 p = track.P[idx] + track.R[idx] * lat;
                 float yaw = Mathf.Atan2(track.F[idx].x, track.F[idx].z);
+                if (cfg.mode == EventMode.Checkpoint && i != playerGrid) { prevIdx[i] = idx; continue; }   // kontrol noktasi: sadece sen ve saat
                 var go = new GameObject(i == playerGrid ? "Oyuncu" : "Rakip" + i);
                 go.transform.SetParent(carRoot, false);
                 var car = go.AddComponent<Car>();
@@ -426,6 +430,8 @@ namespace CeyoRush
             }
             UpdateStandings();
             score.lastPlace = player.place;
+            combat.SetHardcore(cfg.hardcore);
+            ev.Setup(this, cfg);
             if (autopilot) player.ai = new AIDriver(player, Personality.Dengeli, 0.97f);
             ApplyTimeScale();
             state = State.Countdown;
@@ -443,7 +449,7 @@ namespace CeyoRush
             SetPaused(false);
             foreach (var c in cars) Destroy(c.gameObject);
             cars.Clear(); standings.Clear(); player = null;
-            combat.ResetAll(); fanRun.Clear(); demands.Clear();
+            combat.ResetAll(); fanRun.Clear(); demands.Clear(); ev.Clear();
             FX.ClearAll();
             state = State.Menu;
             if (music != null) music.Play(false);
@@ -521,6 +527,7 @@ namespace CeyoRush
             combat.Update(dt, raceActive);
             fanRun.Tick(dt, state == State.Race, this);
             demands.Tick(dt, state == State.Race, this);
+            ev.Tick(dt, state == State.Race, this);
             foreach (var c in cars) c.UpdateVisuals(dt);
             score.Update(dt);
             UpdateAlerts(dt);
@@ -669,15 +676,29 @@ namespace CeyoRush
             if (cfg.Career)
             {
                 bool beatBoss = bossCar != null && (!bossCar.finished || bossCar.finishTime > player.finishTime || player.place < bossCar.place);
-                careerResult = Career.Finish(cfg, player.place, score.fans, beatBoss, score.stats.hits, score.stats.takedowns, score.stats.driftTime, selectedModel);
+                careerResult = Career.Finish(cfg, player.place, score.fans, beatBoss, score.stats.hits, score.stats.takedowns, score.stats.driftTime, selectedModel,
+                    eventSuccess, ev.timeLeft, ev.score, ev.target);
             }
             state = State.Finished;
             if (music != null) music.PlayTrack(3);
             resultsTimer = 3.5f;
             player.ai = new AIDriver(player, Personality.Dengeli, 0.8f);
             cam.mode = ChaseCamera.Mode.Orbit;
-            hud.BigText(player.place == 1 ? "ZAFER!" : "BİTİŞ!", player.place <= 3 ? new Color(1f, 0.85f, 0.2f) : Color.white);
+            if (cfg.mode != EventMode.Race) hud.BigText(eventSuccess ? "BAŞARILI!" : "SÜRE DOLDU", eventSuccess ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.4f, 0.3f));
+            else hud.BigText(player.place == 1 ? "ZAFER!" : "BİTİŞ!", player.place <= 3 ? new Color(1f, 0.85f, 0.2f) : Color.white);
             Sfx.Play2D(Sfx.Fanfare, 0.9f, 1f);
+        }
+
+        // Sureli etkinlik bitti (kontrol noktasinda sure doldu / yikimda sure bitti).
+        public void EndEvent(bool success)
+        {
+            if (player == null || player.finished || state != State.Race) return;
+            eventSuccess = success;
+            player.finished = true;
+            finishCount++;
+            player.finishTime = raceTime;
+            player.progress = 1e6f - finishCount;
+            OnPlayerFinished();
         }
 
         void UpdateStandings()

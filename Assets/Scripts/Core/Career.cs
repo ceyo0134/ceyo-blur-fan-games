@@ -12,6 +12,8 @@ namespace CeyoRush
         public int fanTarget;            // kariyer: taraftar hedefi (0 = yok)
         public int tier = -1, ev = -1;   // kariyer etabi (-1 = hizli yaris)
         public Boss boss;                // lider yarisi
+        public int mode;                 // 0 yaris, 1 kontrol noktasi, 2 yikim
+        public bool hardcore;            // gucsuz yaris
         public bool Career { get { return tier >= 0; } }
     }
 
@@ -29,8 +31,8 @@ namespace CeyoRush
     public class CareerEvent
     {
         public string name;
-        public int track; public bool reverse; public int laps; public int fanTarget;
-        public CareerEvent(string n, int t, bool r, int l, int f) { name = n; track = t; reverse = r; laps = l; fanTarget = f; }
+        public int track; public bool reverse; public int laps; public int fanTarget; public int mode;
+        public CareerEvent(string n, int t, bool r, int l, int f, int m = 0) { name = n; track = t; reverse = r; laps = l; fanTarget = f; mode = m; }
     }
 
     public class Tier
@@ -52,38 +54,38 @@ namespace CeyoRush
             new Tier { name = "ÇAYLAK LİGİ", aiSkill = 0.86f, lightsToBoss = 5,
                 boss = new Boss("DORUK", "Çaylakların Kralı", 6, new Color(0.95f, 0.55f, 0.05f), Personality.Dengeli, 0.9f),
                 events = new[] {
-                    new CareerEvent("İLK START", 0, false, 2, 700), new CareerEvent("LİMAN TURU", 1, false, 2, 800),
-                    new CareerEvent("SAHİL ISINMA", 3, false, 2, 800), new CareerEvent("GECE SINAVI", 0, true, 2, 1000),
+                    new CareerEvent("İLK START", 0, false, 2, 700), new CareerEvent("KONTROL: LİMAN TURU", 1, false, 2, 800, 1),
+                    new CareerEvent("YIKIM: SAHİL ISINMA", 3, false, 2, 800, 2), new CareerEvent("GECE SINAVI", 0, true, 2, 1000),
                     new CareerEvent("LİDER: DORUK", 0, false, 3, 0) } },
             new Tier { name = "SOKAK LİGİ", aiSkill = 0.9f, lightsToBoss = 6,
                 boss = new Boss("ZEYNA", "Neon Kraliçesi", 4, new Color(1f, 0.2f, 0.6f), Personality.Agresif, 0.92f),
                 events = new[] {
-                    new CareerEvent("ISLAK ZEMİN", 2, false, 3, 1300), new CareerEvent("KONTEYNER LABİRENTİ", 1, true, 3, 1400),
-                    new CareerEvent("OTOBAN GİRİŞ", 4, false, 2, 1300), new CareerEvent("MERKEZ GERİ", 0, true, 3, 1600),
+                    new CareerEvent("ISLAK ZEMİN", 2, false, 3, 1300), new CareerEvent("KONTROL: KONTEYNER LABİRENTİ", 1, true, 3, 1400, 1),
+                    new CareerEvent("YIKIM: OTOBAN GİRİŞ", 4, false, 2, 1300, 2), new CareerEvent("MERKEZ GERİ", 0, true, 3, 1600),
                     new CareerEvent("LİDER: ZEYNA", 2, false, 3, 0) } },
             new Tier { name = "PROFESYONEL LİG", aiSkill = 0.94f, lightsToBoss = 7,
                 boss = new Boss("TİTAN", "Duvar", 10, new Color(0.15f, 0.15f, 0.18f), Personality.Savunmaci, 0.94f),
                 events = new[] {
-                    new CareerEvent("ALTIN SAAT", 3, true, 3, 2000), new CareerEvent("FABRİKA YANGINI", 2, true, 3, 2200),
-                    new CareerEvent("GECE OTOBANI", 4, true, 3, 2200), new CareerEvent("LİMAN AKŞAMI", 1, false, 3, 2400),
+                    new CareerEvent("ALTIN SAAT", 3, true, 3, 2000), new CareerEvent("KONTROL: FABRİKA YANGINI", 2, true, 3, 2200, 1),
+                    new CareerEvent("YIKIM: GECE OTOBANI", 4, true, 3, 2200, 2), new CareerEvent("LİMAN AKŞAMI", 1, false, 3, 2400),
                     new CareerEvent("LİDER: TİTAN", 1, true, 3, 0) } },
             new Tier { name = "ELİT LİG", aiSkill = 0.97f, lightsToBoss = 8,
                 boss = new Boss("VOLKAN", "Yakıcı", 3, new Color(0.85f, 0.1f, 0.12f), Personality.Agresif, 0.95f),
                 events = new[] {
-                    new CareerEvent("NEON MARATON", 0, false, 4, 3200), new CareerEvent("KIYI SAVAŞI", 3, false, 4, 3200),
-                    new CareerEvent("YAĞMUR DÜELLOSU", 2, false, 4, 3400), new CareerEvent("HIZ DUVARI", 4, false, 4, 3400),
+                    new CareerEvent("NEON MARATON", 0, false, 4, 3200), new CareerEvent("KONTROL: KIYI SAVAŞI", 3, false, 4, 3200, 1),
+                    new CareerEvent("YIKIM: YAĞMUR DÜELLOSU", 2, false, 4, 3400, 2), new CareerEvent("HIZ DUVARI", 4, false, 4, 3400),
                     new CareerEvent("LİDER: VOLKAN", 4, false, 4, 0) } },
             new Tier { name = "ŞAMPİYONLAR LİGİ", aiSkill = 0.99f, lightsToBoss = 9,
                 boss = new Boss("RAVEN", "Gölge", 2, new Color(0.35f, 0.1f, 0.55f), Personality.Dengeli, 0.96f),
                 events = new[] {
-                    new CareerEvent("KARANLIK LİMAN", 1, true, 4, 4200), new CareerEvent("SANAYİ CEHENNEMİ", 2, true, 4, 4400),
-                    new CareerEvent("SAHİL FIRTINASI", 3, true, 4, 4400), new CareerEvent("MERKEZ FİNAL", 0, true, 4, 4800),
+                    new CareerEvent("KARANLIK LİMAN", 1, true, 4, 4200), new CareerEvent("KONTROL: SANAYİ CEHENNEMİ", 2, true, 4, 4400, 1),
+                    new CareerEvent("YIKIM: SAHİL FIRTINASI", 3, true, 4, 4400, 2), new CareerEvent("MERKEZ FİNAL", 0, true, 4, 4800),
                     new CareerEvent("LİDER: RAVEN", 3, true, 4, 0) } },
             new Tier { name = "EFSANE", aiSkill = 1f, lightsToBoss = 10,
                 boss = new Boss("KARA ŞİMŞEK", "Şehrin Efsanesi", 0, new Color(0.05f, 0.05f, 0.06f), Personality.Agresif, 0.97f),
                 events = new[] {
-                    new CareerEvent("SON SINAV", 4, true, 5, 6000), new CareerEvent("LİMAN EFSANESİ", 1, false, 5, 6000),
-                    new CareerEvent("SAHİL EFSANESİ", 3, false, 5, 6000), new CareerEvent("ŞEHRİN KALBİ", 0, false, 5, 6500),
+                    new CareerEvent("SON SINAV", 4, true, 5, 6000), new CareerEvent("KONTROL: LİMAN EFSANESİ", 1, false, 5, 6000, 1),
+                    new CareerEvent("YIKIM: SAHİL EFSANESİ", 3, false, 5, 6000, 2), new CareerEvent("ŞEHRİN KALBİ", 0, false, 5, 6500),
                     new CareerEvent("LİDER: KARA ŞİMŞEK", 0, true, 5, 0) } },
         };
 
@@ -221,14 +223,14 @@ namespace CeyoRush
         public static RaceConfig MakeConfig(int t, int e)
         {
             var tier = Tiers[t]; var ev = tier.events[e];
-            return new RaceConfig { track = ev.track, reverse = ev.reverse, laps = ev.laps, aiSkill = tier.aiSkill, fanTarget = Mathf.RoundToInt(ev.fanTarget * 0.7f / 50f) * 50,
-                tier = t, ev = e, boss = e == 4 ? tier.boss : null };
+            return new RaceConfig { track = ev.track, reverse = ev.reverse, laps = ev.mode == 2 ? 9 : (ev.mode == 1 ? Mathf.Min(ev.laps, 3) : ev.laps), aiSkill = tier.aiSkill, fanTarget = Mathf.RoundToInt(ev.fanTarget * 0.7f / 50f) * 50,
+                tier = t, ev = e, boss = e == 4 ? tier.boss : null, mode = ev.mode };
         }
 
         // Yaris sonucu: kazanilan isiklari ve acilanlari dondurur.
         public class Result { public int gained, newMask; public bool bossWon, tierUnlocked; public string unlockedCars = ""; public int fansEarned; }
 
-        public static Result Finish(RaceConfig cfg, int place, int raceFans, bool beatBoss, int hits, int takedowns, float driftSec, int car)
+        public static Result Finish(RaceConfig cfg, int place, int raceFans, bool beatBoss, int hits, int takedowns, float driftSec, int car, bool evSuccess = true, float evTimeLeft = 0f, int evScore = 0, int evTarget = 0)
         {
             Load();
             var r = new Result();
@@ -244,6 +246,20 @@ namespace CeyoRush
             if (place <= 3) mask |= LightPodium;
             if (cfg.fanTarget > 0 && raceFans >= cfg.fanTarget) mask |= LightFans;
             if (place == 1) mask |= LightWin;
+            if (cfg.mode == 1)
+            {   // kontrol noktasi: bitir / taraftar hedefi / kalan sure >= 12 sn
+                mask = 0;
+                if (evSuccess) mask |= LightPodium;
+                if (cfg.fanTarget > 0 && raceFans >= cfg.fanTarget) mask |= LightFans;
+                if (evSuccess && evTimeLeft >= 12f) mask |= LightWin;
+            }
+            else if (cfg.mode == 2)
+            {   // yikim: hedef sayisi / taraftar hedefi / hedefin 1.6 kati
+                mask = 0;
+                if (evSuccess) mask |= LightPodium;
+                if (cfg.fanTarget > 0 && raceFans >= cfg.fanTarget) mask |= LightFans;
+                if (evScore >= Mathf.RoundToInt(evTarget * 1.6f)) mask |= LightWin;
+            }
             if (cfg.boss != null)
             {
                 // lider yarisi: ilk 3, lideri gec, birincilik

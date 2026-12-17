@@ -104,6 +104,14 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 - **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).
 - **Dönüştürücü:** `tools/kcar_export.py` (Ceyo City `CarData` → `Resources/KCars`).
 
+## Etkinlik türleri
+
+- **Yarış:** Klasik tur yarışı.
+- **Kontrol noktası:** Rakipsiz, süreye karşı; her kapı süre kazandırır.
+- **Yıkım:** 100 sn içinde parlayan hedefleri vur ya da rakiplere güçle isabet ettir.
+- **Hardcore:** Güçsüz saf yarış (Hızlı yarış menüsünden).
+- Her modda yolda **taraftar simgeleri** bulunur.
+
 ## Lisans / License
 
 **© 2026 Ceyo Studio (ceyo0134). Tüm hakları saklıdır / All rights reserved.**

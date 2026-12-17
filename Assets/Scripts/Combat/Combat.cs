@@ -147,6 +147,12 @@ namespace CeyoRush
             p.orbMat.SetColor("_Color", new Color(c.r, c.g, c.b, 0.35f));
         }
 
+        // Hardcore: gucler kapali, yolda toplanacak guc yok.
+        public void SetHardcore(bool on)
+        {
+            foreach (var p in pickups) { p.active = !on; p.go.SetActive(!on); p.respawn = on ? 1e9f : 0f; }
+        }
+
         public void ResetAll()
         {
             foreach (var m in missiles) Object.Destroy(m.go);

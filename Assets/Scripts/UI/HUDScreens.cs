@@ -125,7 +125,7 @@ namespace CeyoRush
             Color tc = TrackColor(quickTrack);
             ScreenTitle("HIZLI YARIŞ", "Pisti, yönü, tur sayısını ve zamanı seç", tc);
 
-            float x = 60 * s, y = 300 * s, w = 680 * s, rh = 84 * s, gap = 16 * s;
+            float x = 60 * s, y = 260 * s, w = 680 * s, rh = 72 * s, gap = 12 * s;
             int d = OptionRow(new Rect(x, y, w, rh), "PİST", td.name, tc);
             if (d != 0) { quickTrack = (quickTrack + d + n) % n; g.LoadTrack(quickTrack, quickReverse); }
             d = OptionRow(new Rect(x, y + (rh + gap), w, rh), "YÖN", quickReverse ? "TERS" : "NORMAL", tc);
@@ -135,11 +135,12 @@ namespace CeyoRush
             d = OptionRow(new Rect(x, y + (rh + gap) * 3, w, rh), "ZAMAN", Theme.TimeNames[g.timeMode], tc);
             if (d != 0) { g.timeMode = (g.timeMode + d + 3) % 3; g.LoadTrack(quickTrack, quickReverse); }
 
-            float by = y + (rh + gap) * 4 + 20 * s;
+            QuickEventRows(x, y + (rh + gap) * 4, w, rh, gap, tc);
+            float by = y + (rh + gap) * 6 + 16 * s;
             if (Button(new Rect(x, by, w * 0.4f, 76 * s), "GERİ")) menuScreen = Screen2.Main;
             if (Button(new Rect(x + w * 0.44f, by, w * 0.56f, 76 * s), "ARAÇ SEÇ", true))
             {
-                pending = new RaceConfig { track = quickTrack, reverse = quickReverse, laps = quickLaps };
+                pending = new RaceConfig { track = quickTrack, reverse = quickReverse, laps = quickMode == EventMode.Destruction ? 9 : (quickMode == EventMode.Checkpoint ? Mathf.Min(quickLaps, 3) : quickLaps), mode = quickMode, hardcore = quickHard };
                 menuScreen = Screen2.Garage; RefreshPreview();
             }
 
@@ -233,7 +234,7 @@ namespace CeyoRush
                 QuadC(0, 0, d0, W * 0.55f, 0, d1, W * 0.42f, H, d1, 0, H, d0);
                 GEnd();
             }
-            ScreenTitle("DURAKLATILDI", g.track != null ? TrackDef.All[Mathf.Clamp(g.cfg != null ? g.cfg.track : 0, 0, TrackDef.All.Length - 1)].name + "   •   TUR " + Mathf.Clamp(p != null ? p.lap : 1, 1, Game.TotalLaps) + "/" + Game.TotalLaps + "   •   SIRA " + (p != null ? p.place : 1) + "/" + Game.CarCount : "", Accent2);
+            ScreenTitle("DURAKLATILDI", g.track != null ? TrackDef.All[Mathf.Clamp(g.cfg != null ? g.cfg.track : 0, 0, TrackDef.All.Length - 1)].name + "   •   TUR " + Mathf.Clamp(p != null ? p.lap : 1, 1, Game.TotalLaps) + "/" + Game.TotalLaps + "   •   SIRA " + (p != null ? p.place : 1) + "/" + g.cars.Count : "", Accent2);
             float x = 60 * s, y = 300 * s, w = 600 * s, bh = 76 * s, gap = 14 * s;
             if (Button(new Rect(x, y, w, bh), "DEVAM ET", true)) g.SetPaused(false);
             if (Button(new Rect(x, y + (bh + gap), w, bh), "YENİDEN BAŞLAT")) g.StartRace(g.cfg);
@@ -263,12 +264,12 @@ namespace CeyoRush
             string title = p.place == 1 ? "ZAFER!" : (pod ? "PODYUM!" : "YARIŞ BİTTİ");
             ScreenTitle(title, (g.cfg != null && g.cfg.Career ? Career.Tiers[g.cfg.tier].events[g.cfg.ev].name + "   •   " : "") + TrackDef.All[Mathf.Clamp(g.cfg.track, 0, TrackDef.All.Length - 1)].name, tc);
             Italic(true);
-            Text(W - 520 * s, 100 * s, 460 * s, 120 * s, p.place + "/" + Game.CarCount, 96, tc, TextAnchor.MiddleRight);
+            Text(W - 520 * s, 100 * s, 460 * s, 120 * s, p.place + "/" + g.cars.Count, 96, tc, TextAnchor.MiddleRight);
             Italic(false);
 
             // sol: siralama
             float tx = 60 * s, ty = 290 * s, tw = Mathf.Min(W * 0.5f, 900 * s);
-            float rowH = Mathf.Min(76 * s, (H - ty - (g.careerResult != null ? 290 : 160) * s) / Game.CarCount);
+            float rowH = Mathf.Min(76 * s, (H - ty - (g.careerResult != null ? 290 : 160) * s) / Mathf.Max(1, g.cars.Count));
             float winner = g.standings.Count > 0 && g.standings[0].finished ? g.standings[0].finishTime : 0;
             for (int i = 0; i < g.standings.Count; i++)
             {
