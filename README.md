@@ -81,6 +81,9 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 
 ## Kaynaklar
 
+- **Pist taramaları** (`Assets/Resources/Scan`, fotogrametri; küçültüldü, kırpıldı, ölçeklendi, pist yolu ve çarpışmalar bize ait; Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/):
+  - **Osaka downtown** — matousekfoto (https://sketchfab.com/matousekfoto), kaynak: https://sketchfab.com/3d-models/osaka-downtown-53e0980d555a4af6b921cc00c208e4a3
+  - **Skid Row, Los Angeles, CA, USA** — Brian Trepanier (CMBC) (https://sketchfab.com/CMBC), kaynak: https://sketchfab.com/3d-models/skid-row-los-angeles-ca-usa-4584bd7fbce74d8a85f73b51b316a9c5
 - **Araç modelleri:** Ceyo City projesinden (`Assets/Resources/KCars`). Sketchfab, CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Modeller dönüştürüldü, marka logoları kaldırıldı, yeniden adlandırıldı.
 
 | Oyundaki ad | Kaynak model | Sahibi |

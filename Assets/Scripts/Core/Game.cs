@@ -177,6 +177,8 @@ namespace CeyoRush
             new[] { "overcast_industrial_courtyard", "cobblestone_street_night" }, // Sanayi
             new[] { "the_sky_is_on_fire", "blue_lagoon_night" },            // Sahil
             new[] { "derelict_highway_midday", "narrow_moonlit_road" },     // Otoban
+            new[] { "rooftop_night", "rooftop_night" },                    // Osaka
+            new[] { "wide_street_01", "rooftop_night" },                    // Los Angeles
         };
         readonly Dictionary<string, Material> panoMats = new Dictionary<string, Material>();
 

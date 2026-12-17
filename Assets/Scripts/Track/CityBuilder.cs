@@ -53,6 +53,11 @@ namespace CeyoRush
         public void Build()
         {
             Ground();
+            if (!string.IsNullOrEmpty(th.scan) && ScanScene.Build(th.scan, th.scanTint, root))
+            {
+                Lamps(); Chevrons(); StartArea();
+                return;
+            }
             if (th.coast) Sea();
             if (th.docks) Containers();
             if (th.industry) Industry();

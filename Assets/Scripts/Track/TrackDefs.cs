@@ -19,6 +19,8 @@ namespace CeyoRush
         public float buildingDensity = 1f;   // 0..1
         public float buildingHeight = 1f;
         public bool docks, industry, coast, highway, cranes = true;
+        public string scan;                  // fotogrametri taramasi (Resources/Scan/<ad>); doluysa sehir kodla uretilmez
+        public Color scanTint = Color.white;
         public Color lampColor = new Color(1f, 0.78f, 0.5f);
         public Color groundTint = Color.white;
         public float bloom = 1f;
@@ -146,6 +148,33 @@ namespace CeyoRush
             },
                 new Vector3(-700, -250, 200), new Vector3(700, -250, 200), new Vector3(760, 150, 150), new Vector3(300, 330, 80),
                 new Vector3(150, 180, 60), new Vector3(-100, 330, 80), new Vector3(-720, 200, 180)),
+
+            // Gercek sehir taramalarindan uretilen pistler (CC BY 4.0, bkz. README)
+            new TrackDef("OSAKA", "Osaka şehir merkezi: gece neon, gerçek sokak taraması", new Vector2(-63, -287), new Theme
+            {
+                skyTop = new Color(0.01f, 0.015f, 0.04f), skyHorizon = new Color(0.12f, 0.08f, 0.2f), skyBottom = new Color(0.02f, 0.02f, 0.03f),
+                cloud = new Color(0.03f, 0.03f, 0.06f), cloudLit = new Color(0.25f, 0.12f, 0.3f), sunDir = new Vector3(-0.3f, 0.12f, 0.9f),
+                ambSky = new Color(0.12f, 0.12f, 0.22f), ambEq = new Color(0.1f, 0.08f, 0.14f), ambGround = new Color(0.04f, 0.04f, 0.05f),
+                fog = new Color(0.06f, 0.05f, 0.1f), fogDensity = 0.0016f,
+                sunColor = new Color(0.45f, 0.5f, 0.85f), sunIntensity = 0.35f, sunEuler = new Vector3(40, 150, 0),
+                night = true, wet = 0.9f, windowGlow = 2.4f, neon = NeonCity, neonDensity = 1f, bloom = 1.3f,
+                grade = new Color(1f, 0.95f, 1.08f), scan = "osaka", scanTint = new Color(1.15f, 1.1f, 1.2f), groundTint = new Color(0.55f, 0.55f, 0.6f),
+            },
+                new Vector3(137, -310, 60), new Vector3(-263, -263, 60), new Vector3(-380, 43, 60), new Vector3(-145, 279, 60),
+                new Vector3(255, 255, 60), new Vector3(396, -4, 60)),
+
+            new TrackDef("LOS ANGELES", "Skid Row: gündüz, geniş bulvarlar, gerçek sokak taraması", new Vector2(110, 299), new Theme
+            {
+                skyTop = new Color(0.16f, 0.38f, 0.78f), skyHorizon = new Color(0.72f, 0.82f, 0.92f), skyBottom = new Color(0.32f, 0.36f, 0.4f),
+                cloud = new Color(0.78f, 0.8f, 0.85f), cloudLit = new Color(1f, 0.98f, 0.94f), sunDir = new Vector3(0.45f, 0.55f, 0.7f),
+                ambSky = new Color(0.58f, 0.66f, 0.8f), ambEq = new Color(0.52f, 0.52f, 0.5f), ambGround = new Color(0.2f, 0.19f, 0.17f),
+                fog = new Color(0.68f, 0.76f, 0.86f), fogDensity = 0.0012f,
+                sunColor = new Color(1f, 0.95f, 0.86f), sunIntensity = 1.35f, sunEuler = new Vector3(48, 120, 0),
+                night = false, wet = 0.1f, windowGlow = 0.3f, neon = NeonWarm, neonDensity = 0.1f, bloom = 0.9f,
+                grade = new Color(1.02f, 1f, 0.97f), scan = "la", scanTint = new Color(1.05f, 1.05f, 1.05f), groundTint = new Color(0.75f, 0.75f, 0.78f),
+            },
+                new Vector3(371, 299, 55), new Vector3(-149, 299, 55), new Vector3(-421, 76, 55), new Vector3(-421, -308, 55),
+                new Vector3(124, -345, 55), new Vector3(124, -11, 55), new Vector3(371, -11, 55)),
         };
     }
 }

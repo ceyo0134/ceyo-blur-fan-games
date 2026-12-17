@@ -26,6 +26,7 @@ Telif hakkı sahibinin resmî olarak yayımladığı APK dosyasını yalnızca *
 ### 4. Üçüncü taraf içerikler
 Aşağıdaki içerikler Ceyo Studio'ya ait değildir ve **kendi lisanslarına** tabidir. Bu lisans o içerikler üzerinde hak iddia etmez:
 
+- `Assets/Resources/Scan` içindeki pist taramaları: Osaka downtown (matousekfoto) ve Skid Row, Los Angeles (Brian Trepanier / CMBC), Sketchfab, **Creative Commons Attribution 4.0** (değiştirildi; kaynaklar README'de).
 - `Assets/Resources/KCars` içindeki araç modelleri: Sketchfab üzerindeki sahiplerinin eserleridir, **Creative Commons Attribution 4.0** lisanslıdır (sahipleri README'de listelenmiştir).
 - `Assets/Resources/Cars` içindeki Kenney Car Kit modelleri: **CC0** (`KENNEY_LICENSE.md`).
 - Unity motoru ve paketleri: Unity Technologies'in kendi lisans koşullarına tabidir.
@@ -61,6 +62,7 @@ You may download and play an APK officially published by the copyright holder fo
 ### 4. Third-party content
 The following content is not owned by Ceyo Studio and remains under **its own license**. This license claims no rights over it:
 
+- The track scans in `Assets/Resources/Scan`: Osaka downtown (matousekfoto) and Skid Row, Los Angeles (Brian Trepanier / CMBC), Sketchfab, **Creative Commons Attribution 4.0** (modified; sources in the README).
 - The car models in `Assets/Resources/KCars`: works of their respective Sketchfab authors, licensed under **Creative Commons Attribution 4.0** (authors are listed in the README).
 - The Kenney Car Kit models in `Assets/Resources/Cars`: **CC0** (`KENNEY_LICENSE.md`).
 - The Unity engine and packages: subject to Unity Technologies' own license terms.
