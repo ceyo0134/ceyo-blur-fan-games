@@ -401,6 +401,8 @@ namespace CeyoRush
         }
 
         // ------------------------------------------------------------ SOL UST: POSITION
+        static string Ord(int n) { return n == 1 ? "1st" : n == 2 ? "2nd" : n == 3 ? "3rd" : n + "th"; }
+
         void DrawPosition(Car p)
         {
             float x = 24 * s, y = 36 * s, w = 430 * s, h = 148 * s, sk = 22 * s;
@@ -427,6 +429,8 @@ namespace CeyoRush
                 GEnd();
             }
             Italic(true);
+            if (p.place > 1 && g.state != Game.State.Menu)
+                Text(x + 62 * s, y + h + 32 * s, 300 * s, 28 * s, "NEXT TARGET: " + Ord(p.place - 1), 20, new Color(0.75f, 0.9f, 1f));
             Text(x + 86 * s, y + 6 * s, 300 * s, 40 * s, "POSITION", 30, Color.white);
             string pl = p.place.ToString();
             float big = 104;
@@ -508,11 +512,12 @@ namespace CeyoRush
         Rect mapBounds;
         bool boundsReady;
 
-        Vector2 TrackMapPos(Vector3 w, float x, float y, float mw, float mh, float sk)
+        float mapScale, mapCx, mapCy;   // dunya -> ekran (esit olcek, yuvarlak harita icin)
+
+        Vector2 TrackMapPos(Vector3 w)
         {
-            float u = (w.x - mapBounds.xMin) / mapBounds.width;
-            float v = (w.z - mapBounds.yMin) / mapBounds.height;
-            return new Vector2(x + u * mw + v * sk, y + (1f - v) * mh);
+            // ekranda ust = dunya +z
+            return new Vector2(mapCx + (w.x - mapBounds.center.x) * mapScale, mapCy - (w.z - mapBounds.center.y) * mapScale);
         }
 
         void DrawTrackMap(Car p)
@@ -524,62 +529,63 @@ namespace CeyoRush
                 mapBounds = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
                 boundsReady = true;
             }
-            float px = 26 * s, py = 236 * s, pw = 330 * s, ph = 168 * s, sk = 38 * s;   // pozisyon panelinin altinda
-            float mx = px + 46 * s, my = py + 26 * s, mw = pw - 120 * s, mh = ph - 60 * s;
+            // sol alt: yuvarlak pist haritasi (dokunmatik tuslarin ustunde)
+            float R = 128 * s;
+            mapCx = 40 * s + R; mapCy = H - R - 34 * s - (g.input.touchActive ? 190 * s : 0);
+            mapScale = (R * 1.5f) / Mathf.Max(mapBounds.width, mapBounds.height, 1f);
             if (!rep) return;
             GBegin();
-            // panel: egik, yesil-mavi tonlu koyu taban + parlak kenar
-            Quad(px + sk, py, px + pw + sk * 0.4f, py - 10 * s, px + pw - sk * 0.3f, py + ph - 30 * s, px, py + ph, new Color(0.02f, 0.12f, 0.12f, 0.7f));
-            Line(px + sk, py, px + pw + sk * 0.4f, py - 10 * s, 4 * s, EdgeGlow);
-            Line(px, py + ph, px + pw - sk * 0.3f, py + ph - 30 * s, 6 * s, EdgeGlow);
-            Line(px, py + ph, px + pw - sk * 0.3f, py + ph - 30 * s, 2.5f * s, Edge);
-            Line(px, py + ph, px + sk, py, 3 * s, new Color(Edge.r, Edge.g, Edge.b, 0.6f));
-            // pist: koyu dis cizgi + acik ic cizgi
+            Circle(mapCx, mapCy, R + 6 * s, new Color(Edge.r, Edge.g, Edge.b, 0.35f), 48);
+            Circle(mapCx, mapCy, R, new Color(0.02f, 0.1f, 0.12f, 0.78f), 48);
+            Ring(mapCx, mapCy, R - 2 * s, R + 3 * s, Edge, 64);
             for (int pass = 0; pass < 2; pass++)
             {
-                float lw = pass == 0 ? 14 * s : 7 * s;
-                Color lc = pass == 0 ? new Color(0.02f, 0.08f, 0.08f, 0.9f) : new Color(0.88f, 0.95f, 0.95f, 1f);
+                float lw = pass == 0 ? 12 * s : 6 * s;
+                Color lc = pass == 0 ? new Color(0.02f, 0.08f, 0.08f, 0.9f) : new Color(1f, 0.62f, 0.15f, 1f);
                 for (int i = 0; i < mapPts.Length; i++)
                 {
                     var a = mapPts[i]; var b = mapPts[(i + 1) % mapPts.Length];
-                    Vector2 sa = TrackMapPos(new Vector3(a.x, 0, a.y), mx, my, mw, mh, sk);
-                    Vector2 sb = TrackMapPos(new Vector3(b.x, 0, b.y), mx, my, mw, mh, sk);
+                    Vector2 sa = TrackMapPos(new Vector3(a.x, 0, a.y));
+                    Vector2 sb = TrackMapPos(new Vector3(b.x, 0, b.y));
                     Line(sa.x, sa.y, sb.x, sb.y, lw, lc);
                     if (pass == 0) Circle(sa.x, sa.y, lw * 0.5f, lc, 6);
                 }
             }
             // bitis bayragi (damali)
             {
-                Vector2 f = TrackMapPos(g.track.P[0], mx, my, mw, mh, sk);
-                float cs = 7 * s;
+                Vector2 f = TrackMapPos(g.track.P[0]);
+                float cs = 6 * s;
                 for (int yy = 0; yy < 3; yy++)
                     for (int xx = 0; xx < 3; xx++)
                         Box(f.x - cs * 1.5f + xx * cs, f.y - cs * 3.2f + yy * cs, cs, cs, ((xx + yy) & 1) == 0 ? Color.white : new Color(0.05f, 0.05f, 0.05f));
-                Box(f.x - cs * 1.5f - 2 * s, f.y - cs * 3.2f, 2 * s, cs * 4.2f, Color.white);
             }
-            // rakipler
             foreach (var c in g.cars)
             {
                 if (c == p) continue;
-                Vector2 sp = TrackMapPos(c.pos, mx, my, mw, mh, sk);
-                Color col = c.wrecked ? new Color(0.5f, 0.5f, 0.5f) : (c.place < p.place ? new Color(1f, 0.35f, 0.2f) : new Color(1f, 0.75f, 0.2f));
+                Vector2 sp = TrackMapPos(c.pos);
+                Color col = c.wrecked ? new Color(0.5f, 0.5f, 0.5f) : (c.place < p.place ? new Color(1f, 0.35f, 0.2f) : new Color(1f, 0.85f, 0.3f));
                 Circle(sp.x, sp.y, 5.5f * s, new Color(0, 0, 0, 0.7f), 8);
                 Circle(sp.x, sp.y, 4f * s, col, 8);
             }
-            // oyuncu: hareket yonune bakan mavi ok
             {
-                Vector2 sp = TrackMapPos(p.pos, mx, my, mw, mh, sk);
-                Vector2 ahead = TrackMapPos(p.pos + p.Forward * 30f, mx, my, mw, mh, sk);
+                Vector2 sp = TrackMapPos(p.pos);
+                Vector2 ahead = TrackMapPos(p.pos + p.Forward * 30f);
                 Vector2 d = (ahead - sp); d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.up;
                 Vector2 n = new Vector2(-d.y, d.x);
-                float L = 20 * s, Wd = 12 * s;
+                float L = 18 * s, Wd = 10 * s;
                 Vector2 tip = sp + d * L * 0.6f, b1 = sp - d * L * 0.5f + n * Wd, b2 = sp - d * L * 0.5f - n * Wd;
                 Tri(tip.x + 2 * s, tip.y + 2 * s, b1.x + 2 * s, b1.y + 2 * s, b2.x + 2 * s, b2.y + 2 * s, new Color(0, 0, 0, 0.6f));
                 Tri(tip.x, tip.y, b1.x, b1.y, b2.x, b2.y, new Color(0.3f, 0.65f, 1f));
-                Vector2 m2 = sp - d * L * 0.15f;
-                Tri(tip.x, tip.y, b1.x * 0.5f + m2.x * 0.5f, b1.y * 0.5f + m2.y * 0.5f, m2.x, m2.y, new Color(0.85f, 0.95f, 1f));
             }
+            // tur rozeti (haritanin sol ustunde)
+            float bx = mapCx - R * 0.78f, by = mapCy - R * 0.78f;
+            Circle(bx, by, 34 * s, new Color(0.02f, 0.08f, 0.1f, 0.92f), 32);
+            Ring(bx, by, 32 * s, 36 * s, Edge, 40);
             GEnd();
+            Italic(true);
+            Text(bx - 34 * s, by - 20 * s, 68 * s, 18 * s, "LAP", 16, new Color(0.75f, 0.9f, 1f), TextAnchor.MiddleCenter);
+            Text(bx - 34 * s, by - 6 * s, 68 * s, 30 * s, Mathf.Clamp(p.lap, 1, Game.TotalLaps) + "/" + Game.TotalLaps, 26, Color.white, TextAnchor.MiddleCenter);
+            Italic(false);
         }
 
         // ------------------------------------------------------------ SAG ALT: HIZ GOSTERGESI + VITES
@@ -1026,7 +1032,7 @@ namespace CeyoRush
         {
             var d = g.demands;
             if (!d.active && d.doneFlash <= 0 && d.failFlash <= 0) return;
-            float w = 430 * s, h = 92 * s, x = 24 * s, y = Mathf.Max(H * 0.34f, 236 * s + 168 * s + 36 * s);
+            float w = 430 * s, h = 92 * s, x = 24 * s, y = H * 0.34f;
             Color c = d.active ? d.col : (d.doneFlash > 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 0.4f, 0.35f));
             float a = d.active ? 1f : Mathf.Clamp01(Mathf.Max(d.doneFlash, d.failFlash));
             if (rep)
