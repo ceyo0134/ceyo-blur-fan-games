@@ -316,7 +316,9 @@ namespace CeyoRush
                     if (rt != null) { roadTex = rt; roadNrm = Resources.Load<Texture2D>("Tex/road_" + key + "_n"); }
                 }
             }
-            road.Build("Yol", Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, roadTex, roadNrm, Mathf.Lerp(1f, 0.45f, wet)), parent, false, true);
+            var roadMat = Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, roadTex, roadNrm, Mathf.Lerp(1f, 0.45f, wet));
+            roadMat.SetFloat("_ReflAmt", Mathf.Clamp01(wet * 1.1f));
+            road.Build("Yol", roadMat, parent, false, true);
             lane.Build("SeritCizgisi", Res.Lit(new Color(0.92f, 0.92f, 0.9f), 0.35f), parent, false, true);
             curb.Build("Bordur", Res.Lit(Color.white, 0.5f + wet * 0.35f, 0f, Res.Curb), parent, false, true);
             side.Build("Kaldirim", Res.LitN(new Color(0.9f, 0.9f, 0.9f), 0.35f + wet * 0.4f, Res.Sidewalk, Res.SidewalkN), parent, false, true);

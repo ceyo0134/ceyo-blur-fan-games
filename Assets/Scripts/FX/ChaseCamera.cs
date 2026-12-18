@@ -139,6 +139,72 @@ namespace CeyoRush
             if (pf != null) pf.hdr = on;
         }
 
+        // ---- duzlemsel yansima (islak yol): zemin (y=0.03) uzerinden aynalanmis ikinci kamera ----
+        Camera refl; RenderTexture reflRT; int reflLevel;
+        const float ReflH = 0.03f;
+
+        public void SetReflQuality(int q)
+        {
+            reflLevel = q;
+            if (q < 2)
+            {
+                Shader.SetGlobalFloat("_CeyoReflOn", 0f);
+                if (reflRT != null) { reflRT.Release(); Destroy(reflRT); reflRT = null; }
+                return;
+            }
+            float f = q >= 3 ? 0.6f : 0.4f;
+            int w = Mathf.Max(256, Mathf.RoundToInt(Screen.width * f)), h = Mathf.Max(144, Mathf.RoundToInt(Screen.height * f));
+            if (reflRT != null) { reflRT.Release(); Destroy(reflRT); }
+            reflRT = new RenderTexture(w, h, 16, SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.DefaultHDR) ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default);
+            reflRT.name = "YolYansimasi";
+            reflRT.Create();
+            if (refl == null)
+            {
+                var rgo = new GameObject("YolYansimaKamerasi");
+                rgo.transform.SetParent(transform.parent, false);
+                refl = rgo.AddComponent<Camera>();
+                refl.enabled = false;
+            }
+            Shader.SetGlobalTexture("_CeyoRefl", reflRT);
+        }
+
+        static Matrix4x4 ReflectionMatrix(Vector4 p)
+        {
+            Matrix4x4 m = Matrix4x4.identity;
+            m.m00 = 1f - 2f * p.x * p.x; m.m01 = -2f * p.x * p.y; m.m02 = -2f * p.x * p.z; m.m03 = -2f * p.w * p.x;
+            m.m10 = -2f * p.y * p.x; m.m11 = 1f - 2f * p.y * p.y; m.m12 = -2f * p.y * p.z; m.m13 = -2f * p.w * p.y;
+            m.m20 = -2f * p.z * p.x; m.m21 = -2f * p.z * p.y; m.m22 = 1f - 2f * p.z * p.z; m.m23 = -2f * p.w * p.z;
+            return m;
+        }
+
+        void RenderReflection()
+        {
+            bool wet = Game.I != null && Game.I.track != null && Game.I.track.def != null && Game.I.track.def.theme != null && Game.I.track.def.theme.wet >= 0.25f;
+            if (reflLevel < 2 || refl == null || reflRT == null || !wet || cam.transform.position.y < ReflH + 0.3f || Game.I.state == Game.State.Menu)
+            {
+                Shader.SetGlobalFloat("_CeyoReflOn", 0f);
+                return;
+            }
+            refl.CopyFrom(cam);
+            refl.enabled = false;
+            refl.targetTexture = reflRT;
+            refl.farClipPlane = 520f;
+            refl.allowHDR = cam.allowHDR;
+            refl.allowMSAA = false;
+            Vector4 plane = new Vector4(0f, 1f, 0f, -ReflH);
+            refl.worldToCameraMatrix = cam.worldToCameraMatrix * ReflectionMatrix(plane);
+            Matrix4x4 vm = refl.worldToCameraMatrix;
+            Vector3 cpos = vm.MultiplyPoint(new Vector3(0, ReflH + 0.07f, 0));
+            Vector3 cn = vm.MultiplyVector(Vector3.up).normalized;
+            Vector4 cp = new Vector4(cn.x, cn.y, cn.z, -Vector3.Dot(cpos, cn));
+            refl.projectionMatrix = cam.CalculateObliqueMatrix(cp);
+            GL.invertCulling = true;
+            refl.Render();
+            GL.invertCulling = false;
+            Shader.SetGlobalTexture("_CeyoRefl", reflRT);
+            Shader.SetGlobalFloat("_CeyoReflOn", 1f);
+        }
+
         public void SetMirrorQuality(bool high)
         {
             if (mirrorRT != null) { mirror.targetTexture = null; mirrorRT.Release(); Destroy(mirrorRT); }
@@ -242,6 +308,8 @@ namespace CeyoRush
             float targetFov = 60f + speed01 * 26f + (target.nitroTimer > 0 ? 14f : 0f) + (target.driftBoostTimer > 0 ? 6f : 0f) + kick * 16f;
             fov = Mathf.Lerp(fov, targetFov, 1f - Mathf.Exp(-3f * dt));
             cam.fieldOfView = fov;
+
+            RenderReflection();
 
             // dikiz aynasi
             if (mirror != null)

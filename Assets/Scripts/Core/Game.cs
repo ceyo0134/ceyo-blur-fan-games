@@ -348,6 +348,14 @@ namespace CeyoRush
             FX.quality = new[] { 0.35f, 0.65f, 1f, 1.5f }[q];
             if (post != null) { post.bloom = q >= 1; post.enabledFX = true; }
             if (cam != null) cam.SetMirrorQuality(q >= 2);
+            if (cam != null && cam.cam != null) cam.SetReflQuality(q);
+            if (probe != null)
+            {
+                // arac yansimalari: YUKSEK/ULTRA'da probu oyuncuyu izler, yuzler zamana yayilarak guncellenir
+                probe.refreshMode = q >= 2 ? ReflectionProbeRefreshMode.EveryFrame : ReflectionProbeRefreshMode.ViaScripting;
+                probe.timeSlicingMode = q >= 2 ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+                probe.resolution = q >= 3 ? 256 : 128;
+            }
             if (cam != null) cam.CamFar(new[] { 900f, 1300f, 1800f, 2600f }[q]);
             // cozunurluk: ULTRA telefonun tam cozunurlugu
             if (Application.isMobilePlatform && nativeH > 0)
@@ -475,6 +483,7 @@ namespace CeyoRush
         // ------------------------------------------------------------ ana dongu
         void Update()
         {
+            if (probe != null && quality >= 2 && player != null && state != State.Menu) probe.transform.position = player.pos + Vector3.up * 8f;
             input.Read(Time.unscaledDeltaTime);
             adFilm.Tick(Time.unscaledDeltaTime);
             if (adFilm.active) { input.pause = false; AudioListener.volume = 0f; }

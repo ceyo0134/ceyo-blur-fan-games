@@ -12,6 +12,7 @@ Shader "Ceyo/Surface"
         _BumpScale ("Normal Scale", Float) = 1
         _RimColor ("Rim", Color) = (0,0,0,0)
         _RimPower ("Rim Power", Float) = 3
+        _ReflAmt ("Planar Reflection", Range(0,1)) = 0
     }
     SubShader
     {
@@ -26,11 +27,14 @@ Shader "Ceyo/Surface"
         half _BumpScale;
         fixed4 _RimColor;
         half _RimPower;
+        half _ReflAmt;
+        sampler2D _CeyoRefl;   // duzlemsel yansima (ChaseCamera)
+        half _CeyoReflOn;
         fixed4 _Color;
         half _Glossiness;
         half _Metallic;
         fixed4 _EmissionColor;
-        struct Input { float2 uv_MainTex; float3 viewDir; };
+        struct Input { float2 uv_MainTex; float3 viewDir; float4 screenPos; };
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
@@ -41,6 +45,15 @@ Shader "Ceyo/Surface"
             o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             half rim = pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), _RimPower);
             o.Emission += _RimColor.rgb * rim * _RimColor.a;
+            // islak yol: ekran uzayinda duzlemsel yansima (neon ve binalar yolda yansir), Fresnel ile kenarda guclenir
+            if (_ReflAmt * _CeyoReflOn > 0.001)
+            {
+                float2 ruv = IN.screenPos.xy / IN.screenPos.w;
+                ruv += o.Normal.xy * 0.035;
+                half3 refl = tex2D(_CeyoRefl, ruv).rgb;
+                half fres = lerp(0.35, 1.0, pow(1.0 - saturate(dot(normalize(IN.viewDir), half3(0,0,1))), 3.0));
+                o.Emission += refl * _ReflAmt * _CeyoReflOn * fres * (0.55 + _Glossiness);
+            }
             o.Alpha = 1;
         }
         ENDCG
