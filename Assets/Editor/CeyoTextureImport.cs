@@ -5,7 +5,7 @@ using UnityEngine;
 // ASTC 4x4 (en yuksek kalite, en az bozulma) ile paketlenir. Bu, APK'yi buyutur ama gorunum keskin kalir.
 public class CeyoTextureImport : AssetPostprocessor
 {
-    public override uint GetVersion() { return 6; }
+    public override uint GetVersion() { return 7; }
 
     void OnPreprocessTexture()
     {
@@ -15,6 +15,7 @@ public class CeyoTextureImport : AssetPostprocessor
             var ui = (TextureImporter)assetImporter;
             ui.textureType = TextureImporterType.Default;
             ui.alphaIsTransparency = true;
+            ui.npotScale = TextureImporterNPOTScale.None;   // 2'nin kuvvetine yuvarlama: paneller ezilmesin
             ui.mipmapEnabled = false;
             ui.wrapMode = TextureWrapMode.Clamp;
             ui.filterMode = FilterMode.Bilinear;
