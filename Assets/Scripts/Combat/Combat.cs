@@ -825,7 +825,7 @@ namespace CeyoRush
                                 if (o.ShieldActive)
                                 {
                                     if (!z.hitOnce.Contains(o)) { z.hitOnce.Add(o); o.TakeDamage(1f, z.owner, o.WorldPos + Vector3.up * 0.6f, DamageKind.Shock); }
-                                    continue;
+                                    z.dead = true; break;   // biri girince alan kaybolur
                                 }
                                 o.slowTimer = 0.6f;
                                 if (!z.hitOnce.Contains(o))
@@ -837,11 +837,8 @@ namespace CeyoRush
                                     Sfx.Play(Sfx.Zap, o.pos, 1f, 1.1f);
                                     if (o.isPlayer) Game.I.cam.Shake(0.4f);
                                 }
-                                else
-                                {
-                                    o.health = Mathf.Max(1f, o.health - 4f * dt);
-                                }
                                 if (Random.value < 0.7f) FX.Electric(o.WorldPos + Vector3.up * 0.8f, 2);
+                                z.dead = true; break;   // biri girince elektrik alani silinir
                             }
                         }
                         if (z.life <= 0) z.dead = true;
