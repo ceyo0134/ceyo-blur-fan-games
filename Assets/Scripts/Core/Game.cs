@@ -61,6 +61,8 @@ namespace CeyoRush
         public int selectedColor;
         // grafik kalitesi: 0 DUSUK, 1 ORTA, 2 YUKSEK, 3 ULTRA
         public int quality = 2;
+        public bool autoQ = true;      // FPS dusukse grafigi kendiliginden dusurur (elle secince kapanir)
+        float aqT, aqAcc, aqCool; int aqN;
         public static readonly string[] QualityNames = { "DÜŞÜK", "ORTA", "YÜKSEK", "ULTRA" };
         public bool highQuality { get { return quality >= 2; } }
         int nativeW, nativeH;
@@ -74,7 +76,7 @@ namespace CeyoRush
 
         Transform world, carRoot;
         Light sun;
-        ReflectionProbe probe;
+        ReflectionProbe probe; float probeT;
 
         public static readonly string[] AINames =
         {
@@ -105,7 +107,10 @@ namespace CeyoRush
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             nativeW = Screen.width; nativeH = Screen.height;
-            quality = Mathf.Clamp(PlayerPrefs.GetInt("gq", 2), 0, 3);   // varsayilan: YUKSEK (telefonda da)
+            // ilk acilis: cihaza gore (guclu telefon YUKSEK, digerleri ORTA); sonra oyun kendi kendine dusurur
+            int defQ = (SystemInfo.systemMemorySize >= 7000 && SystemInfo.processorCount >= 8) ? 2 : 1;
+            quality = Mathf.Clamp(PlayerPrefs.GetInt("gq", defQ), 0, 3);
+            autoQ = PlayerPrefs.GetInt("autoq", 1) == 1;
             timeMode = Mathf.Clamp(PlayerPrefs.GetInt("tod", 0), 0, 2);
             blurOn = PlayerPrefs.GetInt("blur", 1) == 1;
             selectedModel = Mathf.Clamp(PlayerPrefs.GetInt("model", 0), 0, CarModel.All.Length - 1);
@@ -329,42 +334,62 @@ namespace CeyoRush
             probe.intensity = 1f;
         }
 
+        // FPS 34'un altinda kalirsa grafik bir kademe duser (en fazla 8 sn'de bir); yukselmez.
+        void AutoQuality(float dt)
+        {
+            if (!autoQ || quality <= 0 || state != State.Race || paused || player == null || raceTime < 5f) { aqAcc = 0; aqN = 0; aqT = 0; return; }
+            aqCool -= dt;
+            aqAcc += dt; aqN++; aqT += dt;
+            if (aqT < 5f) return;
+            float fps = aqN / Mathf.Max(0.01f, aqAcc);
+            aqAcc = 0; aqN = 0; aqT = 0;
+            if (fps < 34f && aqCool <= 0f)
+            {
+                quality--;
+                aqCool = 8f;
+                ApplyQuality();
+                if (hud != null) hud.Feed("Grafik otomatik düşürüldü: " + QualityNames[quality] + "  (" + Mathf.RoundToInt(fps) + " FPS)", new Color(1f, 0.8f, 0.3f));
+            }
+        }
+
         public void ApplyQuality()
         {
             int q = quality;
             QualitySettings.vSyncCount = 0;
             //                                   DUSUK                     ORTA                       YUKSEK                     ULTRA
             QualitySettings.shadows          = q == 0 ? ShadowQuality.HardOnly : ShadowQuality.All;
-            QualitySettings.shadowDistance   = new[] { 45f, 90f, 140f, 220f }[q];
-            QualitySettings.shadowCascades   = new[] { 1, 1, 2, 4 }[q];
-            QualitySettings.shadowResolution = new[] { ShadowResolution.Low, ShadowResolution.Medium, ShadowResolution.VeryHigh, ShadowResolution.VeryHigh }[q];
-            QualitySettings.pixelLightCount  = new[] { 1, 3, 6, 10 }[q];
-            QualitySettings.antiAliasing     = new[] { 0, 2, 4, 8 }[q];
-            QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Enable : AnisotropicFiltering.ForceEnable;
-            QualitySettings.lodBias          = new[] { 0.7f, 1.2f, 2f, 3f }[q];
+            QualitySettings.shadowDistance   = new[] { 38f, 65f, 105f, 170f }[q];
+            QualitySettings.shadowCascades   = new[] { 1, 1, 2, 2 }[q];
+            QualitySettings.shadowResolution = new[] { ShadowResolution.Low, ShadowResolution.Medium, ShadowResolution.High, ShadowResolution.VeryHigh }[q];
+            QualitySettings.pixelLightCount  = new[] { 1, 2, 3, 6 }[q];
+            QualitySettings.antiAliasing     = new[] { 0, 0, 2, 4 }[q];
+            QualitySettings.anisotropicFiltering = q >= 3 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
+            QualitySettings.lodBias          = new[] { 0.7f, 1.0f, 1.5f, 2.5f }[q];
             QualitySettings.realtimeReflectionProbes = q >= 1;
             QualitySettings.softParticles = q >= 2;
-            if (cam != null) cam.SetHDR(q >= 2);
+            if (cam != null) cam.SetHDR(q >= 3);
             FX.quality = new[] { 0.35f, 0.65f, 1f, 1.5f }[q];
             if (post != null) { post.bloom = q >= 1; post.enabledFX = true; }
             if (cam != null) cam.SetMirrorQuality(q >= 2);
+            if (cam != null) cam.mirrorEvery = new[] { 4, 3, 2, 1 }[q];
             if (cam != null && cam.cam != null) cam.SetReflQuality(q);
             if (probe != null)
             {
                 // arac yansimalari: YUKSEK/ULTRA'da probu oyuncuyu izler, yuzler zamana yayilarak guncellenir
-                probe.refreshMode = q >= 2 ? ReflectionProbeRefreshMode.EveryFrame : ReflectionProbeRefreshMode.ViaScripting;
+                probe.refreshMode = q >= 3 ? ReflectionProbeRefreshMode.EveryFrame : ReflectionProbeRefreshMode.ViaScripting;
                 probe.timeSlicingMode = q >= 2 ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
-                probe.resolution = q >= 3 ? 256 : 128;
+                probe.resolution = q >= 3 ? 128 : 64;
             }
             if (cam != null) cam.CamFar(new[] { 900f, 1300f, 1800f, 2600f }[q]);
             // cozunurluk: ULTRA telefonun tam cozunurlugu
             if (Application.isMobilePlatform && nativeH > 0)
             {
-                int th = new[] { 720, 900, 1080, nativeH }[q];
+                int th = new[] { 576, 720, 900, 1080 }[q];
                 th = Mathf.Min(th, nativeH);
                 if (Screen.height != th) Screen.SetResolution(Mathf.RoundToInt(nativeW * (float)th / nativeH), th, true);
             }
             PlayerPrefs.SetInt("gq", q);
+            PlayerPrefs.SetInt("autoq", autoQ ? 1 : 0);
             PlayerPrefs.SetInt("blur", blurOn ? 1 : 0);
         }
 
@@ -483,7 +508,13 @@ namespace CeyoRush
         // ------------------------------------------------------------ ana dongu
         void Update()
         {
-            if (probe != null && quality >= 2 && player != null && state != State.Menu) probe.transform.position = player.pos + Vector3.up * 8f;
+            if (probe != null && quality >= 2 && player != null && state != State.Menu)
+            {
+                probe.transform.position = player.pos + Vector3.up * 8f;
+                // YUKSEK'te probu 2,5 sn'de bir (yuzlere yayilarak) yenile; ULTRA'da surekli
+                if (quality == 2 && Time.unscaledTime - probeT > 2.5f) { probeT = Time.unscaledTime; probe.RenderProbe(); }
+            }
+            AutoQuality(Time.unscaledDeltaTime);
             input.Read(Time.unscaledDeltaTime);
             adFilm.Tick(Time.unscaledDeltaTime);
             if (adFilm.active) { input.pause = false; AudioListener.volume = 0f; }

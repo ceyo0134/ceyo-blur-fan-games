@@ -178,7 +178,7 @@ namespace CeyoRush
             ScreenTitle("AYARLAR", "Grafik, ses ve görünüm", c);
             float x = 60 * s, y = 280 * s, w = 760 * s, rh = 72 * s, gap = 12 * s;
             int gd = OptionRow(new Rect(x, y, w, rh), "GRAFİK", Game.QualityNames[g.quality], c);
-            if (gd != 0) { g.quality = (g.quality + gd + 4) % 4; g.ApplyQuality(); }
+            if (gd != 0) { g.quality = (g.quality + gd + 4) % 4; g.autoQ = false; g.ApplyQuality(); }
             if (OptionRow(new Rect(x, y + (rh + gap), w, rh), "HAREKET BULANIKLIĞI", g.blurOn ? "AÇIK" : "KAPALI", c) != 0) { g.blurOn = !g.blurOn; g.ApplyQuality(); }
             if (OptionRow(new Rect(x, y + (rh + gap) * 2, w, rh), "DİKİZ AYNASI", showMirror ? "AÇIK" : "KAPALI", c) != 0) showMirror = !showMirror;
             int d = OptionRow(new Rect(x, y + (rh + gap) * 3, w, rh), "SES", Mathf.RoundToInt(Sfx.master * 100) + "%", c);

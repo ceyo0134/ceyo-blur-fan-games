@@ -146,13 +146,13 @@ namespace CeyoRush
         public void SetReflQuality(int q)
         {
             reflLevel = q;
-            if (q < 2)
+            if (q < 3)
             {
                 Shader.SetGlobalFloat("_CeyoReflOn", 0f);
                 if (reflRT != null) { reflRT.Release(); Destroy(reflRT); reflRT = null; }
                 return;
             }
-            float f = q >= 3 ? 0.6f : 0.4f;
+            float f = 0.5f;
             int w = Mathf.Max(256, Mathf.RoundToInt(Screen.width * f)), h = Mathf.Max(144, Mathf.RoundToInt(Screen.height * f));
             if (reflRT != null) { reflRT.Release(); Destroy(reflRT); }
             reflRT = new RenderTexture(w, h, 16, SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.DefaultHDR) ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default);
@@ -180,7 +180,7 @@ namespace CeyoRush
         void RenderReflection()
         {
             bool wet = Game.I != null && Game.I.track != null && Game.I.track.def != null && Game.I.track.def.theme != null && Game.I.track.def.theme.wet >= 0.25f;
-            if (reflLevel < 2 || refl == null || reflRT == null || !wet || cam.transform.position.y < ReflH + 0.3f || Game.I.state == Game.State.Menu)
+            if (reflLevel < 3 || refl == null || reflRT == null || !wet || cam.transform.position.y < ReflH + 0.3f || Game.I.state == Game.State.Menu)
             {
                 Shader.SetGlobalFloat("_CeyoReflOn", 0f);
                 return;
@@ -208,10 +208,9 @@ namespace CeyoRush
         public void SetMirrorQuality(bool high)
         {
             if (mirrorRT != null) { mirror.targetTexture = null; mirrorRT.Release(); Destroy(mirrorRT); }
-            mirrorRT = high ? new RenderTexture(640, 170, 16) : new RenderTexture(384, 102, 16);
+            mirrorRT = high ? new RenderTexture(512, 136, 16) : new RenderTexture(320, 86, 16);
             mirrorRT.Create();
             mirror.targetTexture = mirrorRT;
-            mirrorEvery = high ? 1 : 2;
         }
 
         public void Shake(float amount) { shake = Mathf.Min(1.2f, shake + amount); if (Game.I != null && Game.I.hud != null) Game.I.hud.Jolt(amount); }
