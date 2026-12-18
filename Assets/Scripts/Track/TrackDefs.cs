@@ -19,6 +19,7 @@ namespace CeyoRush
         public float buildingDensity = 1f;   // 0..1
         public float buildingHeight = 1f;
         public bool docks, industry, coast, highway, cranes = true;
+        public float[] ramps;                // pist boyunca rampa konumlari (0..1)
         public string scan;                  // fotogrametri taramasi (Resources/Scan/<ad>); doluysa sehir kodla uretilmez
         public Color scanTint = Color.white;
         public Color lampColor = new Color(1f, 0.78f, 0.5f);
@@ -175,6 +176,74 @@ namespace CeyoRush
             },
                 new Vector3(371, 299, 55), new Vector3(-149, 299, 55), new Vector3(-421, 76, 55), new Vector3(-421, -308, 55),
                 new Vector3(124, -345, 55), new Vector3(124, -11, 55), new Vector3(371, -11, 55)),
+
+            // Blur'un gectigi gercek sehirlerden esinlenen, kendi cizdigimiz pistler (rampali)
+            new TrackDef("SAN FRANCISCO", "Gün batımında körfez yolları ve atlayış rampaları", new Vector2(-30, -300), new Theme
+            {
+                skyTop = new Color(0.2f, 0.35f, 0.65f), skyHorizon = new Color(1f, 0.7f, 0.42f), skyBottom = new Color(0.2f, 0.22f, 0.28f),
+                cloud = new Color(0.55f, 0.46f, 0.5f), cloudLit = new Color(1f, 0.8f, 0.55f), sunDir = new Vector3(0.7f, 0.14f, 0.5f),
+                ambSky = new Color(0.55f, 0.58f, 0.72f), ambEq = new Color(0.62f, 0.5f, 0.4f), ambGround = new Color(0.17f, 0.15f, 0.13f),
+                fog = new Color(0.8f, 0.64f, 0.5f), fogDensity = 0.0017f,
+                sunColor = new Color(1f, 0.78f, 0.5f), sunIntensity = 1.3f, sunEuler = new Vector3(14, 235, 0),
+                night = false, wet = 0.15f, windowGlow = 0.5f, neon = NeonWarm, neonDensity = 0.2f, buildingDensity = 0.8f, buildingHeight = 0.85f,
+                cranes = false, bloom = 1.1f, grade = new Color(1.06f, 1f, 0.93f), ramps = new[] { 0.12f, 0.5f, 0.8f },
+            },
+                new Vector3(-420, -300, 70), new Vector3(360, -330, 60), new Vector3(520, -60, 70), new Vector3(260, 120, 50),
+                new Vector3(280, 360, 60), new Vector3(-80, 420, 55), new Vector3(-160, 180, 45), new Vector3(-440, 230, 70)),
+
+            new TrackDef("TOKYO", "Gece neon sokakları, ıslak yol ve yüksek bina duvarları", new Vector2(-45, -350), new Theme
+            {
+                skyTop = new Color(0.01f, 0.012f, 0.04f), skyHorizon = new Color(0.16f, 0.07f, 0.22f), skyBottom = new Color(0.02f, 0.02f, 0.03f),
+                cloud = new Color(0.04f, 0.03f, 0.07f), cloudLit = new Color(0.3f, 0.12f, 0.35f), sunDir = new Vector3(-0.3f, 0.12f, 0.9f),
+                ambSky = new Color(0.12f, 0.1f, 0.24f), ambEq = new Color(0.12f, 0.08f, 0.16f), ambGround = new Color(0.04f, 0.04f, 0.05f),
+                fog = new Color(0.07f, 0.04f, 0.12f), fogDensity = 0.0035f,
+                sunColor = new Color(0.5f, 0.45f, 0.9f), sunIntensity = 0.35f, sunEuler = new Vector3(40, 150, 0),
+                night = true, wet = 0.95f, windowGlow = 2.6f, neon = NeonCity, neonDensity = 1f, buildingHeight = 1.6f, bloom = 1.35f,
+                grade = new Color(1.02f, 0.94f, 1.1f), ramps = new[] { 0.2f, 0.65f },
+            },
+                new Vector3(-330, -360, 45), new Vector3(240, -330, 40), new Vector3(330, -120, 35), new Vector3(80, -60, 35),
+                new Vector3(60, 140, 40), new Vector3(330, 210, 40), new Vector3(260, 430, 50), new Vector3(-180, 400, 45),
+                new Vector3(-240, 160, 40), new Vector3(-420, 60, 50)),
+
+            new TrackDef("BARSELONA", "Öğle güneşinde palmiyeli geniş bulvarlar ve sahil", new Vector2(-170, -290), new Theme
+            {
+                skyTop = new Color(0.14f, 0.4f, 0.82f), skyHorizon = new Color(0.78f, 0.86f, 0.95f), skyBottom = new Color(0.34f, 0.37f, 0.4f),
+                cloud = new Color(0.82f, 0.84f, 0.88f), cloudLit = new Color(1f, 0.98f, 0.94f), sunDir = new Vector3(0.4f, 0.6f, 0.7f),
+                ambSky = new Color(0.6f, 0.68f, 0.82f), ambEq = new Color(0.56f, 0.52f, 0.46f), ambGround = new Color(0.22f, 0.2f, 0.17f),
+                fog = new Color(0.72f, 0.8f, 0.9f), fogDensity = 0.0012f,
+                sunColor = new Color(1f, 0.95f, 0.84f), sunIntensity = 1.45f, sunEuler = new Vector3(55, 130, 0),
+                night = false, wet = 0.05f, windowGlow = 0.3f, neon = NeonWarm, neonDensity = 0.1f, buildingDensity = 0.65f, buildingHeight = 0.65f,
+                cranes = false, bloom = 0.9f, grade = new Color(1.04f, 1f, 0.95f), ramps = new[] { 0.3f, 0.72f },
+            },
+                new Vector3(-450, -250, 55), new Vector3(100, -300, 50), new Vector3(430, -250, 60), new Vector3(480, 100, 55),
+                new Vector3(200, 150, 40), new Vector3(150, 380, 50), new Vector3(-250, 350, 55), new Vector3(-330, 60, 45)),
+
+            new TrackDef("BRIGHTON", "Yağmurlu sahil, iskele ve ıslak bulvarlar", new Vector2(-180, -285), new Theme
+            {
+                skyTop = new Color(0.1f, 0.12f, 0.16f), skyHorizon = new Color(0.45f, 0.5f, 0.55f), skyBottom = new Color(0.1f, 0.11f, 0.13f),
+                cloud = new Color(0.22f, 0.24f, 0.28f), cloudLit = new Color(0.55f, 0.58f, 0.62f), sunDir = new Vector3(0.3f, 0.3f, 0.8f),
+                ambSky = new Color(0.34f, 0.38f, 0.44f), ambEq = new Color(0.28f, 0.3f, 0.32f), ambGround = new Color(0.1f, 0.1f, 0.11f),
+                fog = new Color(0.42f, 0.46f, 0.5f), fogDensity = 0.0034f,
+                sunColor = new Color(0.78f, 0.82f, 0.88f), sunIntensity = 0.65f, sunEuler = new Vector3(38, 80, 0),
+                night = false, wet = 1f, rain = true, windowGlow = 0.8f, neon = NeonCool, neonDensity = 0.25f, buildingDensity = 0.45f, buildingHeight = 0.6f,
+                coast = true, cranes = false, bloom = 1.0f, grade = new Color(0.96f, 1f, 1.04f), ramps = new[] { 0.15f, 0.5f, 0.78f },
+            },
+                new Vector3(-520, -180, 120), new Vector3(150, -300, 130), new Vector3(560, -60, 110), new Vector3(420, 260, 90),
+                new Vector3(-40, 170, 70), new Vector3(-300, 360, 110), new Vector3(-560, 150, 100)),
+
+            new TrackDef("LONDRA", "Akşam çiseleyen yağmurda dar sokaklar ve tuğla binalar", new Vector2(-60, -380), new Theme
+            {
+                skyTop = new Color(0.08f, 0.09f, 0.13f), skyHorizon = new Color(0.4f, 0.32f, 0.3f), skyBottom = new Color(0.07f, 0.07f, 0.09f),
+                cloud = new Color(0.16f, 0.16f, 0.2f), cloudLit = new Color(0.5f, 0.4f, 0.38f), sunDir = new Vector3(-0.5f, 0.1f, 0.7f),
+                ambSky = new Color(0.26f, 0.28f, 0.36f), ambEq = new Color(0.26f, 0.22f, 0.22f), ambGround = new Color(0.07f, 0.06f, 0.06f),
+                fog = new Color(0.28f, 0.26f, 0.3f), fogDensity = 0.0038f,
+                sunColor = new Color(0.8f, 0.62f, 0.5f), sunIntensity = 0.55f, sunEuler = new Vector3(18, 250, 0),
+                night = true, wet = 1f, rain = true, windowGlow = 1.6f, neon = NeonCool, neonDensity = 0.3f, buildingDensity = 0.9f, buildingHeight = 0.95f,
+                lampColor = new Color(1f, 0.65f, 0.35f), bloom = 1.15f, grade = new Color(1f, 0.97f, 1.02f), ramps = new[] { 0.25f, 0.7f },
+            },
+                new Vector3(-300, -330, 45), new Vector3(180, -380, 45), new Vector3(360, -120, 40), new Vector3(160, -20, 35),
+                new Vector3(330, 160, 40), new Vector3(240, 400, 50), new Vector3(-160, 360, 45), new Vector3(-130, 140, 35),
+                new Vector3(-350, 60, 45)),
         };
     }
 }

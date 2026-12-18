@@ -58,6 +58,7 @@ namespace CeyoRush
                 Lamps(); Chevrons(); StartArea();
                 return;
             }
+            Ramps();
             if (th.coast) Sea();
             if (th.docks) Containers();
             if (th.industry) Industry();
@@ -70,6 +71,42 @@ namespace CeyoRush
             if (th.highway) Gantries();
             StartArea();
             Billboards();
+        }
+
+        // Atlayis rampalari: duz bolumlerde, yolun ortasinda 18 m, 9 derece. Inis dumduz yola olur.
+        void Ramps()
+        {
+            if (th.ramps == null || th.ramps.Length == 0) return;
+            var mb = new MeshBuilder(); var strip = new MeshBuilder();
+            int n = track.N;
+            const float L = 18f, Wd = 13f, T = 0.9f, deg = 9f;
+            foreach (float f in th.ramps)
+            {
+                int i0 = Mathf.Clamp(Mathf.RoundToInt(f * n), 0, n - 1), found = -1;
+                for (int s = 0; s < n / 8 && found < 0; s++)
+                {
+                    int i = track.Wrap(i0 + s), ok = 0;
+                    for (int k = -12; k <= 12; k++) if (Mathf.Abs(track.Curv[track.Wrap(i + k)]) < 0.003f) ok++;
+                    if (ok == 25) found = i;
+                }
+                if (found < 0) continue;
+                Vector3 p = track.P[found], fw = track.F[found]; fw.y = 0; fw.Normalize();
+                Quaternion rot = Quaternion.LookRotation(fw, Vector3.up) * Quaternion.Euler(-deg, 0, 0);
+                Vector3 topCenter = p + fw * (L * 0.5f * Mathf.Cos(deg * Mathf.Deg2Rad)) + Vector3.up * (L * 0.5f * Mathf.Sin(deg * Mathf.Deg2Rad));
+                Vector3 center = topCenter - rot * Vector3.up * (T * 0.5f);
+                mb.Box(center, new Vector3(Wd, T, L), rot, 0.25f, true, false);
+                // kenarlarda parlak seritler ve uc cizgisi
+                foreach (float sd in new[] { -1f, 1f })
+                    strip.Box(topCenter + rot * (new Vector3(sd * (Wd * 0.5f - 0.25f), 0.03f, 0f) - Vector3.up * (T * 0.5f) + Vector3.up * (T * 0.5f)), new Vector3(0.4f, 0.06f, L), rot, 0f, true, false);
+                strip.Box(topCenter + rot * new Vector3(0, 0.03f, L * 0.5f - 0.25f), new Vector3(Wd, 0.06f, 0.5f), rot, 0f, true, false);
+                var col = new GameObject("RampaCarpisma");
+                col.transform.SetParent(root, false);
+                col.transform.position = center; col.transform.rotation = rot;
+                col.AddComponent<BoxCollider>().size = new Vector3(Wd, T, L);
+            }
+            mb.Build("Rampalar", Res.Lit(new Color(0.22f, 0.23f, 0.26f), 0.35f, 0f, Res.Concrete), root, true, true);
+            Color neonC = th.neon != null && th.neon.Length > 0 ? th.neon[0] : new Color(1f, 0.6f, 0.1f);
+            strip.Build("RampaSeritleri", Res.Emissive(Color.white, neonC * 2.5f), root, false, false);
         }
 
         void Ground()
