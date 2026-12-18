@@ -1,6 +1,6 @@
 {
   "mode": "search",
-  "queries": ["san francisco street", "tokyo street", "barcelona street", "brighton pier", "london street", "hackney london"],
+  "queries": ["san francisco street", "tokyo street night", "barcelona street", "brighton pier", "london street", "city street scan", "japanese street", "european street"],
   "per_query": 6,
   "min_faces": 20000,
   "max_faces": 1500000

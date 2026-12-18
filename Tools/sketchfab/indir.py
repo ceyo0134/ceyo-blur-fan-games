@@ -21,6 +21,15 @@ def get(url, token=None, retries=4):
             except Exception: pass
             raise RuntimeError("HTTP %s %s %s" % (e.code, url.split("?")[0], body))
 
+def _thumb(m):
+    try:
+        imgs = sorted(m["thumbnails"]["images"], key=lambda i: i["width"])
+        for i in imgs:
+            if i["width"] >= 200: return i["url"]
+        return imgs[-1]["url"]
+    except Exception:
+        return None
+
 def ara(istek):
     sonuc = []
     for q in istek.get("queries", []):
@@ -35,7 +44,8 @@ def ara(istek):
             for m in j.get("results", []):
                 sonuc.append({"sorgu": q, "lisans": IZIN[lic], "uid": m["uid"], "ad": m.get("name"),
                               "yapimci": (m.get("user") or {}).get("displayName") or (m.get("user") or {}).get("username"),
-                              "yuz": m.get("faceCount"), "begeni": m.get("likeCount"), "url": m.get("viewerUrl")})
+                              "yuz": m.get("faceCount"), "begeni": m.get("likeCount"), "url": m.get("viewerUrl"),
+                              "kucuk": _thumb(m)})
     seen, out = set(), []
     for r in sonuc:
         if r["uid"] in seen: continue
@@ -75,6 +85,14 @@ if __name__ == "__main__":
     istek = json.load(open("Tools/sketchfab/istek.json"))
     if istek.get("mode") == "search":
         out = ara(istek)
+        os.makedirs("Tools/sketchfab/thumbs", exist_ok=True)
+        for r in out:
+            if r.get("kucuk"):
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(r["kucuk"], headers=UA), timeout=60) as rr:
+                        open("Tools/sketchfab/thumbs/%s.jpg" % r["uid"][:8], "wb").write(rr.read())
+                except Exception as e:
+                    print("KUCUK RESIM HATASI", r["uid"][:8], e)
         json.dump(out, open("Tools/sketchfab/adaylar.json", "w"), ensure_ascii=False, indent=1)
         for r in out: print("%-8s %-9s %8s yuz  %s  |  %s  |  %s" % (r["lisans"], r["uid"][:8], r["yuz"], r["ad"], r["yapimci"], r["url"]))
         print("TOPLAM", len(out))

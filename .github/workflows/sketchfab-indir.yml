@@ -29,6 +29,6 @@ jobs:
           if [ -f Tools/sketchfab/adaylar.json ]; then
             git config user.name "github-actions"
             git config user.email "github-actions@users.noreply.github.com"
-            git add Tools/sketchfab/adaylar.json
+            git add Tools/sketchfab/adaylar.json Tools/sketchfab/thumbs
             git diff --cached --quiet || (git commit -m "Sketchfab aday listesi" && git push)
           fi
