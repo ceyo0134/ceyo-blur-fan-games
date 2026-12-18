@@ -75,8 +75,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library6-Android-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library6-Android-
+          key: Library7-Android-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library7-Android-
 
       # Sabit APK imzasi: ANDROID_KEYSTORE_BASE64 secret'i varsa o kullanilir.
       # Yoksa ilk derlemede bir anahtar uretilip Actions onbellegine konur ve sonraki derlemeler onu kullanir.
