@@ -423,6 +423,8 @@ namespace CeyoRush
             float th = active ? throttle : 0f;
             float hbIn = active && handbrake ? 1f : 0f;
             bool spinning = spinTimer > 0;
+            // yuksek hizda yere basma: 25 m/s'den sonra tutus artar (aero), 65 m/s'de tam
+            float stab = Mathf.Clamp01((speedAbs - 25f) / 40f);
 
             // azami hiz ve ivme (guclendirmeler dahil)
             float maxS = model.maxSpeed;
@@ -435,7 +437,9 @@ namespace CeyoRush
 
             // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
             // pist icin: yuksek hizda da viraj alinabilsin (sehir oyununa gore daha az azalir)
-            float maxSteer = Mathf.Max(5.5f, steerDeg / (1f + (speedAbs / 33f) * (speedAbs / 33f)));
+            // 33 m/s'ye kadar eskisi gibi; daha yuksek hizda direksiyon cok azalmasin (hizliyken de donebilsin)
+            float uS = speedAbs / 33f;
+            float maxSteer = Mathf.Max(8f, steerDeg / (uS < 1f ? 1f + uS * uS : 2f + (uS - 1f) * 0.9f));
             if (!isPlayer) maxSteer = Mathf.Lerp(steerDeg, steerDeg * 0.3f, Mathf.Clamp01(speedAbs / 50f));
             float want = alive ? Mathf.Clamp(steer, -1f, 1f) : 0f;
             if (isPlayer)
@@ -456,7 +460,7 @@ namespace CeyoRush
             float steerTarget = steerIn * maxSteer;
             if (isPlayer && ab > 6f)
             {
-                float w = Mathf.SmoothStep(0f, 1f, (ab - 6f) / 20f) * 0.45f;   // hafif kendiliginden kontra (direksiyon donus momenti)
+                float w = Mathf.SmoothStep(0f, 1f, (ab - 6f) / 20f) * (0.45f + 0.25f * stab);   // hafif kendiliginden kontra (direksiyon donus momenti)
                 steerTarget = Mathf.Lerp(steerTarget, Mathf.Clamp(beta, -maxSteer, maxSteer), w);
             }
             if (arcadeDrift) EndDrift();   // eski 50 derecelik arcade drift kaldirildi
@@ -523,10 +527,12 @@ namespace CeyoRush
                 Vector3 cv = rb.GetPointVelocity(hit.point);
                 float vLat = Vector3.Dot(cv, wr), vLong = Vector3.Dot(cv, wf);
                 float grip = gripK * tireMul * (front ? 1f : (isPlayer ? rearK : (hbIn > 0.5f ? 0.38f : 1f)));
+                grip *= 1f + stab * 0.5f;                  // hizlandikca yere daha cok yapisir (gercek arabada oldugu gibi kaymaz)
+                if (!front) grip *= 1f + stab * 0.1f;      // arka biraz daha tutar: hizlida savrulma yerine dengeli gider
                 // gercek lastik: yanal kuvvet kayma acisindan gelir (Pacejka 'sihirli formul' benzeri).
                 // ~7 derecede en yuksek tutus, daha fazla kayinca tutus %75'e duser -> araba rayda degil, lastikte gider
                 float slipDeg = Mathf.Atan2(vLat, Mathf.Max(Mathf.Abs(vLong), 5f)) * Mathf.Rad2Deg;
-                float curve = Mathf.Sin(1.45f * Mathf.Atan(0.21f * slipDeg));
+                float curve = Mathf.Sin(1.3f * Mathf.Atan(0.235f * slipDeg));   // tepe ~11 derece; sonrasi %89'a duser (eskiden %76): daha affedici
                 float fLat = -curve * load * grip;
                 // cok dusuk hizda (park, kalkis) titremesin diye yumusak sonumleme
                 float lowK = Mathf.Clamp01((Mathf.Abs(vLong) - 2f) / 4f);
@@ -555,7 +561,7 @@ namespace CeyoRush
                 // denge kontrolu: istemeden kaymayi sonumle (duz gidebilsin)
                 float yaw = Vector3.Dot(rb.angularVelocity, up);
                 float k2 = Mathf.SmoothStep(0f, 1f, (ab - 8f) / 14f);
-                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * 0.6f * k2);
+                if (yaw * -Mathf.Sign(beta) > 0f) rb.AddTorque(-up * yaw * mass * (0.6f + 1.0f * stab) * k2);
             }
             // el freni kaymasi: sadece asiri donmeyi sinirla (kendi etrafinda donmesin); gerisi lastik fizigi
             if (isPlayer && alive && !spinning && g >= 3 && hbIn > 0.5f && speedAbs > 12f)

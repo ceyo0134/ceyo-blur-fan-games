@@ -198,7 +198,7 @@ namespace CeyoRush
             if (touchSteerSet) kSteer = touchSteer;
             // dokunmatik tuslarda: hizli giderken tam kilit yok, direksiyon yavasca artar (ince ayar)
             if (digitalTouch && Game.I != null && Game.I.player != null)
-                kSteer *= Mathf.Lerp(1f, 0.62f, Mathf.Clamp01(Game.I.player.Speed / 55f));
+                kSteer *= Mathf.Lerp(1f, 0.8f, Mathf.Clamp01(Game.I.player.Speed / 55f));
 
             // direksiyon yumusatma (klavye / tus icin)
             float rate = Mathf.Abs(kSteer) > Mathf.Abs(steerSmooth) ? (digitalTouch ? 3.2f : 5f) : 9f;
