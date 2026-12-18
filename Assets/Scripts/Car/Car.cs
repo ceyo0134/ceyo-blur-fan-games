@@ -377,7 +377,7 @@ namespace CeyoRush
             else
             {
                 stuckT += dt;
-                if (stuckT > 1.8f && (throttle > 0.3f || flipped)) { stuckT = 0; stuckRef = p; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
+                if (stuckT > Tune.V(Tune.StuckT) && (throttle > 0.3f || flipped)) { stuckT = 0; stuckRef = p; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
                 else if (stuckT > 3.5f) { stuckT = 0; stuckRef = p; ResetOnTrack(Mathf.Clamp(lat, -8f, 8f), 14f); }
             }
 
@@ -397,6 +397,8 @@ namespace CeyoRush
             var tr = Game.I.track;
             int i = tr.Wrap(idx - 2);
             Vector3 p = tr.P[i] + tr.R[i] * lat + Vector3.up * 0.3f;
+            FX.Energy(transform.position + Vector3.up * 0.6f, new Color(0.4f, 0.85f, 1f), 22, 9f);   // isinlanma izi
+            FX.Energy(p + Vector3.up * 0.6f, new Color(0.4f, 0.85f, 1f), 22, 9f);
             Teleport(p, Quaternion.LookRotation(tr.F[i], Vector3.up), tr.F[i] * speed);
             idx = i;
             invulnTimer = Mathf.Max(invulnTimer, 1.2f);
@@ -425,15 +427,16 @@ namespace CeyoRush
             bool spinning = spinTimer > 0;
             // yuksek hizda yere basma: 25 m/s'den sonra tutus artar (aero), 65 m/s'de tam
             float stab = Mathf.Clamp01((speedAbs - 25f) / 40f);
+            float aeroK = Tune.V(Tune.AeroGrip);
 
             // azami hiz ve ivme (guclendirmeler dahil)
             float maxS = model.maxSpeed;
-            if (offroad) maxS *= 0.65f;
+            if (offroad) maxS *= Tune.V(Tune.GrassSlow);   // Blur: cimde yavaslamaz
             if (slowTimer > 0) maxS *= 0.45f;
-            if (nitroTimer > 0) maxS *= Mods.On(this, Mods.Mod.NitroPlus) ? 1.5f : 1.4f;
+            if (nitroTimer > 0) maxS *= 1f + (Mods.On(this, Mods.Mod.NitroPlus) ? 0.7f : 0.55f) * Mathf.Clamp01(nitroTimer / 1.6f);   // firlatma sonrasi hiz yavasca normale doner
             else if (driftBoostTimer > 0) maxS *= 1.06f;
             if (Health01 < 0.3f) maxS *= 0.94f;
-            float accel = model.accel * 0.82f * (nitroTimer > 0 ? (Mods.On(this, Mods.Mod.NitroPlus) ? 3.4f : 3.0f) : (driftBoostTimer > 0 ? 1.35f : 1f));
+            float accel = model.accel * 0.82f * (nitroTimer > 0 ? 1.15f : (driftBoostTimer > 0 ? 1.35f : 1f));
 
             // direksiyon: hiz arttikca aci azalir; oyuncu girdisi yumusatilir
             // pist icin: yuksek hizda da viraj alinabilsin (sehir oyununa gore daha az azalir)
@@ -497,7 +500,7 @@ namespace CeyoRush
 
             int g = 0;
             float tireMul = 1f;
-            if (offroad) tireMul *= 0.75f;
+            if (offroad) tireMul *= 0.9f;
             if (spinning) tireMul *= 0.2f;
             if (!alive) tireMul *= 0.5f;
             for (int i = 0; i < 4; i++)
@@ -527,7 +530,7 @@ namespace CeyoRush
                 Vector3 cv = rb.GetPointVelocity(hit.point);
                 float vLat = Vector3.Dot(cv, wr), vLong = Vector3.Dot(cv, wf);
                 float grip = gripK * tireMul * (front ? 1f : (isPlayer ? rearK : (hbIn > 0.5f ? 0.38f : 1f)));
-                grip *= 1f + stab * 0.5f;                  // hizlandikca yere daha cok yapisir (gercek arabada oldugu gibi kaymaz)
+                grip *= 1f + stab * aeroK;                  // hizlandikca yere daha cok yapisir (gercek arabada oldugu gibi kaymaz)
                 if (!front) grip *= 1f + stab * 0.1f;      // arka biraz daha tutar: hizlida savrulma yerine dengeli gider
                 // gercek lastik: yanal kuvvet kayma acisindan gelir (Pacejka 'sihirli formul' benzeri).
                 // ~7 derecede en yuksek tutus, daha fazla kayinca tutus %75'e duser -> araba rayda degil, lastikte gider
@@ -573,7 +576,6 @@ namespace CeyoRush
             if (nitroTimer > 0 && alive && g >= 2 && vf > -1f)
             {
                 float nk = Mods.On(this, Mods.Mod.NitroPlus) ? 1.2f : 1f;
-                if (vf < maxS) rb.AddForce(fwd * model.accel * 2.6f * nk * (1f - Mathf.Clamp01(vf / maxS) * 0.45f), ForceMode.Acceleration);
                 float yawN = Vector3.Dot(rb.angularVelocity, up);
                 float lim = 1.8f;
                 if (Mathf.Abs(yawN) > lim) rb.AddTorque(-up * (yawN - Mathf.Sign(yawN) * lim) * 6f, ForceMode.Acceleration);
@@ -587,7 +589,6 @@ namespace CeyoRush
             {
                 airTime = 0; airY = 0;
                 rb.AddForce(-up * speedAbs * mass * 0.03f);           // yere basma
-                if (offroad) rb.AddForce(-v * mass * 0.3f);
                 // anti-roll
                 float roll = Vector3.Dot(rb.angularVelocity, fwd);
                 rb.AddTorque(-fwd * roll * mass * 0.45f);
@@ -595,6 +596,8 @@ namespace CeyoRush
             else
             {
                 airTime += dt;
+                // Blur: havada yere bastirir (rampadan sonra suzulmez), inisi hizlandirir
+                if (airTime > 0.12f && alive) rb.AddForce(Vector3.down * 9.81f * mass * Tune.V(Tune.AirGravity));
                 RaycastHit gh;
                 airY = Physics.Raycast(rb.position + Vector3.up * 0.5f, Vector3.down, out gh, 50f, worldMask, QueryTriggerInteraction.Ignore) ? Mathf.Max(0, gh.distance - 0.5f) : 0f;
                 if (alive && Time.time - lastKnockTime > 1.2f && airTime > 0.35f)
@@ -680,6 +683,20 @@ namespace CeyoRush
             if (other != null)
             {
                 if (!enter) return;
+                // ustune inis (Blur): ustteki zipla(ma)z, alttaki arac yere bastirilir (kisa yavaslama + hafif hasar)
+                float dy = transform.position.y - other.transform.position.y;
+                if (dy > 0.55f && rb.velocity.y < -1.5f)
+                {
+                    Vector3 vv0 = rb.velocity; vv0.y = Mathf.Min(vv0.y, 0f); rb.velocity = vv0;
+                    other.rb.AddForce(Vector3.down * Mathf.Clamp(-rb.velocity.y + 5f, 4f, 10f), ForceMode.VelocityChange);
+                    other.slowTimer = Mathf.Max(other.slowTimer, 0.6f);
+                    FX.Sparks(point, Vector3.up, 16);
+                    Sfx.Play(Sfx.Crash, point, 0.6f, 0.7f);
+                    other.TakeDamage(Mathf.Clamp(impact, 4f, 14f), this, point, DamageKind.Collision);
+                    if (other.isPlayer) Game.I.cam.Shake(0.4f);
+                    return;
+                }
+                if (dy < -0.55f && other.rb.velocity.y < -1.5f) return;   // ustumuze biri indi: ziplatma / ek hasar yok
                 if (invulnTimer > 0 || other.invulnTimer > 0) return;
                 if (impact > 3.5f)
                 {
@@ -737,6 +754,15 @@ namespace CeyoRush
         {
             if (wrecked) return false;
             bool weapon = kind != DamageKind.Collision && kind != DamageKind.Wall;
+            if (!weapon && ShieldActive)
+            {
+                // kalkan varken duvara / arabaya carpmak hasar vermez (Blur gibi)
+                shieldHit = Mathf.Max(shieldHit, 0.6f);
+                Vector3 loc = transform.InverseTransformPoint(point) - new Vector3(0, 0.7f, 0);
+                shieldMat.SetVector("_HitDir", loc.sqrMagnitude > 0.001f ? loc.normalized : Vector3.forward);
+                FX.Energy(point, new Color(0.3f, 0.7f, 1f), 8, 6f);
+                return true;
+            }
             if (weapon && ShieldActive)
             {
                 shieldHit = 1f;
@@ -822,7 +848,7 @@ namespace CeyoRush
             wrecked = true;
             wrecks++;
             health = 0;
-            respawnTimer = 2.4f;
+            respawnTimer = Tune.V(Tune.RespawnT);
             drifting = false; EndDrift();
             nitroTimer = 0; shieldTimer = 0;
             lastKnockTime = Time.time;
@@ -850,6 +876,7 @@ namespace CeyoRush
             var tr = Game.I.track;
             int i = tr.Wrap(idx - 3);
             float lat = Mathf.Clamp(tr.Lateral(pos, idx), -7f, 7f);
+            FX.Energy(tr.P[i] + tr.R[i] * lat + Vector3.up * 0.8f, new Color(0.4f, 0.85f, 1f), 28, 11f);
             Teleport(tr.P[i] + tr.R[i] * lat + Vector3.up * 0.3f, Quaternion.LookRotation(tr.F[i], Vector3.up), tr.F[i] * 18f);
             spinTimer = 0;
             idx = i;
@@ -1008,9 +1035,16 @@ namespace CeyoRush
         public void NitroKick()
         {
             if (rb == null || wrecked) return;
-            float dv = Mods.On(this, Mods.Mod.NitroPlus) ? 16f : 13f;
+            float dv = Tune.V(Tune.NitroKick) * (Mods.On(this, Mods.Mod.NitroPlus) ? 1.25f : 1f);
             Vector3 f = transform.forward; f.y = 0; f.Normalize();
+            // burnun baktigi yone firlat: yana kayma hizinin cogu silinir (drift'ten cikarir), sonra ani darbe
+            Vector3 v = rb.velocity; Vector3 vh = new Vector3(v.x, 0f, v.z);
+            Vector3 along = f * Mathf.Max(0f, Vector3.Dot(vh, f));
+            Vector3 side = vh - along;
+            vh = along + side * 0.25f;
+            rb.velocity = new Vector3(vh.x, v.y, vh.z);
             rb.AddForce(f * dv, ForceMode.VelocityChange);
+            if (isPlayer) { Game.I.cam.Shake(0.45f); FX.Energy(transform.position - f * 1.5f + Vector3.up * 0.5f, new Color(0.5f, 0.8f, 1f), 26, 14f); }
         }
 
         public bool GiveItem(PowerType t)

@@ -130,12 +130,14 @@ namespace CeyoRush
         static readonly float[] SpeedSteps = { 1f, 0.5f, 0.25f, 0.1f };
         static readonly string[] SpeedNames = { "NORMAL", "YAVAŞ x0.5", "YAVAŞ x0.25", "ÇOK YAVAŞ x0.1" };
 
+        int adminPage;
+
         void DrawAdminPanel()
         {
             Color c = new Color(1f, 0.3f, 0.35f);
             float w = 640 * s, rh = 64 * s, gap = 8 * s;
             float x = W - w - 30 * s, y = 30 * s;
-            int rows = 8;
+            int rows = adminPage == 0 ? 9 : Tune.All.Length + 1;
             float h = 70 * s + rows * (rh + gap) + 90 * s;
             if (rep)
             {
@@ -149,6 +151,23 @@ namespace CeyoRush
             Italic(false);
             float ry = y + 60 * s;
             bool racing = g.state != Game.State.Menu && g.player != null;
+
+            int pd = OptionRow(new Rect(x, ry, w, rh), "SAYFA", adminPage == 0 ? "SAHNE / KAMERA" : "FİZİK AYARI", c);
+            if (pd != 0) adminPage = 1 - adminPage;
+            ry += rh + gap;
+            if (adminPage == 1)
+            {
+                foreach (var it in Tune.All)
+                {
+                    int td = OptionRow(new Rect(x, ry, w, rh), it.label, Tune.V(it).ToString("0.##"), c);
+                    if (td != 0) Tune.Set(it, it.v + td * it.step);
+                    ry += rh + gap;
+                }
+                if (Button(new Rect(x, ry + 6 * s, w * 0.48f, 70 * s), "KAPAT", true)) adminOpen = false;
+                if (Button(new Rect(x + w * 0.52f, ry + 6 * s, w * 0.48f, 70 * s), "VARSAYILAN")) Tune.Reset();
+                Text(x, y + h - 30 * s, w, 24 * s, "Değerler anında geçerli ve telefona kaydedilir", 14, new Color(1, 1, 1, 0.5f));
+                return;
+            }
 
             int d = OptionRow(new Rect(x, ry, w, rh), "OTOPİLOT", g.autopilot ? "AÇIK (NPC SÜRÜYOR)" : "KAPALI", c);
             if (d != 0) g.SetAutopilot(!g.autopilot);

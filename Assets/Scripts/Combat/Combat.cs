@@ -284,7 +284,7 @@ namespace CeyoRush
                     }
                     break;
                 case PowerType.Nitro:
-                    c.nitroTimer = Mods.On(c, Mods.Mod.NitroPlus) ? 3.0f : 2.3f;   // kisa ama sert: ok gibi firlatir
+                    c.nitroTimer = Mods.On(c, Mods.Mod.NitroPlus) ? 2.1f : 1.6f;   // kisa ama sert: ok gibi firlatir
                     c.NitroKick();
                     FX.Energy(c.WorldPos + Vector3.up * 0.6f - c.Forward * 2f, new Color(0.6f, 0.85f, 1f), 30, 10f);
                     Sfx.Play(Sfx.Nitro, c.pos, 1f, 1f);
