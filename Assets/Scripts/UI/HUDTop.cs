@@ -18,6 +18,28 @@ namespace CeyoRush
             Line(x, y, x + w, y, 2 * s, new Color(Cyan.r, Cyan.g, Cyan.b, 0.35f));
         }
 
+        // sira jetonu renkleri: 1 sari, 2 mavi, 3 turuncu, 4-5 kahverengi
+        static Color RankCol(int r)
+        {
+            switch (r)
+            {
+                case 1: return new Color(1f, 0.82f, 0.2f);
+                case 2: return new Color(0.25f, 0.62f, 1f);
+                case 3: return new Color(1f, 0.52f, 0.12f);
+                default: return new Color(0.56f, 0.34f, 0.2f);
+            }
+        }
+
+        void RankToken(float cx, float cy, float r, int rank, float alpha, bool lit)
+        {
+            Color c = RankCol(rank);
+            Circle(cx, cy, r + 2.5f * s, new Color(0, 0, 0, 0.6f * alpha), 24);
+            if (lit) Circle(cx, cy, r + 6 * s, new Color(c.r, c.g, c.b, 0.35f), 24);
+            Circle(cx, cy, r, new Color(c.r * 0.55f, c.g * 0.55f, c.b * 0.55f, alpha), 24);
+            Circle(cx, cy - r * 0.12f, r * 0.82f, new Color(c.r, c.g, c.b, alpha), 24);
+            Ring(cx, cy, r - 1.5f * s, r + 1.5f * s, new Color(1f, 0.95f, 0.8f, (lit ? 0.95f : 0.45f) * alpha), 28);
+        }
+
         void Token(float cx, float cy, float r, bool filled, Color c)
         {
             Circle(cx, cy, r + 2 * s, new Color(0, 0, 0, 0.55f), 20);
@@ -55,17 +77,15 @@ namespace CeyoRush
                 if (tex) { DrawPlate("a", x, y, k); DrawPlate("b", x, yB, k); DrawPlate("c", x, yC, k); }
                 GBegin();
                 if (!tex) { SoftPanel(x, y, 162 * k, 78 * k, true); SoftPanel(x, yB, 162 * k, 38 * k, true); SoftPanel(x, yC, 162 * k, 54 * k, true); }
-                float hp = p.Health01;
-                bool low = hp <= 0.25f && Mathf.Sin(Time.unscaledTime * 12f) > 0;
+                // bes sira jetonu: 1 sari, 2 mavi, 3 turuncu, 4-5 kahverengi; bulundugun sira yanar
                 for (int i = 0; i < 5; i++)
                 {
-                    bool on = hp * 5f > i + 0.001f;
-                    Token(x + (22.7f + 29f * i) * k, yB + 19.5f * k, 13f * k, on && !low, Color.white);
+                    bool mine = p.place == i + 1;
+                    RankToken(x + (22.7f + 29f * i) * k, yB + 19.5f * k, (mine ? 14.5f : 12f) * k, i + 1, mine ? 1f : 0.55f, mine);
                 }
                 if (p.ShieldActive) Box(x + 8 * k, yB + 34 * k, 146 * k * Mathf.Clamp01(p.shieldTimer / 8f), 3 * s, new Color(0.4f, 0.75f, 1f));
-                Circle(x + 20 * k, yC + 35 * k, 13.5f * k, new Color(0, 0, 0, 0.55f), 24);
-                Circle(x + 20 * k, yC + 35 * k, 12 * k, new Color(1f, 0.55f, 0.15f), 24);
-                Ring(x + 20 * k, yC + 35 * k, 10.5f * k, 13 * k, new Color(1f, 0.85f, 0.5f), 24);
+                // siradaki hedef: onundeki arabanin sira jetonu
+                RankToken(x + 20 * k, yC + 35 * k, 14 * k, nextPlace, 1f, true);
                 GEnd();
             }
             Italic(true);
@@ -76,10 +96,10 @@ namespace CeyoRush
             float off = (pl.Length * 0.55f * big) * s;
             Text(x + 34 * k + off + 4 * k, y + 38 * k, 70 * k, 36 * k, "/" + g.cars.Count, 46, new Color(0.8f, 0.9f, 1f));
             for (int i = 0; i < 5; i++)
-                Text(x + (22.7f + 29f * i - 14f) * k, yB + 5.5f * k, 28 * k, 28 * k, "B", 22, new Color(0.15f, 0.18f, 0.3f), TextAnchor.MiddleCenter, false);
+                Text(x + (22.7f + 29f * i - 14f) * k, yB + 5.5f * k, 28 * k, 28 * k, (i + 1).ToString(), 24, new Color(0.08f, 0.08f, 0.12f), TextAnchor.MiddleCenter, false);
             Text(x + 10 * k, yC + 1 * k, 140 * k, 20 * k, "SIRADAKİ", 25, Cyan);
-            Text(x + 12 * k, yC + 22 * k, 16 * k, 26 * k, "B", 20, Color.white, TextAnchor.MiddleCenter, false);
-            Text(x + 34 * k, yC + 22 * k, 100 * k, 26 * k, p.place > 1 ? nextPlace + "." : "—", 48, Color.white);
+            Text(x + 6 * k, yC + 21 * k, 28 * k, 28 * k, nextPlace.ToString(), 26, new Color(0.08f, 0.08f, 0.12f), TextAnchor.MiddleCenter, false);
+            Text(x + 42 * k, yC + 22 * k, 100 * k, 26 * k, p.place > 1 ? "HEDEF" : "LİDER", 30, new Color(0.85f, 0.95f, 1f));
             Italic(false);
         }
 
@@ -114,7 +134,7 @@ namespace CeyoRush
             Text(tx - 10 * k, y + 87 * k, tw + 10 * k, 28 * k, Mathf.RoundToInt(p.Kmh).ToString("00"), 44, Color.white, TextAnchor.MiddleRight);
             Text(x + 8 * k, yE + 6 * k, 100 * k, 34 * k, displayedFans.ToString("N0"), 40, Color.white, TextAnchor.MiddleRight);
             float t = g.state == Game.State.Countdown ? 0 : g.raceTime;
-            Text(x - 60 * k, yE + 46 * k, 222 * k, 18 * k, "SÜRE " + Clock(t) + (p.bestLap < 9999f ? "   EN İYİ " + Clock(p.bestLap) : ""), 19, new Color(0.85f, 0.95f, 1f), TextAnchor.MiddleRight);
+            Text(x - 60 * k, yE + 46 * k, 214 * k, 18 * k, "SÜRE " + Clock(t) + (p.bestLap < 9999f ? "   EN İYİ " + Clock(p.bestLap) : ""), 19, new Color(0.85f, 0.95f, 1f), TextAnchor.MiddleRight);
             Italic(false);
         }
     }
