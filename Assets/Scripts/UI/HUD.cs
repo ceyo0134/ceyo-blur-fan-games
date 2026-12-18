@@ -434,9 +434,6 @@ namespace CeyoRush
             mapScale = (R * 1.5f) / Mathf.Max(mapBounds.width, mapBounds.height, 1f);
             if (!rep) return;
             GBegin();
-            Circle(mapCx, mapCy, R + 6 * s, new Color(Edge.r, Edge.g, Edge.b, 0.35f), 48);
-            Circle(mapCx, mapCy, R, new Color(0.02f, 0.1f, 0.12f, 0.78f), 48);
-            Ring(mapCx, mapCy, R - 2 * s, R + 3 * s, Edge, 64);
             for (int pass = 0; pass < 2; pass++)
             {
                 float lw = pass == 0 ? 12 * s : 6 * s;
@@ -559,44 +556,38 @@ namespace CeyoRush
         void DrawMirror(Car p)
         {
             if (!showMirror) return;
-            float w = 620 * s, h = 150 * s;
-            float x = (W - w) * 0.5f, y = 18 * s;
-            if (rep)
-            {
-                GBegin();
-                // yuvarlatilmis cerceve
-                float r = 26 * s;
-                Box(x - 8 * s + r, y - 8 * s, w + 16 * s - 2 * r, h + 16 * s, new Color(0.02f, 0.02f, 0.03f, 0.95f));
-                Box(x - 8 * s, y - 8 * s + r, w + 16 * s, h + 16 * s - 2 * r, new Color(0.02f, 0.02f, 0.03f, 0.95f));
-                Circle(x - 8 * s + r, y - 8 * s + r, r, new Color(0.02f, 0.02f, 0.03f, 0.95f), 12);
-                Circle(x + w + 8 * s - r, y - 8 * s + r, r, new Color(0.02f, 0.02f, 0.03f, 0.95f), 12);
-                Circle(x - 8 * s + r, y + h + 8 * s - r, r, new Color(0.02f, 0.02f, 0.03f, 0.95f), 12);
-                Circle(x + w + 8 * s - r, y + h + 8 * s - r, r, new Color(0.02f, 0.02f, 0.03f, 0.95f), 12);
-                GEnd();
-            }
+            // referans tasarimdaki ayna cercevesi (Resources/UI/hud_mirror): ic cam alani kaynakta (9,10)-(538,88)
+            float km = 1.18f * s;
+            float w = 529 * km, h = 78 * km;
+            float x = (W - w) * 0.5f, y = 24 * s;
+            var plate = Plate("mirror");
             if (g.cam.mirrorRT != null)
-                GUI.DrawTextureWithTexCoords(new Rect(x, y, w, h), g.cam.mirrorRT, new Rect(1, 0, -1, 1));
+                GUI.DrawTextureWithTexCoords(new Rect(x + ox, y + oy, w, h), g.cam.mirrorRT, new Rect(1, 0, -1, 1));
             if (rep)
             {
                 GBegin();
-                // cam yansimasi
                 GradBox(x, y, w, h * 0.35f, new Color(1, 1, 1, 0.08f), new Color(1, 1, 1, 0));
-                // dayaniklilik gostergesi (5 segment)
-                float bw = 210 * s, bh = 34 * s;
-                float bx = (W - bw) * 0.5f, by = y + h + 6 * s;
-                Box(bx, by, bw, bh, new Color(0.02f, 0.02f, 0.03f, 0.95f));
+                GEnd();
+                if (plate != null) DrawPlate("mirror", x - 9 * km, y - 10 * km, km);
+            }
+            if (rep)
+            {
+                GBegin();
+                // dayaniklilik gostergesi (5 segment): plakanin alt ortasindaki kutuda
+                float bx = x - 9 * km + 222 * km, by = y - 10 * km + 84 * km, bw = 104 * km, bh = 20 * km;
+                if (plate == null) { bx = (W - 210 * s) * 0.5f; by = y + h + 6 * s; bw = 210 * s; bh = 34 * s; Box(bx, by, bw, bh, new Color(0.02f, 0.02f, 0.03f, 0.95f)); }
                 float hp = p.Health01;
                 Color segCol = hp > 0.5f ? new Color(0.2f, 1f, 0.3f) : (hp > 0.25f ? new Color(1f, 0.85f, 0.15f) : new Color(1f, 0.2f, 0.15f));
                 if (hp <= 0.25f && Mathf.Sin(Time.unscaledTime * 12f) > 0) segCol *= 0.5f;
-                float sw = (bw - 14 * s) / 5f;
+                float sw = (bw - 10 * km) / 5f;
                 for (int i = 0; i < 5; i++)
                 {
                     float fill = Mathf.Clamp01(hp * 5f - i);
-                    float sx = bx + 7 * s + i * sw;
-                    Box(sx + 2 * s, by + 7 * s, sw - 4 * s, bh - 14 * s, new Color(0.1f, 0.15f, 0.1f, 1f));
-                    if (fill > 0) Box(sx + 2 * s, by + 7 * s, (sw - 4 * s) * fill, bh - 14 * s, segCol);
+                    float sx = bx + 5 * km + i * sw;
+                    Box(sx + 1.5f * km, by + 5 * km, sw - 3 * km, bh - 10 * km, new Color(0.1f, 0.15f, 0.1f, 1f));
+                    if (fill > 0) Box(sx + 1.5f * km, by + 5 * km, (sw - 3 * km) * fill, bh - 10 * km, segCol);
                 }
-                if (p.ShieldActive) Frame(bx - 3 * s, by - 3 * s, bw + 6 * s, bh + 6 * s, 3 * s, new Color(0.3f, 0.7f, 1f, 0.9f));
+                if (p.ShieldActive) Frame(bx - 2 * km, by - 2 * km, bw + 4 * km, bh + 4 * km, 2 * km, new Color(0.3f, 0.7f, 1f, 0.9f));
                 GEnd();
             }
         }

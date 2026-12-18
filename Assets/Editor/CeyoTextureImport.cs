@@ -5,10 +5,23 @@ using UnityEngine;
 // ASTC 4x4 (en yuksek kalite, en az bozulma) ile paketlenir. Bu, APK'yi buyutur ama gorunum keskin kalir.
 public class CeyoTextureImport : AssetPostprocessor
 {
-    public override uint GetVersion() { return 5; }
+    public override uint GetVersion() { return 6; }
 
     void OnPreprocessTexture()
     {
+        if (assetPath.StartsWith("Assets/Resources/UI/"))
+        {
+            // HUD panelleri: keskin, sikistirmasiz, mip'siz
+            var ui = (TextureImporter)assetImporter;
+            ui.textureType = TextureImporterType.Default;
+            ui.alphaIsTransparency = true;
+            ui.mipmapEnabled = false;
+            ui.wrapMode = TextureWrapMode.Clamp;
+            ui.filterMode = FilterMode.Bilinear;
+            ui.textureCompression = TextureImporterCompression.Uncompressed;
+            ui.maxTextureSize = 2048;
+            return;
+        }
         bool props = assetPath.StartsWith("Assets/Resources/Props/");
         if (!assetPath.StartsWith("Assets/Resources/Tex/") && !assetPath.StartsWith("Assets/Resources/Sky/") && !props) return;
         var ti = (TextureImporter)assetImporter;
