@@ -504,7 +504,7 @@ namespace CeyoRush
             return m.ToString("00") + ":" + sec.ToString("00.00");
         }
 
-        // ------------------------------------------------------------ SOL ALT: PIST HARITASI (egik perspektif)
+        // ------------------------------------------------------------ SOL UST (pozisyonun alti): PIST HARITASI (egik perspektif)
         Rect mapBounds;
         bool boundsReady;
 
@@ -524,7 +524,7 @@ namespace CeyoRush
                 mapBounds = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
                 boundsReady = true;
             }
-            float px = 26 * s, py = H - 260 * s - (g.input.touchActive ? 175 * s : 0), pw = 370 * s, ph = 190 * s, sk = 44 * s;
+            float px = 26 * s, py = 236 * s, pw = 330 * s, ph = 168 * s, sk = 38 * s;   // pozisyon panelinin altinda
             float mx = px + 46 * s, my = py + 26 * s, mw = pw - 120 * s, mh = ph - 60 * s;
             if (!rep) return;
             GBegin();
@@ -1026,7 +1026,7 @@ namespace CeyoRush
         {
             var d = g.demands;
             if (!d.active && d.doneFlash <= 0 && d.failFlash <= 0) return;
-            float w = 430 * s, h = 92 * s, x = 24 * s, y = H * 0.34f;
+            float w = 430 * s, h = 92 * s, x = 24 * s, y = Mathf.Max(H * 0.34f, 236 * s + 168 * s + 36 * s);
             Color c = d.active ? d.col : (d.doneFlash > 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 0.4f, 0.35f));
             float a = d.active ? 1f : Mathf.Clamp01(Mathf.Max(d.doneFlash, d.failFlash));
             if (rep)
