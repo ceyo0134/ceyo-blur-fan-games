@@ -55,7 +55,7 @@ namespace CeyoRush
             Ground();
             if (!string.IsNullOrEmpty(th.scan) && ScanScene.Build(th.scan, th.scanTint, root))
             {
-                Lamps(); Chevrons(); StartArea();
+                Lamps(); Chevrons(); StartArea(); Props();
                 return;
             }
             Ramps();
@@ -70,6 +70,7 @@ namespace CeyoRush
             if (th.cranes) Cranes();
             if (th.highway) Gantries();
             StartArea();
+            Props();
             Billboards();
         }
 
@@ -326,6 +327,40 @@ namespace CeyoRush
             }
         }
         readonly List<Vector3> blinkTops = new List<Vector3>();
+
+        // Poly Haven (CC0) hazir sokak esyalari: lamba, yangin musluğu, pano, bariyer.
+        void Props()
+        {
+            var lamp = new List<Matrix4x4>(); var hyd = new List<Matrix4x4>(); var box = new List<Matrix4x4>(); var bar = new List<Matrix4x4>();
+            var rnd = new System.Random(track.N * 31 + 7);
+            int stepL = Mathf.RoundToInt(84f / Track.Spacing), stepH = Mathf.RoundToInt(104f / Track.Spacing), stepB = Mathf.RoundToInt(146f / Track.Spacing);
+            for (int i = 0; i < track.N; i++)
+            {
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float side = s;
+                    Vector3 f = track.F[i], r = track.R[i];
+                    Quaternion face = Quaternion.LookRotation(-r * side);
+                    if ((i + (s > 0 ? stepL / 2 : 0)) % stepL == 0)
+                        lamp.Add(Matrix4x4.TRS(track.P[i] + r * (Track.WallDist - 1.2f) * side, face, Vector3.one * 2.2f));
+                    if ((i + (s > 0 ? stepH / 2 : 0) + 13) % stepH == 0)
+                        hyd.Add(Matrix4x4.TRS(track.P[i] + r * (Track.WallDist - 5f) * side, face * Quaternion.Euler(0, rnd.Next(-20, 20), 0), Vector3.one * 1.25f));
+                    if ((i + (s > 0 ? stepB / 2 : 0) + 31) % stepB == 0)
+                        box.Add(Matrix4x4.TRS(track.P[i] + r * (Track.WallDist - 3.5f) * side, face, Vector3.one * 1.6f));
+                }
+            }
+            // baslangic cizgisinden sonraki 24 m: yol kenarinda beton bariyer dizisi
+            for (int i = 4; i < 4 + 14; i++)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Vector3 p = track.P[i] + track.R[i] * (Track.HalfWidth + 2.2f) * s;
+                    bar.Add(Matrix4x4.TRS(p, Quaternion.LookRotation(track.F[i]), new Vector3(1.8f, 1.6f, 1.6f)));
+                }
+            PropLib.Build("lamp1", lamp, root);
+            PropLib.Build("hydrant", hyd, root);
+            PropLib.Build("ubox", box, root);
+            PropLib.Build("barrier", bar, root);
+        }
 
         void Lamps()
         {
