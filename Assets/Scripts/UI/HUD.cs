@@ -352,7 +352,6 @@ namespace CeyoRush
             DrawLapPanel(p);
             DrawEventHud(p);
             DrawMirror(p);
-            DrawTrackMap(p);
             DrawSpeedo(p);
             DrawScore();
             DrawDemand();
@@ -401,104 +400,6 @@ namespace CeyoRush
         }
 
         // ------------------------------------------------------------ SOL UST: POSITION
-        static string Ord(int n) { return n == 1 ? "1st" : n == 2 ? "2nd" : n == 3 ? "3rd" : n + "th"; }
-
-        void DrawPosition(Car p)
-        {
-            float x = 24 * s, y = 36 * s, w = 430 * s, h = 148 * s, sk = 22 * s;
-            if (rep)
-            {
-                GBegin();
-                FadePanel(x + 40 * s, y, w, h, sk, true);
-                EdgeStripe(x + 6 * s, y + 4 * s, 9 * s, h - 8 * s, sk * 0.95f);
-                EdgeStripe(x + 26 * s, y, 12 * s, h, sk);
-                // dayaniklilik: panelin altinda segmentli cubuk
-                float hp = p.Health01;
-                Color segCol = hp > 0.5f ? new Color(0.25f, 0.85f, 1f) : (hp > 0.25f ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.25f, 0.2f));
-                if (hp <= 0.25f && Mathf.Sin(Time.unscaledTime * 12f) > 0) segCol.a = 0.4f;
-                float bx = x + 62 * s, by = y + h + 10 * s, bw = 250 * s, bh = 14 * s;
-                Para(bx - 6 * s, by - 5 * s, bw + 12 * s, bh + 10 * s, 6 * s, new Color(0.01f, 0.04f, 0.08f, 0.8f));
-                float sw = bw / 6f;
-                for (int i = 0; i < 6; i++)
-                {
-                    float fill = Mathf.Clamp01(hp * 6f - i);
-                    Para(bx + i * sw, by, sw - 4 * s, bh, 4 * s, new Color(1, 1, 1, 0.1f));
-                    if (fill > 0) Para(bx + i * sw, by, (sw - 4 * s) * fill, bh, 4 * s, segCol);
-                }
-                if (p.ShieldActive) Para(bx - 6 * s, by + bh + 7 * s, (bw + 12 * s) * Mathf.Clamp01(p.shieldTimer / 8f), 3 * s, 2 * s, new Color(0.4f, 0.75f, 1f));
-                GEnd();
-            }
-            Italic(true);
-            if (p.place > 1 && g.state != Game.State.Menu)
-                Text(x + 62 * s, y + h + 32 * s, 300 * s, 28 * s, "NEXT TARGET: " + Ord(p.place - 1), 20, new Color(0.75f, 0.9f, 1f));
-            Text(x + 86 * s, y + 6 * s, 300 * s, 40 * s, "POSITION", 30, Color.white);
-            string pl = p.place.ToString();
-            float big = 104;
-            GlowText(x + 82 * s, y + 34 * s, 260 * s, 120 * s, pl, big, Color.white, TextAnchor.MiddleLeft);
-            float off = (pl.Length * 0.56f * big + 8) * s;
-            Text(x + 82 * s + off, y + 58 * s, 200 * s, 100 * s, "/" + g.cars.Count, 66, new Color(0.8f, 0.84f, 0.88f));
-            Italic(false);
-        }
-
-        // ------------------------------------------------------------ SAG UST: LAP + TIME + BEST
-        void DrawLapPanel(Car p)
-        {
-            float w = 380 * s, h = 126 * s, sk = -20 * s;
-            float x = W - w - 60 * s, y = 36 * s;
-            if (rep)
-            {
-                GBegin();
-                FadePanel(x - 40 * s, y, w, h, -sk, false);
-                EdgeStripe(x + w - 26 * s, y, 12 * s, h, -sk);
-                EdgeStripe(x + w - 4 * s, y + 4 * s, 9 * s, h - 8 * s, -sk * 0.95f);
-                // TIME / BEST satirlari
-                float rw = 380 * s, rh = 50 * s, rx = W - rw - 46 * s;
-                for (int i = 0; i < 2; i++)
-                {
-                    float ry = y + h + 14 * s + i * (rh + 8 * s);
-                    Para(rx, ry, rw, rh, 12 * s, Dark);
-                    Para(rx - 14 * s, ry, 6 * s, rh, 12 * s, Edge);
-                    Para(rx + rw + 4 * s, ry, 5 * s, rh, 12 * s, new Color(Edge.r, Edge.g, Edge.b, 0.5f));
-                    float ix = rx + 40 * s, iy = ry + rh * 0.5f;
-                    if (i == 0)
-                    {
-                        // kronometre ikonu
-                        Ring(ix, iy + 2 * s, 13 * s, 17 * s, Color.white, 24);
-                        Box(ix - 3 * s, iy - 21 * s, 6 * s, 5 * s, Color.white);
-                        float a = (g.raceTime % 60f) / 60f * Mathf.PI * 2f - Mathf.PI * 0.5f;
-                        Line(ix, iy + 2 * s, ix + Mathf.Cos(a) * 10 * s, iy + 2 * s + Mathf.Sin(a) * 10 * s, 3 * s, Color.white);
-                    }
-                    else
-                    {
-                        // kupa ikonu
-                        Quad(ix - 13 * s, iy - 16 * s, ix + 13 * s, iy - 16 * s, ix + 8 * s, iy + 2 * s, ix - 8 * s, iy + 2 * s, Color.white);
-                        Ring(ix - 13 * s, iy - 8 * s, 4 * s, 7 * s, Color.white, 12);
-                        Ring(ix + 13 * s, iy - 8 * s, 4 * s, 7 * s, Color.white, 12);
-                        Box(ix - 2.5f * s, iy + 2 * s, 5 * s, 8 * s, Color.white);
-                        Box(ix - 10 * s, iy + 10 * s, 20 * s, 5 * s, Color.white);
-                    }
-                }
-                GEnd();
-            }
-            Italic(true);
-            int lap = Mathf.Clamp(p.lap, 1, Game.TotalLaps);
-            Text(x, y + 6 * s, w - 50 * s, 40 * s, "LAP", 30, Color.white, TextAnchor.MiddleRight);
-            float big = 104;
-            string tot = "/" + Game.TotalLaps;
-            float totW = tot.Length * 0.6f * 66 * s;
-            Text(x, y + 58 * s, w - 50 * s, 100 * s, tot, 66, new Color(0.8f, 0.84f, 0.88f), TextAnchor.MiddleRight);
-            GlowText(x, y + 34 * s, w - 50 * s - totW, 120 * s, lap.ToString(), big, Color.white, TextAnchor.MiddleRight);
-            {
-                float rw = 380 * s, rh = 50 * s, rx = W - rw - 46 * s;
-                float r0 = y + h + 14 * s, r1 = r0 + rh + 8 * s;
-                float t = g.state == Game.State.Countdown ? 0 : g.raceTime;
-                Text(rx + 68 * s, r0, 140 * s, rh, "TIME", 28, Color.white);
-                Text(rx, r0, rw - 24 * s, rh, Clock(t), 28, Color.white, TextAnchor.MiddleRight);
-                Text(rx + 68 * s, r1, 140 * s, rh, "BEST", 28, Color.white);
-                Text(rx, r1, rw - 24 * s, rh, p.bestLap < 9999f ? Clock(p.bestLap) : "--:--.--", 28, Color.white, TextAnchor.MiddleRight);
-            }
-            Italic(false);
-        }
 
         static string Clock(float t)
         {
@@ -520,7 +421,7 @@ namespace CeyoRush
             return new Vector2(mapCx + (w.x - mapBounds.center.x) * mapScale, mapCy - (w.z - mapBounds.center.y) * mapScale);
         }
 
-        void DrawTrackMap(Car p)
+        void DrawTrackMap(Car p, float cx, float cy, float R)
         {
             if (!boundsReady)
             {
@@ -529,9 +430,7 @@ namespace CeyoRush
                 mapBounds = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
                 boundsReady = true;
             }
-            // sol alt: yuvarlak pist haritasi (dokunmatik tuslarin ustunde)
-            float R = 128 * s;
-            mapCx = 40 * s + R; mapCy = H - R - 34 * s - (g.input.touchActive ? 190 * s : 0);
+            mapCx = cx; mapCy = cy;
             mapScale = (R * 1.5f) / Mathf.Max(mapBounds.width, mapBounds.height, 1f);
             if (!rep) return;
             GBegin();
@@ -577,15 +476,7 @@ namespace CeyoRush
                 Tri(tip.x + 2 * s, tip.y + 2 * s, b1.x + 2 * s, b1.y + 2 * s, b2.x + 2 * s, b2.y + 2 * s, new Color(0, 0, 0, 0.6f));
                 Tri(tip.x, tip.y, b1.x, b1.y, b2.x, b2.y, new Color(0.3f, 0.65f, 1f));
             }
-            // tur rozeti (haritanin sol ustunde)
-            float bx = mapCx - R * 0.78f, by = mapCy - R * 0.78f;
-            Circle(bx, by, 34 * s, new Color(0.02f, 0.08f, 0.1f, 0.92f), 32);
-            Ring(bx, by, 32 * s, 36 * s, Edge, 40);
             GEnd();
-            Italic(true);
-            Text(bx - 34 * s, by - 20 * s, 68 * s, 18 * s, "LAP", 16, new Color(0.75f, 0.9f, 1f), TextAnchor.MiddleCenter);
-            Text(bx - 34 * s, by - 6 * s, 68 * s, 30 * s, Mathf.Clamp(p.lap, 1, Game.TotalLaps) + "/" + Game.TotalLaps, 26, Color.white, TextAnchor.MiddleCenter);
-            Italic(false);
         }
 
         // ------------------------------------------------------------ SAG ALT: HIZ GOSTERGESI + VITES
