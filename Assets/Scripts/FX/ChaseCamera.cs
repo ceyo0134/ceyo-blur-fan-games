@@ -179,7 +179,7 @@ namespace CeyoRush
 
         void RenderReflection()
         {
-            bool wet = Game.I != null && Game.I.track != null && Game.I.track.def != null && Game.I.track.def.theme != null && Game.I.track.def.theme.wet >= 0.25f;
+            bool wet = Game.I != null && Game.I.track != null;   // her pistte yansima acik
             if (reflLevel < 3 || refl == null || reflRT == null || !wet || cam.transform.position.y < ReflH + 0.3f || Game.I.state == Game.State.Menu)
             {
                 Shader.SetGlobalFloat("_CeyoReflOn", 0f);
