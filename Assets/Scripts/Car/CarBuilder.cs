@@ -258,7 +258,7 @@ namespace CeyoRush
             mesh.vertices = verts;
             mesh.RecalculateBounds();
 
-            p.paint = Res.Lit(Color.white, 0.62f, 0.25f, PaintTexture(m.asset, om, color), Vector2.one);
+            p.paint = Res.Lit(Color.white, 0.9f, 0.5f, PaintTexture(m.asset, om, color), Vector2.one);
             var bgo = MeshBuilder.Make("Kaporta", mesh, p.paint, p.body, true, true);
             p.bodyFilter = bgo.GetComponent<MeshFilter>();
 

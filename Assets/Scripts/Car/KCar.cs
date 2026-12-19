@@ -157,7 +157,7 @@ namespace CeyoRush
                     for (int k = 0; k < nv; k++)
                     {
                         var km = meta.mats[M[k]];
-                        if (M[k] == meta.paint) C[k] = new Color(1, 1, 1, km.smooth);
+                        if (M[k] == meta.paint) C[k] = new Color(1, 1, 1, 1f);   // boya her zaman tam parlak: yansima her arabada gorunsun
                         else C[k] = new Color(km.r * km.ar, km.g * km.ag, km.b * km.ab, km.smooth * 0.8f);
                     }
                     var paintT = new List<int>(); var restT = new List<int>();
@@ -229,7 +229,7 @@ namespace CeyoRush
             if (full)
             {
                 Texture ptex = km != null && !string.IsNullOrEmpty(km.tex) ? Resources.Load<Texture2D>("KCars/" + km.tex) : null;
-                paintMat = Res.Lit(color, km != null ? Mathf.Max(0.75f, km.smooth) : 0.8f, km != null ? Mathf.Clamp(km.metal, 0.2f, 0.6f) : 0.35f, ptex);
+                paintMat = Res.Lit(color, 0.9f, 0.5f, ptex);   // cilali boya: yansima probu ve yol yansimasi iyi gorunur
             }
             else
             {
@@ -237,7 +237,7 @@ namespace CeyoRush
                 paintMat = new Material(Res.SurfaceVCSh);
                 paintMat.SetColor("_Color", color);
                 paintMat.SetFloat("_Glossiness", 1f);
-                paintMat.SetFloat("_Metallic", 0.35f);
+                paintMat.SetFloat("_Metallic", 0.5f);
             }
             if (full) { paintMat.SetColor("_RimColor", new Color(0.55f, 0.7f, 1f, 0.55f)); paintMat.SetFloat("_RimPower", 3.2f); }
             p.paint = paintMat;
