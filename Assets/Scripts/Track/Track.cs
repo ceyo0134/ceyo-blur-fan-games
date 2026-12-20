@@ -317,11 +317,11 @@ namespace CeyoRush
                 }
             }
             var roadMat = Res.LitN(Color.Lerp(Color.white, new Color(0.62f, 0.64f, 0.7f), wet), 0.55f + wet * 0.4f, roadTex, roadNrm, Mathf.Lerp(1f, 0.45f, wet));
-            roadMat.SetFloat("_ReflAmt", Mathf.Clamp01(0.4f + wet * 0.7f));   // kuru pistte de yansima var, islakta guclu
+            roadMat.SetFloat("_ReflAmt", Mathf.Clamp01(0.12f + wet * 0.38f));   // kuru pistte hafif, islakta orta
             road.Build("Yol", roadMat, parent, false, true);
-            var laneMat = Res.Lit(new Color(0.92f, 0.92f, 0.9f), 0.5f); laneMat.SetFloat("_ReflAmt", 0.35f);
+            var laneMat = Res.Lit(new Color(0.92f, 0.92f, 0.9f), 0.5f); laneMat.SetFloat("_ReflAmt", 0.1f);
             lane.Build("SeritCizgisi", laneMat, parent, false, true);
-            float rA = Mathf.Clamp01(0.3f + wet * 0.5f);
+            float rA = Mathf.Clamp01(0.06f + wet * 0.2f);
             var curbMat = Res.Lit(Color.white, 0.6f + wet * 0.3f, 0f, Res.Curb); curbMat.SetFloat("_ReflAmt", rA);
             var sideMat = Res.LitN(new Color(0.9f, 0.9f, 0.9f), 0.55f + wet * 0.4f, Res.Sidewalk, Res.SidewalkN); sideMat.SetFloat("_ReflAmt", rA);
             curb.Build("Bordur", curbMat, parent, false, true);

@@ -52,7 +52,8 @@ Shader "Ceyo/Surface"
                 ruv += o.Normal.xy * 0.035;
                 half3 refl = tex2D(_CeyoRefl, ruv).rgb;
                 half fres = lerp(0.35, 1.0, pow(1.0 - saturate(dot(normalize(IN.viewDir), half3(0,0,1))), 3.0));
-                o.Emission += refl * _ReflAmt * _CeyoReflOn * fres * (0.55 + _Glossiness);
+                refl = min(refl, half3(1.2,1.2,1.2));   // asiri parlak noktalari kes (goz yormasin)
+                o.Emission += refl * _ReflAmt * _CeyoReflOn * fres * (0.3 + _Glossiness * 0.4);
             }
             o.Alpha = 1;
         }

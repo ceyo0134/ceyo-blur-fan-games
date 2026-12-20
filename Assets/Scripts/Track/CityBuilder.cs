@@ -119,7 +119,7 @@ namespace CeyoRush
             mb.Quad(new Vector3(x0, -0.03f, z0), new Vector3(x0, -0.03f, z1), new Vector3(x1, -0.03f, z1), new Vector3(x1, -0.03f, z0),
                 new Vector2(x0 / 12f, z0 / 12f), new Vector2(x0 / 12f, z1 / 12f), new Vector2(x1 / 12f, z1 / 12f), new Vector2(x1 / 12f, z0 / 12f));
             Color g = th.groundTint * Color.Lerp(Color.white, new Color(0.7f, 0.72f, 0.78f), th.wet);
-            var gMat = Res.Lit(g, 0.45f + th.wet * 0.4f, 0f, Res.Ground); gMat.SetFloat("_ReflAmt", Mathf.Clamp01(0.2f + th.wet * 0.5f));
+            var gMat = Res.Lit(g, 0.45f + th.wet * 0.4f, 0f, Res.Ground); gMat.SetFloat("_ReflAmt", Mathf.Clamp01(0.04f + th.wet * 0.15f));
             mb.Build("Zemin", gMat, root, false, true);
         }
 
