@@ -264,6 +264,7 @@ namespace CeyoRush
         // ============================================================ SONUC
         void DrawResultsNew()
         {
+            if (DrawResultSequence()) return;
             var p = g.player;
             var sc = g.score;
             var st = sc.stats;

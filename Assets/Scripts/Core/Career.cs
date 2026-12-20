@@ -92,8 +92,8 @@ namespace CeyoRush
         // Taraftar seviyesi ile acilan araclar (CarModel.All indeksi -> gereken toplam taraftar). 0 = bastan acik.
         public static readonly int[] CarFans =
         {
-            -1, 18000, -1, -1, -1, 9000,  // liderlerin araclari lider yenilince acilir
-            0, 0, 0, 2500, 4000, 6000, 7500, 3000,
+            -1, 8248, -1, -1, -1, 6268,  // liderlerin araclari lider yenilince acilir; digerleri taraftar seviyesiyle (Seviye 2..8)
+            0, 0, 0, 1332, 2225, 3315, 4645, 600,
         };
 
         // Her ligin neon rengi (kart ve baslik)
@@ -214,10 +214,26 @@ namespace CeyoRush
         public static int Level(out float progress)
         {
             Load();
-            int lvl = 1; int need = 1000; int acc = 0;
-            while (fans >= acc + need && lvl < 50) { acc += need; need = Mathf.RoundToInt(need * 1.25f); lvl++; }
-            progress = (fans - acc) / (float)need;
+            int into, need;
+            return LevelAt(fans, out progress, out into, out need);
+        }
+
+        // Verilen taraftar sayisi icin seviye: basta kolay (600), her seviye %22 daha zor.
+        public static int LevelAt(int f, out float progress, out int into, out int need)
+        {
+            int lvl = 1; need = 600; int acc = 0;
+            while (f >= acc + need && lvl < 50) { acc += need; need = Mathf.RoundToInt(need * 1.22f); lvl++; }
+            into = f - acc;
+            progress = into / (float)need;
             return lvl;
+        }
+
+        public static int CarLevel(int i)
+        {
+            int need = CarFans[Mathf.Clamp(i, 0, CarFans.Length - 1)];
+            if (need <= 0) return 1;
+            float p; int a, b;
+            return LevelAt(need, out p, out a, out b);
         }
 
         public static bool CarUnlocked(int i)
