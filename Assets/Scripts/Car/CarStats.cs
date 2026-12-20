@@ -35,7 +35,7 @@ namespace CeyoRush
         public float DurStat { get { return Mathf.InverseLerp(80f, 170f, durability); } }
 
         // grip: yanal tutus (7.6 ~ 1.75g), steer: direksiyon carpani, mass: agirlik carpani (1 = 1250 kg)
-        // 14 Ceyo City araci (Sketchfab CC-BY), 4 sinif (A-D)
+        // 14 Ceyo City araci + 1 GitHub araci (Sketchfab CC-BY), 4 sinif (A-D)
         public static readonly CarModel[] All =
         {
             // super / spor
@@ -54,6 +54,8 @@ namespace CeyoRush
             new CarModel("DAGCI 4X4",      198, 10.8f, 6.4f, 1.95f, 155, 1.35f) { kcar = "t_arazi",        asset = "suv-luxury",       length = 4.3f },
             new CarModel("BOZKIR PIKAP",   199, 10.5f,   6.5f, 1.9f,  160, 1.4f)  { kcar = "t_pikap",        asset = "suv-luxury",       length = 5.2f },
             new CarModel("AILE VAN",       195, 10.2f, 6.2f, 1.85f, 170, 1.5f)  { kcar = "t_minivan",      asset = "suv-luxury",       length = 5.3f },
+            // GitHub'tan: Astra G Caravan modeli (Saintsrider CC BY 3.0, proomer34 MIT); logolar ve plaka cikarildi
+            new CarModel("ESTATE G",       201, 11.0f,   7.0f, 2.05f, 135, 1.2f)  { kcar = "estate_g",       asset = "sedan",            length = 4.1f },
         };
     }
 

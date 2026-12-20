@@ -94,6 +94,7 @@ namespace CeyoRush
         {
             -1, 8248, -1, -1, -1, 6268,  // liderlerin araclari lider yenilince acilir; digerleri taraftar seviyesiyle (Seviye 2..8)
             0, 0, 0, 1332, 2225, 3315, 4645, 600,
+            0,   // ESTATE G (Astra G Caravan, GitHub)
         };
 
         // Her ligin neon rengi (kart ve baslik)
