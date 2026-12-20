@@ -307,6 +307,13 @@ namespace CeyoRush
         {
             new Color(1f, 0.3f, 0.42f), new Color(1f, 0.68f, 0.2f), new Color(0.3f, 0.82f, 1f), new Color(0.6f, 1f, 0.45f)
         };
+        static readonly Texture2D[] classTex = new Texture2D[4];
+        static Texture2D ClassBadge(int k)
+        {
+            k = Mathf.Clamp(k, 0, 3);
+            if (classTex[k] == null) classTex[k] = Resources.Load<Texture2D>("UI/class_" + "abcd"[k]);
+            return classTex[k];
+        }
         static string CarClass(CarModel m, out Color c)
         {
             int k = m.Class; c = ClassCol[k];
@@ -422,7 +429,7 @@ namespace CeyoRush
             Text(sx, sy - 36 * s, sw, 30 * s, head.ToUpper() + "   •   ARAÇ SEÇ", 20, Accent);
             Italic(false);
             var e = Event.current;
-            float tabW = 96 * s, th = 66 * s, sk = 12 * s;
+            float tabW = 138 * s, th = 66 * s, sk = 12 * s;
             for (int c = 0; c < 4; c++)
             {
                 Rect tr2 = new Rect(sx + c * (tabW + gap), sy, tabW, th);
@@ -435,9 +442,22 @@ namespace CeyoRush
                     if (!on) Para(tr2.x, tr2.yMax - 4 * s, tr2.width, 4 * s, 0, A(ClassCol[c], 0.7f));
                     GEnd();
                 }
-                Italic(true);
-                Text(tr2.x + sk * 0.5f, tr2.y, tr2.width, tr2.height, CarModel.ClassNames[c], 38, on ? new Color(0.02f, 0.03f, 0.06f) : Color.white, TextAnchor.MiddleCenter, false);
-                Italic(false);
+                var ctex = ClassBadge(c);
+                if (ctex != null)
+                {   // sinif rozeti (harf + arac simgesi)
+                    if (rep)
+                    {
+                        var oldc = GUI.color; GUI.color = on ? new Color(0.02f, 0.03f, 0.06f) : Color.white;
+                        GUI.DrawTexture(new Rect(tr2.x + sk * 0.5f + 8 * s, tr2.y + 8 * s, tr2.width - sk - 16 * s, tr2.height - 16 * s), ctex, ScaleMode.ScaleToFit, true);
+                        GUI.color = oldc;
+                    }
+                }
+                else
+                {
+                    Italic(true);
+                    Text(tr2.x + sk * 0.5f, tr2.y, tr2.width, tr2.height, CarModel.ClassNames[c], 38, on ? new Color(0.02f, 0.03f, 0.06f) : Color.white, TextAnchor.MiddleCenter, false);
+                    Italic(false);
+                }
                 if (e.type == EventType.MouseDown && tr2.Contains(e.mousePosition)) { SelectClass(c); e.Use(); }
             }
             // sinifin araclari
