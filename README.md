@@ -106,6 +106,7 @@ Gerekli secret'lar (bir kere): Settings → Secrets and variables → Actions
 - **Kenney araç modelleri** (yalnızca yedek model olarak): [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0). `Assets/Resources/Cars`; lisans `KENNEY_LICENSE.md`.
 - **Güç ikonları:** Oyuncunun kendi tasarımı (`Assets/Resources/PowerIcons`).
 - **ESTATE G aracı:** Opel Astra G Caravan modeli. Taban gövde ve tekerlekler: Saintsrider, "Opel Astra G Caravan 2000", [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (Thingiverse). Ayrıntılı model: proomer34 (MIT), github.com/proomer34/opel-astra-g-3d. Oyun için sadeleştirildi (yaklaşık 45 bin üçgen), marka rozetleri, plaka ve iç aksamlar çıkarıldı; oyunda marka adı kullanılmıyor. Opel ve markaları sahiplerine aittir, bu proje onlarla bağlantılı değildir.
+- **Ek 45 araç:** Arkadaş yapımı modeller, oyun için sadeleştirildi (yaklaşık 24 bin üçgen), boya malzemesi oyunda atanıyor.
 - **Dönüştürücü:** `tools/kcar_export.py` (Ceyo City `CarData` → `Resources/KCars`).
 
 ## Etkinlik türleri

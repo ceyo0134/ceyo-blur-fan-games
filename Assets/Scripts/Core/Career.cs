@@ -95,6 +95,7 @@ namespace CeyoRush
             -1, 8248, -1, -1, -1, 6268,  // liderlerin araclari lider yenilince acilir; digerleri taraftar seviyesiyle (Seviye 2..8)
             0, 0, 0, 1332, 2225, 3315, 4645, 600,
             0,   // ESTATE G (Astra G Caravan, GitHub)
+            FansForLevel(2), FansForLevel(2), FansForLevel(3), FansForLevel(3), FansForLevel(4), FansForLevel(4), FansForLevel(5), FansForLevel(5), FansForLevel(6), FansForLevel(4), FansForLevel(5), FansForLevel(6), FansForLevel(7), FansForLevel(8), FansForLevel(9), FansForLevel(10), FansForLevel(11), FansForLevel(12), FansForLevel(5), FansForLevel(5), FansForLevel(6), FansForLevel(6), FansForLevel(7), FansForLevel(7), FansForLevel(8), FansForLevel(8), FansForLevel(9), FansForLevel(9), FansForLevel(10), FansForLevel(10), FansForLevel(11), FansForLevel(9), FansForLevel(9), FansForLevel(9), FansForLevel(10), FansForLevel(10), FansForLevel(11), FansForLevel(11), FansForLevel(12), FansForLevel(12), FansForLevel(13), FansForLevel(13), FansForLevel(14), FansForLevel(14), FansForLevel(15),   // ek araclar: her seviyede yeni arac
         };
 
         // Her ligin neon rengi (kart ve baslik)
@@ -235,6 +236,14 @@ namespace CeyoRush
             if (need <= 0) return 1;
             float p; int a, b;
             return LevelAt(need, out p, out a, out b);
+        }
+
+        // Verilen seviyeye ulasmak icin gereken toplam taraftar
+        public static int FansForLevel(int lvl)
+        {
+            int acc = 0, need = 600;
+            for (int l = 1; l < lvl; l++) { acc += need; need = Mathf.RoundToInt(need * 1.22f); }
+            return acc;
         }
 
         public static bool CarUnlocked(int i)

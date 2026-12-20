@@ -307,6 +307,7 @@ namespace CeyoRush
         {
             new Color(1f, 0.3f, 0.42f), new Color(1f, 0.68f, 0.2f), new Color(0.3f, 0.82f, 1f), new Color(0.6f, 1f, 0.45f)
         };
+        int carPage, carListSel = -1, carListCls = -1;
         static readonly Texture2D[] classTex = new Texture2D[4];
         static Texture2D ClassBadge(int k)
         {
@@ -464,14 +465,31 @@ namespace CeyoRush
             System.Collections.Generic.List<int> list = new System.Collections.Generic.List<int>();
             for (int i = 0; i < n; i++) if (all[i].Class == curCls) list.Add(i);
             float lx = sx + 4 * (tabW + gap) + 30 * s, lw = sw - (lx - sx);
-            float tw = Mathf.Min(300 * s, (lw - gap * (list.Count - 1)) / Mathf.Max(1, list.Count));
-            for (int j = 0; j < list.Count; j++)
+            // cok arac varsa sayfalama: bir sayfada en fazla 5 arac, oklarla gezilir
+            const int perPage = 5;
+            int pages = Mathf.Max(1, (list.Count + perPage - 1) / perPage);
+            if (carListSel != g.selectedModel || carListCls != curCls)
             {
-                int i = list[j];
+                carListSel = g.selectedModel; carListCls = curCls;
+                int pos = list.IndexOf(g.selectedModel); if (pos >= 0) carPage = pos / perPage;
+            }
+            carPage = Mathf.Clamp(carPage, 0, pages - 1);
+            float arrowW = pages > 1 ? 58 * s : 0f;
+            if (pages > 1)
+            {
+                if (Button(new Rect(lx, sy, arrowW - gap, th), "<")) { carPage = (carPage + pages - 1) % pages; Sfx.Play2D(Sfx.Click, 0.5f, 1f); }
+                if (Button(new Rect(lx + lw - arrowW + gap, sy, arrowW - gap, th), ">")) { carPage = (carPage + 1) % pages; Sfx.Play2D(Sfx.Click, 0.5f, 1f); }
+            }
+            int first = carPage * perPage, shown = Mathf.Min(perPage, list.Count - first);
+            float lx0 = lx + arrowW, lw0 = lw - arrowW * 2f;
+            float tw = Mathf.Min(300 * s, (lw0 - gap * (shown - 1)) / Mathf.Max(1, shown));
+            for (int j = first; j < first + shown; j++)
+            {
+                int i = list[j]; int jj = j - first;
                 Color cc = ClassCol[curCls];
                 bool sel = i == g.selectedModel;
                 bool lk = careerMode && !Career.CarUnlocked(i);
-                float x = lx + j * (tw + gap), y = sy, h = th;
+                float x = lx0 + jj * (tw + gap), y = sy, h = th;
                 if (sel) { y -= 6 * s; h += 12 * s; }
                 if (rep)
                 {
