@@ -267,7 +267,7 @@ namespace CeyoRush
         }
 
         // ------------------------------------------------ kullanim
-        public void Use(Car c, PowerType t, bool rear)
+        public void Use(Car c, PowerType t, bool rear, int shot = 0)
         {
             if (c.isPlayer) { Game.I.score.stats.powerupsUsed++; Game.I.hud.ItemUsed(t); }
             switch (t)
@@ -277,11 +277,7 @@ namespace CeyoRush
                 case PowerType.Mine: DropMine(c, !rear); break;
                 case PowerType.Shock: FireShock(c, rear); break;
                 case PowerType.Bolt:
-                    for (int k = 0; k < 3; k++)
-                    {
-                        int kk = k;
-                        Delay(k * 0.13f, () => FireBolt(c, rear, kk));
-                    }
+                    FireBolt(c, rear, shot);   // her basista tek simsek (3 sarj)
                     break;
                 case PowerType.Nitro:
                     c.nitroTimer = Mods.On(c, Mods.Mod.NitroPlus) ? 2.1f : 1.6f;   // kisa ama sert: ok gibi firlatir

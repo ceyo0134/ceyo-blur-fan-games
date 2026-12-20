@@ -66,6 +66,7 @@ namespace CeyoRush
 
         // guclendirmeler (en fazla 3)
         public readonly List<PowerType> items = new List<PowerType>();
+        public readonly List<int> charges = new List<int>();   // yuva basina kalan atis (Simsek 3: her basista bir tane)
         public int slot;
 
         public Car lastHitBy;
@@ -1050,7 +1051,7 @@ namespace CeyoRush
         public bool GiveItem(PowerType t)
         {
             if (items.Count >= 3) return false;
-            items.Add(t);
+            items.Add(t); charges.Add(t == PowerType.Bolt ? 3 : 1);
             if (items.Count == 1) slot = 0;
             if (OnItemGained != null) OnItemGained(items.Count - 1, t);
             return true;
@@ -1072,10 +1073,19 @@ namespace CeyoRush
             if (items.Count == 0 || wrecked) return false;
             slot = Mathf.Clamp(slot, 0, items.Count - 1);
             var t = items[slot];
+            while (charges.Count < items.Count) charges.Add(1);
+            if (charges[slot] > 1)
+            {   // cok atisli guc: her basista tek atis, yuva dolu kalir
+                int fired = (t == PowerType.Bolt ? 3 : 1) - charges[slot];
+                charges[slot]--;
+                Game.I.combat.Use(this, t, rear, fired);
+                return true;
+            }
+            int lastShot = t == PowerType.Bolt ? 2 : 0;
             if (OnItemUsed != null) OnItemUsed(slot, t);
-            items.RemoveAt(slot);
+            items.RemoveAt(slot); charges.RemoveAt(slot);
             if (slot >= items.Count) slot = Mathf.Max(0, items.Count - 1);
-            Game.I.combat.Use(this, t, rear);
+            Game.I.combat.Use(this, t, rear, lastShot);
             return true;
         }
 
@@ -1086,10 +1096,12 @@ namespace CeyoRush
             slot = Mathf.Clamp(slot, 0, items.Count - 1);
             var t = items[slot];
             if (OnItemUsed != null) OnItemUsed(slot, t);
-            items.RemoveAt(slot);
+            items.RemoveAt(slot); if (slot < charges.Count) charges.RemoveAt(slot);
             if (slot >= items.Count) slot = Mathf.Max(0, items.Count - 1);
             return true;
         }
+
+        public int ChargesAt(int i) { return i >= 0 && i < charges.Count ? charges[i] : 1; }
 
         public int IndexOf(PowerType t) { return items.IndexOf(t); }
 

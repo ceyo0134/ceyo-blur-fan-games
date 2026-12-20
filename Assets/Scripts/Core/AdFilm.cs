@@ -206,7 +206,7 @@ namespace CeyoRush
         static void Use(Car c, PowerType t, bool rear)
         {
             if (c == null) return;
-            c.items.Clear(); c.slot = 0;
+            c.items.Clear(); c.charges.Clear(); c.slot = 0;
             c.GiveItem(t);
             c.UseItem(rear);
         }
