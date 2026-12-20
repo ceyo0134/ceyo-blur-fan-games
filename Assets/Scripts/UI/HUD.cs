@@ -704,7 +704,7 @@ namespace CeyoRush
                 }
                 if (has)
                 {
-                    var tex = PowerInfo.Tex(p.items[i]);
+                    var tex = p.items[i] == PowerType.Bolt ? PowerInfo.BoltTex(p.ChargesAt(i)) : PowerInfo.Tex(p.items[i]);
                     float a = sel ? 1f : 0.55f;
                     if (rep && tex != null)
                     {
@@ -714,12 +714,6 @@ namespace CeyoRush
                         GUI.color = old;
                     }
                     else if (rep) { GBegin(); DrawIcon(p.items[i], x + sz * 0.5f, y0 + sz * 0.5f, sz * 0.7f, new Color(1, 1, 1, a)); GEnd(); }
-                    int ch = p.ChargesAt(i);
-                    if (ch > 1)
-                    {   // kalan atis sayisi
-                        if (rep) { GBegin(); Box(x + sz - 30 * s, y0 + 2 * s, 28 * s, 26 * s, new Color(0, 0, 0, 0.7f)); GEnd(); }
-                        Text(x + sz - 30 * s, y0 + 2 * s, 28 * s, 26 * s, "x" + ch, 18, new Color(1f, 0.85f, 0.3f), TextAnchor.MiddleCenter);
-                    }
                 }
                 if (!g.input.touchActive) Text(x, y0 + sz + 1 * s, sz, 20 * s, (i + 1).ToString(), 15, new Color(1, 1, 1, has ? 0.7f : 0.3f), TextAnchor.MiddleCenter);
             }

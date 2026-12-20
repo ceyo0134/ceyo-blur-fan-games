@@ -89,6 +89,19 @@ namespace CeyoRush
         // oyuncunun tasarladigi guc kartlari (Resources/PowerIcons)
         static readonly Texture2D[] texCache = new Texture2D[8];
         static readonly string[] texNames = { "missile", "wave", "mine", "shock", "bolt", "nitro", "shield", "repair" };
+        static readonly Texture2D[] boltCache = new Texture2D[4];
+        // Simsek: kalan atis sayisina gore ikon (1, 2 veya 3 sarj)
+        public static Texture2D BoltTex(int n)
+        {
+            n = Mathf.Clamp(n, 1, 3);
+            if (boltCache[n] == null)
+            {
+                boltCache[n] = Resources.Load<Texture2D>("PowerIcons/bolt" + n);
+                if (boltCache[n] != null) boltCache[n].wrapMode = TextureWrapMode.Clamp;
+            }
+            return boltCache[n] != null ? boltCache[n] : Tex(PowerType.Bolt);
+        }
+
         public static Texture2D Tex(PowerType t)
         {
             int i = (int)t;

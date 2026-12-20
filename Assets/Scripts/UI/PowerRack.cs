@@ -14,7 +14,7 @@ namespace CeyoRush
             public GameObject back;
             public MeshFilter iconFilter;
             public Material iconMat, frameMat, backMat, haloMat;
-            public PowerType? shown;
+            public PowerType? shown; public int shownCharge;
             public float pop;     // toplama animasyonu
             public float flash;   // kullanim parlamasi
             public float slide;   // kaydirma (soldan bosalan yuva)
@@ -290,7 +290,12 @@ namespace CeyoRush
             {
                 var s = slots[i];
                 PowerType? want = i < car.items.Count ? car.items[i] : (PowerType?)null;
-                if (want != s.shown) Show(s, want);
+                if (want != s.shown) { Show(s, want); s.shownCharge = 0; }
+                if (want == PowerType.Bolt)
+                {   // Simsek: kalan atis sayisina gore ikon (3, 2, 1)
+                    int ch = car.ChargesAt(i);
+                    if (ch != s.shownCharge) { s.shownCharge = ch; s.iconMat.SetTexture("_MainTex", PowerInfo.BoltTex(ch)); }
+                }
                 bool has = want.HasValue;
                 bool sel = has && i == car.slot;
                 Color c = has ? PowerInfo.Col(want.Value) : new Color(0.5f, 0.6f, 0.7f);
