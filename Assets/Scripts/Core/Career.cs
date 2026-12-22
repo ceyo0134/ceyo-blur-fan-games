@@ -96,6 +96,7 @@ namespace CeyoRush
             0, 0, 0, 1332, 2225, 3315, 4645, 600,
             0,   // ESTATE G (Astra G Caravan, GitHub)
             FansForLevel(2), FansForLevel(2), FansForLevel(3), FansForLevel(3), FansForLevel(4), FansForLevel(4), FansForLevel(5), FansForLevel(5), FansForLevel(6), FansForLevel(4), FansForLevel(5), FansForLevel(6), FansForLevel(7), FansForLevel(8), FansForLevel(9), FansForLevel(10), FansForLevel(11), FansForLevel(12), FansForLevel(5), FansForLevel(5), FansForLevel(6), FansForLevel(6), FansForLevel(7), FansForLevel(7), FansForLevel(8), FansForLevel(8), FansForLevel(9), FansForLevel(9), FansForLevel(10), FansForLevel(10), FansForLevel(11), FansForLevel(9), FansForLevel(9), FansForLevel(9), FansForLevel(10), FansForLevel(10), FansForLevel(11), FansForLevel(11), FansForLevel(12), FansForLevel(12), FansForLevel(13), FansForLevel(13), FansForLevel(14), FansForLevel(14), FansForLevel(15),   // ek araclar: her seviyede yeni arac
+            FansForLevel(10), FansForLevel(3), FansForLevel(11), FansForLevel(12), FansForLevel(13), FansForLevel(14), FansForLevel(8), FansForLevel(9), FansForLevel(15),   // Ceyo City ek araclari ve RS surumleri
         };
 
         // Her ligin neon rengi (kart ve baslik)

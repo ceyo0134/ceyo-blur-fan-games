@@ -102,6 +102,16 @@ namespace CeyoRush
             new CarModel("DOGE CHARGAR 69", 244, 12.8f, 8.2f, 2.20f, 90, 0.92f) { kcar = "doge_chargar_69", asset = "sedan", length = 4.6f },
             new CarModel("RISSAN GR35", 240, 12.7f, 8.4f, 2.19f, 102, 1.06f) { kcar = "rissan_gr35", asset = "sedan", length = 4.6f },
             new CarModel("YOTAYA SUPPRRR", 241, 13.1f, 8.2f, 2.20f, 88, 0.98f) { kcar = "yotaya_supprrr", asset = "sedan", length = 4.6f },
+            // Ceyo City arac paketi: ek modeller ve govde kitli surumler
+            new CarModel("TAURINO FURIA", 244, 12.9f, 8.2f, 2.2f, 100, 1.02f) { kcar = "taurino_furia", asset = "sedan", length = 5.1f },
+            new CarModel("MERK KURIER", 186, 10.0f, 6.3f, 1.8f, 175, 1.6f) { kcar = "merk_kurier", asset = "sedan", length = 6.0f },
+            new CarModel("ARROW STRALE RS", 244, 12.9f, 8.2f, 2.15f, 95, 0.95f) { kcar = "arrow_strale_kit", asset = "sedan", length = 4.8f },
+            new CarModel("BAVARO M-SPOR RS", 226, 12.1f, 7.8f, 2.10f, 125, 1.10f) { kcar = "bavaro_m_kit", asset = "sedan", length = 4.9f },
+            new CarModel("CORVALLO ROSSO RS", 239, 12.7f, 8.0f, 2.20f, 100, 1.00f) { kcar = "corvallo_rosso_kit", asset = "sedan", length = 4.7f },
+            new CarModel("NISORA KAZE GT RS", 233, 12.4f, 8.6f, 2.15f, 115, 1.10f) { kcar = "nisora_kaze_kit", asset = "sedan", length = 5.0f },
+            new CarModel("RUZGAR GT RS", 230, 13.7f, 7.4f, 2.25f, 90, 0.90f) { kcar = "t_spor_kit", asset = "sedan", length = 4.7f },
+            new CarModel("LODOS COUPE RS", 222, 11.9f, 7.6f, 2.10f, 110, 1.00f) { kcar = "t_coupe_kit", asset = "sedan", length = 4.5f },
+            new CarModel("TAURINO FURIA RS", 248, 13.1f, 8.3f, 2.2f, 100, 1.02f) { kcar = "taurino_furia_kit", asset = "sedan", length = 5.1f },
         };
     }
 
